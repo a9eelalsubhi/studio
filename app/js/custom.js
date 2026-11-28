@@ -91,7 +91,8 @@
   // كل بطاقة تاخذ صفوف بطولها الحقيقي، فما يصير فراغ تحت البطاقات القصيرة
   function masonFit(el) {
     const g = el.parentElement; if (!g || !g.classList.contains('pg-grid')) return;
-    const multi = getComputedStyle(g).gridTemplateColumns.split(' ').filter(Boolean).length > 1;
+    const gtc = getComputedStyle(g).gridTemplateColumns; if (!gtc || gtc === 'none') return; // الصفحة مخفية: نخلي الترتيب زي ما هو
+    const multi = gtc.split(' ').filter(Boolean).length > 1;
     g.classList.toggle('masonry', multi);
     const h = el.getBoundingClientRect().height;
     el.style.gridRowEnd = multi && h ? 'span ' + Math.ceil(h + 14) : '';

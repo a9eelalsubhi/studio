@@ -73,7 +73,10 @@
         getJSON('https://site.api.espn.com/apis/site/v2/sports/soccer/all/teams/' + team.id + '/schedule?fixture=true', sk, 15 * 60000).then(v => { if (v) ctx.rerender(); });
         const stk = 'st.' + lg, st = cache[stk] || LS(stk);
         getJSON('https://site.api.espn.com/apis/v2/sports/soccer/' + lg + '/standings', stk, 3 * 3600000).then(v => { if (v) ctx.rerender(); });
-        const myColor = sc && sc.v.team && sc.v.team.color ? '#' + sc.v.team.color : null;
+        const lum = h => { const m = /^#?([0-9a-f]{6})$/i.exec(h || ''); if (!m) return -1; const n = parseInt(m[1], 16); return (0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255; };
+        const sat = h => { const m = /^#?([0-9a-f]{6})$/i.exec(h || ''); if (!m) return 0; const n = parseInt(m[1], 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b); return mx ? (mx - mn) / mx : 0; };
+        const okC = h => { const l = lum(h); return l > .08 && l < .8 && sat(h) > .3; };
+        const T0 = sc && sc.v.team || {}, myColor = okC(T0.color) ? '#' + String(T0.color).replace('#', '') : okC(T0.alternateColor) ? '#' + String(T0.alternateColor).replace('#', '') : null;
         const evs = sc ? (sc.v.events || []).map(e => { const c = e.competitions && e.competitions[0]; if (!c) return null; const cm = c.competitors.map(x => ({ id: x.team.id, n: x.team.displayName, l: (x.team.logos && x.team.logos[0] && x.team.logos[0].href) || x.team.logo || '', home: x.homeAway === 'home', sc: x.score && (x.score.displayValue || x.score.value) })); const stt = c.status && c.status.type || {}; return { d: new Date(e.date), cm, state: stt.state, detail: stt.shortDetail, tv: c.timeValid !== false, comp: e.league ? (COMP[e.league.slug] || e.league.abbreviation || e.league.name) : '' }; }).filter(x => x && x.state !== 'post' && x.d > Date.now() - 3 * 3600000).sort((a, b) => a.d - b.d) : [];
         let rank = null;
         if (st) { const ents = ((st.v.children || [])[0] || {}).standings; const e = ents && ents.entries.find(x => String(x.team.id) === String(team.id)); if (e) { const g = k => (e.stats.find(x => x.name === k) || {}).value; rank = { r: g('rank'), p: g('points') }; } }
@@ -89,8 +92,9 @@
             '<div class="mt-t">' + badge(A) + '<b>' + esc(ar(A.n)) + '</b></div></div>';
         }
         const more = evs.slice(1, one ? 5 : 3);
-        return { rank, html: '<div class="mt-blk">' +
-          (one ? '' : '<div class="mt-bh" style="--tc:' + (myColor || col(team)) + '">' + badge(team) + '<b>' + esc(ar(team.n)) + '</b>' + (rank ? '<small>المركز ' + NUM(rank.r) + ' · ' + NUM(rank.p) + ' نقطة</small>' : '') + '<button type="button" class="w-x" data-a="rmt" data-v="' + i + '" aria-label="شيل ' + esc(ar(team.n)) + '" title="شيل الفريق">' + I('x') + '</button></div>') +
+        const tc = myColor || clubColor(team.l, () => ctx.rerender()) || '#5b6b8c';
+        return { rank, html: '<div class="mt-blk" style="--tc:' + tc + '">' +
+          '<div class="mt-bh">' + badge(team) + '<div class="mt-bt"><b>' + esc(ar(team.n)) + '</b><small>' + (m && m.state === 'in' ? 'مباشر الحين' : 'المباراة القادمة') + (rank ? ' · المركز ' + NUM(rank.r) + ' · ' + NUM(rank.p) + ' نقطة' : '') + '</small></div>' + (one ? '' : '<button type="button" class="w-x" data-a="rmt" data-v="' + i + '" aria-label="شيل ' + esc(ar(team.n)) + '" title="شيل الفريق">' + I('x') + '</button>') + '</div>' +
           main + (more.length ? '<div class="mt-list">' + more.map(e => { const me = e.cm.find(x => String(x.id) === String(team.id)) || e.cm[0], opp = e.cm.find(x => x !== me) || e.cm[1]; return '<div class="mt-r" style="--co:' + col(opp) + '">' + badge(opp) + '<div class="mt-rn"><b>' + (me.home ? 'ضد ' : 'عند ') + esc(ar(opp.n)) + '</b><small>' + esc(e.comp || '') + '</small></div><div class="mt-rt"><b>' + (e.tv ? tT(e.d) : '—') + '</b><small>' + fmtS.format(e.d) + '</small></div></div>'; }).join('') + '</div>' : '') + '</div>' };
       };
       const blocks = w.teams.map(block);
@@ -245,7 +249,7 @@
       return {
         meta: '',
         html: '<ul class="w-list wc">' + (w.items || []).map(x => { const f = new Intl.DateTimeFormat('en-GB', { timeZone: x.z, hour: '2-digit', minute: '2-digit', hour12: false }).format(now), h = +f.slice(0, 2), night = h < 6 || h >= 19; const dd = new Intl.DateTimeFormat('en-CA', { timeZone: x.z }).format(now), diff = dd > ymd(now) ? ' (بكرة)' : dd < ymd(now) ? ' (أمس)' : '';
-          return '<li><span class="wc-i">' + I(night ? 'moon' : 'sunrise') + '</span><span>' + esc(x.t) + '<small>' + diff + '</small></span><b>' + NUM((h % 12 || 12) + f.slice(2)) + ' ' + (h < 12 ? 'ص' : 'م') + '</b><button type="button" class="w-x" data-a="del" data-id="' + x.id + '">' + I('x') + '</button></li>'; }).join('') + '</ul>' +
+          return '<li class="' + (night ? 'night' : 'day') + '"><span class="wc-i">' + I(night ? 'moon' : 'sunrise') + '</span><span>' + esc(x.t) + '<small>' + diff + '</small></span><b>' + NUM((h % 12 || 12) + f.slice(2)) + ' ' + (h < 12 ? 'ص' : 'م') + '</b><button type="button" class="w-x" data-a="del" data-id="' + x.id + '">' + I('x') + '</button></li>'; }).join('') + '</ul>' +
           '<form class="w-form" data-a="add"><select class="w-in" name="z">' + ZONES.map(([z, n]) => '<option value="' + z + '">' + n + '</option>').join('') + '</select><input class="w-in" name="t" placeholder="اسم (أخوي…)"><button class="wb ic">' + I('plus') + '</button></form>'
       };
     },
