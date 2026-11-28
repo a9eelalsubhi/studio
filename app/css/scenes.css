@@ -87,3 +87,24 @@ body, button, input, select, textarea { font-family: var(--font-ui, Almarai), Al
 h1, h2, .title, .w-big, .wordlogo { font-family: var(--font-head, var(--font-ui, Almarai)), Almarai, system-ui, sans-serif; }
 .wordlogo.svg { padding: 0; background: none !important; box-shadow: none !important; display: inline-flex; }
 .wordlogo.svg svg { height: 40px; width: auto; display: block; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .3)); }
+
+/* صور طبيعة حقيقية */
+html[data-bg="photo"] { --tint-rgb: 255, 255, 255; }
+html[data-bg="photo"] body, html[data-bg="photo"] .sky { background: #0b0b10; }
+html[data-bg="photo"] .sky::before { content: ""; position: absolute; inset: -40px; background: var(--photo) center / cover no-repeat; filter: blur(var(--bg-blur, 0px)) saturate(1.08); }
+html[data-bg="photo"] .sky::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, calc(var(--bg-dim, .35) + .1)), rgba(0, 0, 0, var(--bg-dim, .35)) 40%, rgba(0, 0, 0, calc(var(--bg-dim, .35) + .2))); }
+html[data-bg="photo"] #stars, html[data-bg="photo"] .ridge, html[data-bg="photo"] #milky { display: none; }
+html[data-bg="photo"] .sky > * { position: absolute; z-index: 1; }
+/* نقشات */
+html[data-bg="pattern"] { --tint-rgb: 255, 255, 255; }
+html[data-bg="pattern"] body { background: var(--bg-color, #141a33); }
+html[data-bg="pattern"] .sky { background: radial-gradient(90% 70% at 50% 0%, rgba(255, 255, 255, .06), transparent 60%), var(--pattern) 0 0 / var(--pat-size, 60px) var(--pat-size, 60px), var(--bg-color, #141a33); }
+html[data-bg="pattern"] #stars, html[data-bg="pattern"] .ridge, html[data-bg="pattern"] #milky { display: none; }
+/* إظهار/إخفاء المؤثرات في أي خلفية */
+html[data-stars="off"] #stars, html[data-stars="off"] #milky { display: none !important; }
+html[data-stars="on"] #stars { display: block !important; opacity: .85 !important; -webkit-mask-image: none !important; mask-image: none !important; position: absolute; z-index: 1; }
+html[data-aurora="off"] .aurora { display: none !important; }
+html[data-aurora="on"] .aurora { display: block !important; z-index: 1; }
+html[data-ridge="off"] .ridge { display: none !important; }
+html[data-ridge="on"] .ridge { display: block !important; z-index: 1; }
+.wordlogo.svg svg { height: 44px; }

@@ -43,7 +43,7 @@
     try {
       const link = document.querySelector('link[rel="manifest"]'); if (!link) return;
       const abs = p => new URL(p, location.href).href;
-      const nm = (S.data.name || '').trim(); const m = { name: nm ? 'مدار ' + nm : 'مدار', short_name: (nm.split(/\s+/)[0]) || 'مدار', lang: 'ar', dir: 'rtl', display: 'standalone', start_url: location.href.replace(/#\/\w+/, '#/home'), scope: abs('./'), background_color: '#0a1330', theme_color: '#0a1330',
+      const nm = (S.data.name || '').trim(); const m = { name: nm ? 'مدار ' + nm : 'مدار', short_name: (/^(عبد|أبو|ابو|أم|ام)$/.test(nm.split(/\s+/)[0]) ? nm.split(/\s+/).slice(0, 2).join(' ') : nm.split(/\s+/)[0]) || 'مدار', lang: 'ar', dir: 'rtl', display: 'standalone', start_url: location.href.replace(/#\/\w+/, '#/home'), scope: abs('./'), background_color: '#0a1330', theme_color: '#0a1330',
         icons: [192, 512].map(s => ({ src: (window.__brandIcons && window.__brandIcons[s]) || abs('assets/img/icon-' + s + '.png'), sizes: s + 'x' + s, type: 'image/png', purpose: 'any' })) };
       const u = URL.createObjectURL(new Blob([JSON.stringify(m)], { type: 'application/manifest+json' }));
       link.href = u;

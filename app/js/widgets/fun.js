@@ -139,7 +139,7 @@
     render: w => {
       const its = w.items || [], n = Math.max(1, its.length), a = 360 / n;
       const seg = (i) => { const r = 48, s = (i * a - 90) * Math.PI / 180, e = ((i + 1) * a - 90) * Math.PI / 180, x1 = 50 + r * Math.cos(s), y1 = 50 + r * Math.sin(s), x2 = 50 + r * Math.cos(e), y2 = 50 + r * Math.sin(e), mid = ((i + .5) * a - 90) * Math.PI / 180;
-        return '<path d="M50 50 L' + x1.toFixed(2) + ' ' + y1.toFixed(2) + ' A' + r + ' ' + r + ' 0 ' + (a > 180 ? 1 : 0) + ' 1 ' + x2.toFixed(2) + ' ' + y2.toFixed(2) + 'Z" fill="' + WC[i % WC.length] + '"/><text x="' + (50 + 30 * Math.cos(mid)).toFixed(1) + '" y="' + (50 + 30 * Math.sin(mid)).toFixed(1) + '" transform="rotate(' + ((i + .5) * a) + ' ' + (50 + 30 * Math.cos(mid)).toFixed(1) + ' ' + (50 + 30 * Math.sin(mid)).toFixed(1) + ')">' + esc(its[i].t.slice(0, 10)) + '</text>'; };
+        return '<path d="M50 50 L' + x1.toFixed(2) + ' ' + y1.toFixed(2) + ' A' + r + ' ' + r + ' 0 ' + (a > 180 ? 1 : 0) + ' 1 ' + x2.toFixed(2) + ' ' + y2.toFixed(2) + 'Z" fill="' + WC[i % WC.length] + '"/><text x="' + (50 + 31 * Math.cos(mid)).toFixed(1) + '" y="' + (50 + 31 * Math.sin(mid)).toFixed(1) + '">' + esc([...its[i].t].slice(0, 7).join('')) + '</text>'; };
       return {
         meta: w.pick ? 'طلعت: ' + esc(w.pick) : '',
         html: '<div class="wh"><div class="wh-pin"></div><svg viewBox="0 0 100 100" class="wh-w" style="transform:rotate(' + (w.rot || 0) + 'deg)">' + (its.length ? its.map((_, i) => seg(i)).join('') : '<circle cx="50" cy="50" r="48" fill="rgba(255,255,255,.08)"/>') + '<circle cx="50" cy="50" r="7" class="wh-c"/></svg></div>' +
@@ -240,7 +240,7 @@
 
   // ---------- المناسبات وأعياد الميلاد ----------
   MW.register('occasions', {
-    cat: 'fun', name: 'المناسبات وأعياد الميلاد', icon: 'cake', hue: 'var(--c-social)', hint: 'يذكرك قبلها بيومين', title: 'المناسبات',
+    cat: 'fun', name: 'المناسبات', icon: 'cake', hue: 'var(--c-social)', hint: 'يذكرك قبلها بيومين', title: 'المناسبات',
     init: w => { w.items = []; },
     render: w => {
       const now = new Date(); now.setHours(0, 0, 0, 0);

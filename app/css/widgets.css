@@ -282,7 +282,7 @@ html[data-tone="light"] .wb.pri, html[data-tone="light"] .w-seg button.on, html[
 .cl-d small { color: var(--ink-3); }
 
 /* الأعمدة تتمرر لما تكثر الأقسام، بشريط رفيع بلون مدار */
-.dash .col { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(var(--tint-rgb), .22) transparent; padding-inline-end: 2px; }
+.dash .col { overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(var(--tint-rgb), .22) transparent; padding-inline-end: 2px; }
 .dash .col::-webkit-scrollbar { width: 6px; } .dash .col::-webkit-scrollbar-thumb { background: rgba(var(--tint-rgb), .22); border-radius: 99px; }
 
 /* مباريات بألوان الأندية */
@@ -427,3 +427,5 @@ html[data-tone="light"] .lg-i { color: rgba(40, 30, 25, .7); } html[data-tone="l
 body.editing .dash [data-blk], body.editing .pg [data-blk] { padding-top: 46px !important; }
 .blk-tools { top: 8px; inset-inline: 8px; justify-content: flex-start; flex-wrap: wrap; }
 .blk-tools [data-hide] { min-width: 44px; }
+
+.wh-w text { font: 800 7.5px Almarai, sans-serif !important; fill: #0d1326; text-anchor: middle; dominant-baseline: central; paint-order: stroke; stroke: rgba(255, 255, 255, .55); stroke-width: .6px; }

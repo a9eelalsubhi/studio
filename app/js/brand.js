@@ -10,8 +10,27 @@
     galaxy: { name: 'مجرة', tone: 'dark', meta: '#0b0618' }, mesh: { name: 'تدرج متحرك', tone: 'dark', meta: '#1b1340' }, dunes: { name: 'كثبان', tone: 'dark', meta: '#2b1712' },
     rose: { name: 'ذهبي وردي', tone: 'dark', meta: '#2e1820' }, forest: { name: 'غابة', tone: 'dark', meta: '#0c1d16' }, ocean: { name: 'بحر', tone: 'dark', meta: '#052233' },
     sea: { name: 'أعماق', tone: 'dark', meta: '#021821' }, mono: { name: 'أسود', tone: 'dark', meta: '#000000' }, color: { name: 'لون واحد', tone: 'dark', meta: null },
-    light: { name: 'فاتح', tone: 'light', meta: '#f3ece2' }, paper: { name: 'ورق', tone: 'light', meta: '#f4efe6' }, daysky: { name: 'سماء النهار', tone: 'light', meta: '#b9dbff' }, image: { name: 'صورتك', tone: 'dark', meta: '#111111' }
+    light: { name: 'فاتح', tone: 'light', meta: '#f3ece2' }, paper: { name: 'ورق', tone: 'light', meta: '#f4efe6' }, daysky: { name: 'سماء النهار', tone: 'light', meta: '#b9dbff' },
+    photo: { name: 'صور طبيعة', tone: 'dark', meta: '#0b0b10' }, pattern: { name: 'نقشات', tone: 'dark', meta: null }, image: { name: 'صورتك', tone: 'dark', meta: '#111111' }
   };
+
+  // ---------- مشاهد طبيعة هادئة (نفس خلفيات شاشة التلفزيون، مصنوعة لمشروع أصيل) ----------
+  const BG = new URL("assets/bg/", location.href).href;
+  const PHOTOS = [['coast', 'الساحل الهادئ', '#9fd3e6'], ['dunes', 'كثبان المغيب', '#f2c08a'], ['forest', 'غابة الضباب', '#b9d89a'], ['hills', 'التلال', '#e8b89a'],
+    ['mountains', 'الجبال', '#c9d6e6'], ['lake', 'بحيرة الغابة', '#8fb8ff'], ['desert', 'الصحراء الهادئة', '#e6b077']]
+    .map(([id, name, accent]) => ({ id, name, accent, url: BG + id + '.jpg', thumb: BG + id + '-s.jpg' }));
+  // ---------- نقشات (SVG تتلون بلونك) ----------
+  const PATTERNS = {
+    islamic: { name: 'نجمة إسلامية', size: 72, svg: c => '<g fill="none" stroke="' + c + '" stroke-width="1.3"><rect x="18" y="18" width="36" height="36"/><rect x="18" y="18" width="36" height="36" transform="rotate(45 36 36)"/><path d="M0 36h10M62 36h10M36 0v10M36 62v10"/><circle cx="36" cy="36" r="6"/></g>' },
+    arabesque: { name: 'أرابيسك', size: 64, svg: c => '<g fill="none" stroke="' + c + '" stroke-width="1.2"><path d="M32 0c0 18-14 32-32 32M32 0c0 18 14 32 32 32M32 64c0-18-14-32-32-32M32 64c0-18 14-32 32-32"/><circle cx="32" cy="32" r="5"/></g>' },
+    waves: { name: 'موج', size: 60, svg: c => '<path d="M0 15c10 0 10-8 20-8s10 8 20 8 10-8 20-8M0 35c10 0 10-8 20-8s10 8 20 8 10-8 20-8M0 55c10 0 10-8 20-8s10 8 20 8 10-8 20-8" fill="none" stroke="' + c + '" stroke-width="1.4"/>' },
+    dots: { name: 'نقاط', size: 26, svg: c => '<circle cx="13" cy="13" r="2.2" fill="' + c + '"/>' },
+    grid: { name: 'شبكة', size: 40, svg: c => '<path d="M40 0H0v40" fill="none" stroke="' + c + '" stroke-width="1"/>' },
+    topo: { name: 'خطوط كنتور', size: 160, svg: c => '<g fill="none" stroke="' + c + '" stroke-width="1.1">' + [10, 22, 34, 46, 58, 70].map(r => '<path d="M' + (80 - r) + ' 80c0-' + (r * .9).toFixed(0) + ' ' + (r * .7).toFixed(0) + '-' + r + ' ' + r + '-' + r + 's' + r + ' ' + (r * .4).toFixed(0) + ' ' + r + ' ' + r + '-' + (r * .3).toFixed(0) + ' ' + r + '-' + r + ' ' + r + '-' + r + '-' + (r * .5).toFixed(0) + '-' + r + '-' + r + 'z"/>').join('') + '</g>' },
+    diamonds: { name: 'معيّنات', size: 36, svg: c => '<path d="M18 2 34 18 18 34 2 18z" fill="none" stroke="' + c + '" stroke-width="1.2"/>' },
+    stars: { name: 'نجوم صغيرة', size: 90, svg: c => '<g fill="' + c + '"><circle cx="12" cy="20" r="1.3"/><circle cx="60" cy="8" r="1"/><circle cx="40" cy="50" r="1.6"/><circle cx="78" cy="70" r="1.1"/><circle cx="20" cy="78" r="1"/><path d="M66 38l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z"/></g>' }
+  };
+  function patternURL(kind, color) { const p = PATTERNS[kind] || PATTERNS.islamic; const s = p.size; return 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="' + s + '" height="' + s + '" viewBox="0 0 ' + s + ' ' + s + '">' + p.svg(color) + '</svg>') + '")'; }
 
   // ---------- ثيمات جاهزة (٥٠+) ----------
   const P = (id, name, bg, accent, extra) => Object.assign({ id, name, bg, accent }, extra || {});
@@ -43,7 +62,7 @@
     ['Cairo', 'القاهرة', '400;600;800', 'sans'], ['Noto Kufi Arabic', 'نوتو كوفي', '400;600;800', 'kufi'], ['Changa', 'تشانجا', '400;600;800', 'kufi'], ['Alexandria', 'الإسكندرية', '400;600;800', 'sans'],
     ['El Messiri', 'المسيري', '400;600;700', 'display'], ['Kufam', 'كوفام', '400;600;800', 'kufi'],
     ['Amiri', 'أميري', '400;700', 'naskh'], ['Noto Naskh Arabic', 'نسخ', '400;600;700', 'naskh'], ['Aref Ruqaa', 'رقعة', '400;700', 'ruqaa'], ['Lalezar', 'لاله زار', '400', 'display'],
-    ['Rakkas', 'رقاص', '400', 'display'], ['Marhey', 'مرحي', '400;600;700', 'display'], ['Lemonada', 'ليموناضة', '400;600;700', 'display'], ['Baloo Bhaijaan 2', 'بالو', '400;600;800', 'display'],
+    ['Rakkas', 'رقاص', '400', 'display'], ['Gulzar', 'جلزار', '400', 'display'], ['Mirza', 'ميرزا', '400;600;700', 'naskh'], ['Vibes', 'فايبز', '400', 'display'], ['Jomhuria', 'جمهورية', '400', 'display'], ['Marhey', 'مرحي', '400;600;700', 'display'], ['Lemonada', 'ليموناضة', '400;600;700', 'display'], ['Baloo Bhaijaan 2', 'بالو', '400;600;800', 'display'],
     ['Mada', 'مدى', '400;600;900', 'sans'], ['Blaka', 'بلاكا', '400', 'display'],
     ['Poppins', 'Poppins', '400;600;800', 'latin'], ['Playfair Display', 'Playfair', '400;700;900', 'latin'], ['Bebas Neue', 'Bebas', '400', 'latin'], ['Pacifico', 'Pacifico', '400', 'latin'], ['Righteous', 'Righteous', '400', 'latin']
   ].map(([family, label, w, kind]) => ({ family, label, w, kind }));
@@ -68,11 +87,21 @@
     drop: 'M100 6c0 0 86 72 86 124a86 66 0 0 1-172 0C14 78 100 6 100 6z',
     leaf: 'M30 170C30 80 80 30 170 30c0 90-50 140-140 140z'
   };
-  const BRAND_DEF = { text: '', font: 'Almarai', shape: 'squircle', c1: '#7fb8ff', c2: '#2c5aa8', fg: '#ffffff', grad: true, weight: 800 };
-  const brand = () => Object.assign({}, BRAND_DEF, { text: (D().name || 'مدار').trim().split(/\s+/)[0].slice(0, 2) }, D().brand || {});
+  const BRAND_DEF = { style: 'word', text: '', sub: '', font: 'Aref Ruqaa', shape: 'squircle', c1: '#ffffff', c2: '#7fb8ff', fg: '#ffffff', grad: false, weight: 700 };
+  // النص الافتراضي = الاسم كامل (للتوقيع) أو أول حرف (للعلامة)
+  const brand = () => { const s = Object.assign({}, BRAND_DEF, D().brand || {}); const nm = (D().name || 'مدار').trim(); if (!s.text) s.text = s.style === 'word' ? nm : [...nm.replace(/\s+/g, '')][0]; return s; };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function wordSVG(b) {
+    const t = (b.text || 'مدار').trim(), sub = (b.sub || '').trim(), len = [...t].length;
+    const fs = 150, W = 560, est = len * fs * .52, fit = est > W - 40;
+    const gid = 'g' + Math.random().toString(36).slice(2, 7), fill = b.grad ? 'url(#' + gid + ')' : b.c1;
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + (sub ? 260 : 210) + '" role="img" aria-label="' + esc(t) + '"><defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + b.c1 + '"/><stop offset="1" stop-color="' + b.c2 + '"/></linearGradient></defs>' +
+      '<text x="' + W / 2 + '" y="112" text-anchor="middle" dominant-baseline="central" font-family="\'' + b.font + '\', Almarai, sans-serif" font-weight="' + b.weight + '" font-size="' + fs + '" fill="' + fill + '"' + (fit ? ' textLength="' + (W - 40) + '" lengthAdjust="spacingAndGlyphs"' : '') + '>' + esc(t) + '</text>' +
+      (sub ? '<text x="' + W / 2 + '" y="228" text-anchor="middle" dominant-baseline="central" font-family="Alexandria, Poppins, sans-serif" font-weight="700" font-size="34" letter-spacing="4" fill="' + fill + '" opacity=".9">' + esc(sub) + '</text>' : '') + '</svg>';
+  }
   function logoSVG(b, opts) {
     b = Object.assign(brand(), b || {}); opts = opts || {};
+    if (b.style === 'word' && !opts.mark) return wordSVG(b);
     const t = (b.text || 'م').trim(), len = [...t].length, shape = SHAPES[b.shape];
     const fs = shape ? Math.min(118, 220 / Math.max(1.4, len * .9)) : Math.min(150, 360 / Math.max(1, len * .75));
     const gid = 'g' + Math.random().toString(36).slice(2, 7);
@@ -89,8 +118,9 @@
     const cv = document.createElement('canvas'); cv.width = cv.height = size; const x = cv.getContext('2d'), k = size / 200;
     const g = x.createLinearGradient(0, 0, size, size); g.addColorStop(0, b.c1); g.addColorStop(1, b.grad ? b.c2 : b.c1);
     x.fillStyle = g; x.fillRect(0, 0, size, size); // أيقونة التطبيق مربعة والجوال يدورها
-    const t = (b.text || 'م').trim(), len = [...t].length, fs = Math.min(118, 220 / Math.max(1.4, len * .9)) * k * 1.05;
-    x.fillStyle = b.fg; x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'rtl';
+    const t = b.style === 'word' ? [...(b.text || 'م').replace(/\s+/g, '')][0] : (b.text || 'م').trim(), len = [...t].length, fs = Math.min(118, 220 / Math.max(1.4, len * .9)) * k * 1.05;
+    if (b.style === 'word') { const g2 = x.createLinearGradient(0, 0, size, size); g2.addColorStop(0, b.grad ? b.c1 : '#1b1f3a'); g2.addColorStop(1, b.grad ? b.c2 : '#0b0d1e'); x.fillStyle = g2; x.fillRect(0, 0, size, size); }
+    x.fillStyle = b.style === 'word' ? (b.grad ? '#ffffff' : b.c1) : b.fg; x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'rtl';
     x.font = b.weight + ' ' + fs + 'px "' + b.font + '", Almarai, sans-serif';
     x.fillText(t, size / 2, size / 2 + fs * .06);
     return cv.toDataURL('image/png');
@@ -109,6 +139,11 @@
   function apply() {
     const t = D().theme || {}, sc = SCENES[t.bg] || SCENES.night;
     root.dataset.tone = sc.tone;
+    const img = t.bg === 'photo' ? (PHOTOS.find(p => p.id === t.photo) || PHOTOS[0]) : null;
+    root.style.setProperty('--photo', img ? 'url("' + img.url + '")' : 'none');
+    root.style.setProperty('--bg-blur', (t.blur || 0) + 'px'); root.style.setProperty('--bg-dim', String(t.dim ?? .35));
+    if (t.bg === 'pattern') { root.style.setProperty('--pattern', patternURL(t.pattern || 'islamic', t.patColor || 'rgba(255,255,255,.22)')); root.style.setProperty('--pat-size', ((PATTERNS[t.pattern || 'islamic'] || {}).size || 60) * (t.patScale || 1) + 'px'); root.style.setProperty('--bg-color', t.color || '#141a33'); }
+    ['stars', 'aurora', 'ridge'].forEach(k => { const v = (t.fx || {})[k]; if (v === true) root.dataset[k] = 'on'; else if (v === false) root.dataset[k] = 'off'; else delete root.dataset[k]; });
     if (t.bg === 'mesh') { root.style.setProperty('--m1', t.m1 || '#22163f'); root.style.setProperty('--m2', t.m2 || '#ff6aa2'); root.style.setProperty('--m3', t.m3 || '#6a8bff'); }
     const meta = document.querySelector('meta[name=theme-color]'); if (meta) meta.content = sc.meta || t.color || '#0a1330';
     const isBody = f => { const x = FONTS.find(y => y.family === f); return x && ['sans', 'kufi', 'naskh'].includes(x.kind); };
@@ -122,13 +157,18 @@
     applyIcons();
   }
   function setPreset(id) {
+    const mine = (D().myThemes || []).find(x => x.id === id);
+    if (mine) { D().theme = Object.assign({}, D().theme || {}, JSON.parse(JSON.stringify(mine.theme)), { preset: id }); S.save(); return; }
+    const ph = id.startsWith('photo-') ? PHOTOS.find(x => 'photo-' + x.id === id) : null;
+    if (ph) { D().theme = Object.assign({}, D().theme || {}, { bg: 'photo', photo: ph.id, accent: ph.accent, preset: id }); S.save(); return; }
     const p = PRESETS.find(x => x.id === id); if (!p) return;
     const t = Object.assign({}, D().theme || {}, { bg: p.bg, accent: p.accent, preset: p.id });
     ['m1', 'm2', 'm3', 'color'].forEach(k => { if (p[k]) t[k] = p[k]; });
     D().theme = t; S.save();
   }
 
-  window.Brand = { SCENES, PRESETS, FONTS, SHAPES, loadFont, logoSVG, iconPNG, brand, apply, setPreset };
+  function saveMine(name) { const d = D(); d.myThemes = d.myThemes || []; const th = JSON.parse(JSON.stringify(d.theme || {})); delete th.preset; delete th.hidden; const id = 'mine-' + Date.now().toString(36); d.myThemes.push({ id, name: name || 'ثيمي ' + (d.myThemes.length + 1), theme: th }); d.theme.preset = id; S.save(); return id; }
+  window.Brand = { SCENES, PRESETS, PHOTOS, PATTERNS, FONTS, SHAPES, loadFont, logoSVG, iconPNG, brand, apply, setPreset, saveMine, patternURL };
   S.onChange(apply);
   apply();
 })();

@@ -18,7 +18,7 @@
 
   // ---------- السجل ----------
   const REG = {};
-  const CATS = [['deen', 'ديني', 'crescent'], ['prod', 'إنتاجية', 'timer'], ['health', 'صحة', 'leaf'], ['money', 'فلوس', 'wallet'], ['fun', 'وناسة', 'spark'], ['life', 'حياة يومية', 'cart'], ['study', 'للطلاب', 'cap'], ['creator', 'صناع المحتوى', 'users'], ['basic', 'أساسي', 'note']];
+  const CATS = [['deen', 'أذكاري', 'crescent'], ['prod', 'إنتاجيتي', 'timer'], ['health', 'صحتي', 'leaf'], ['money', 'فلوسي', 'wallet'], ['fun', 'هواياتي', 'spark'], ['life', 'حياتي', 'cart'], ['study', 'دراستي', 'cap'], ['creator', 'صناع المحتوى', 'users'], ['basic', 'أساسي', 'note']];
   const MW = window.MW = {
     register(id, def) { REG[id] = Object.assign({ cat: 'basic', icon: 'spark', hint: '', title: def.name, hue: 'var(--coral)' }, def); },
     get: id => REG[id], all: () => REG, CATS,
@@ -112,12 +112,22 @@
     return p.querySelector('.pg-grid');
   }
   const PAGE_ICONS = ['home', 'crescent', 'timer', 'leaf', 'wallet', 'spark', 'cart', 'cap', 'note', 'book', 'beads', 'flag', 'trophy', 'bulb', 'glass', 'moon', 'smile', 'jar', 'ball', 'flame', 'books', 'photo', 'globe', 'cake', 'car', 'id', 'cloud', 'link', 'exam', 'clock', 'week', 'grid4', 'compass', 'hands', 'handshake', 'cup', 'steps', 'pill', 'receipt', 'repeat'];
+  // نمرر للقسم داخل الصفحة نفسها بس (scrollIntoView يحرك الاستوديو اللي حولنا بعد)
+  function showEl(el) {
+    const col = el.closest('.col');
+    if (col && col.scrollHeight > col.clientHeight + 4) col.scrollTo({ top: col.scrollTop + el.getBoundingClientRect().top - col.getBoundingClientRect().top - 12, behavior: 'smooth' });
+    const r = el.getBoundingClientRect();
+    if (r.top < 70 || r.bottom > innerHeight - 90) scrollTo({ top: scrollY + r.top - 90, behavior: 'smooth' });
+  }
   function pagesList() {
     const d = D(); d.pages = Array.isArray(d.pages) ? d.pages : [];
     const have = new Set(d.pages.map(p => p.id));
     if (!have.has('home')) d.pages.unshift({ id: 'home', name: 'الرئيسية', icon: 'home' });
     const used = new Set((d.widgets || []).map(pageOf));
     CATS.forEach(([k, n, ic]) => { if (!have.has(k) && used.has(k)) d.pages.push({ id: k, name: n, icon: ic }); });
+    // الأسماء القديمة الافتراضية تتحدث للجديدة (اللي غيّرها بنفسه تبقى)
+    const OLD = { deen: ['ديني'], fun: ['وناسة', 'فلة'], health: ['صحة'], money: ['فلوس'], prod: ['إنتاجية'], life: ['حياة يومية'], study: ['للطلاب'] };
+    d.pages.forEach(p => { const c = CATS.find(x => x[0] === p.id); if (c && OLD[p.id] && OLD[p.id].includes(p.name)) p.name = c[1]; });
     return d.pages;
   }
   const pageMeta = k => pagesList().find(p => p.id === k) || (CATS.find(x => x[0] === k) ? { id: k, name: CATS.find(x => x[0] === k)[1], icon: CATS.find(x => x[0] === k)[2] } : { id: k, name: k, icon: 'spark' });
@@ -130,7 +140,7 @@
     items.forEach(([k]) => { if (k !== 'home') pageGrid(k); });
     const cur = curPage();
     // أكثر من ٥؟ نعرض أول ٥ + «المزيد» (والصفحة الحالية دايماً ظاهرة)
-    const MAX = matchMedia('(max-width: 760px)').matches ? 4 : 6;
+    const MAX = matchMedia('(max-width: 760px)').matches ? 4 : 99;
     let more = [];
     if (!ed && items.length > MAX + 1) {
       const vis = items.slice(0, MAX); const ci = items.findIndex(x => x[0] === cur);
@@ -158,7 +168,7 @@
     $$('#lgNav .lg-i[data-pg]').forEach(a => { const on = a.dataset.pg === k; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
     const plus = $('#lgNav .lg-plus'); if (plus) plus.dataset.pgadd = k;
     requestAnimationFrame(() => moveInd(quiet));
-    if (!quiet) { try { localStorage.setItem('mw.page', k); } catch (e) { } const on = $('#lgNav .lg-i.on'); on && on.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' }); }
+    if (!quiet) { try { localStorage.setItem('mw.page', k); } catch (e) { } const on = $('#lgNav .lg-i.on'), nv = $('#lgNav'); if (on && nv && nv.scrollWidth > nv.clientWidth + 2) { const a = on.getBoundingClientRect(), b = nv.getBoundingClientRect(); nv.scrollBy({ left: (a.left + a.width / 2) - (b.left + b.width / 2), behavior: 'smooth' }); } }
   }
   addEventListener('hashchange', () => { const p = $('#lgPop'); if (p) p.hidden = true; renderNav(); });
   document.addEventListener('click', e => {
@@ -298,7 +308,7 @@
     const pga = e.target.closest('[data-pgadd]'); if (pga) { openAdd(2, pga.dataset.pgadd); return; }
     if (e.target.closest('#btnEdit')) { setEditing(!editing()); return; }
     if (e.target.closest('#editDone')) { setEditing(false); return; }
-    if (e.target.closest('#editLook')) { setEditing(false); $('#btnSettings').click(); setTimeout(() => { const a = $('#appearance'); a && a.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 120); return; }
+    if (e.target.closest('#editLook')) { setEditing(false); $('#btnSettings').click(); setTimeout(() => { const a = $('#appearance'); if (a) { let s = a.parentElement; while (s && s.scrollHeight <= s.clientHeight + 2) s = s.parentElement; if (s) s.scrollTo({ top: s.scrollTop + a.getBoundingClientRect().top - s.getBoundingClientRect().top - 8, behavior: 'smooth' }); } }, 120); return; }
     runAct(e, 'click');
   }, true);
   document.addEventListener('submit', e => { runAct(e, 'submit'); });
@@ -334,7 +344,7 @@
     const L = layout(); if (!L[addCol].includes(w.id)) L[addCol].push(w.id);
     D().layout = L; save(); full();
     if (w.page !== 'home' && curPage() !== w.page) location.hash = '#/' + w.page;
-    setTimeout(() => { const el = blkEl(w.id); if (el) { el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); el.classList.add('w-pop'); } }, 80);
+    setTimeout(() => { const el = blkEl(w.id); if (el) { showEl(el); el.classList.add('w-pop'); } }, 80);
   });
 
   // تحديث من جهاز ثاني أو من الوكيل
