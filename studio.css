@@ -208,3 +208,36 @@ a { color: inherit; }
   .stage { position: sticky; top: 62px; z-index: 4; }
   .device, .device.phone { height: 44dvh; }
 }
+
+/* ===== هوية أصيل ===== */
+.creator { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+.creator img { height: 68px; width: auto; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .45)); }
+.cr-tag { font: 700 12px/1 'Alexandria', Almarai; letter-spacing: .08em; padding: 6px 10px; border-radius: 99px; color: #160f2a; background: linear-gradient(120deg, var(--gold), #ffb3d6); }
+.top-r { display: flex; align-items: center; gap: 14px; }
+.socials { display: flex; align-items: center; gap: 6px; padding: 5px 6px 5px 12px; border-radius: 99px; background: rgba(255, 255, 255, .06); border: 1px solid var(--line); }
+.handle { font-size: 14px; font-weight: 700; color: var(--ink); margin-inline-end: 4px; }
+.soc { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: rgba(255, 255, 255, .08); transition: transform .2s, background .2s; }
+.soc svg, .soc-l svg { width: 16px; height: 16px; fill: currentColor; }
+.soc:hover { transform: translateY(-2px); }
+.s-tiktok:hover { background: #000; } .s-x:hover { background: #000; } .s-youtube:hover { background: #ff0000; } .s-instagram:hover { background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fd5949 45%, #d6249f 60%, #285aeb 90%); }
+.maker { padding: 40px clamp(16px, 4vw, 56px) 60px; }
+.mk-card { max-width: 920px; margin: 0 auto; display: flex; align-items: center; gap: clamp(20px, 4vw, 48px); padding: clamp(22px, 4vw, 40px); border-radius: 28px; background: linear-gradient(150deg, rgba(255, 255, 255, .08), rgba(255, 255, 255, .02)); border: 1px solid var(--line2); }
+.mk-card > img { width: clamp(110px, 18vw, 170px); height: auto; flex-shrink: 0; filter: drop-shadow(0 10px 24px rgba(0, 0, 0, .5)); }
+.mk-t h2 { margin: 0 0 8px; font: 700 clamp(26px, 3.4vw, 38px)/1.2 'Alexandria', Almarai; }
+.mk-t h2 span { color: var(--gold); }
+.mk-t p { margin: 0 0 12px; color: var(--ink2); line-height: 1.9; max-width: 52ch; }
+.mk-h { font-size: 18px; font-weight: 800; margin-bottom: 12px; text-align: right; }
+.soc-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.soc-l { display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 14px; text-decoration: none; color: #fff; font-size: 14px; font-weight: 700; border: 1px solid var(--line2); }
+.soc-l.s-tiktok { background: #000; } .soc-l.s-x { background: #000; } .soc-l.s-youtube { background: #ff0000; border-color: transparent; } .soc-l.s-instagram { background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fd5949 45%, #d6249f 60%, #285aeb 90%); border-color: transparent; }
+.soc-l:hover { transform: translateY(-2px); }
+.mk-foot { text-align: center; color: var(--ink3); font-size: 13px; margin-top: 22px; }
+@media (max-width: 760px) {
+  .top { flex-wrap: wrap; gap: 10px; }
+  .creator img { height: 54px; }
+  .top-r .tlink { display: none; }
+  .handle { font-size: 13px; }
+  .soc { width: 30px; height: 30px; }
+  .mk-card { flex-direction: column; text-align: center; }
+  .mk-h { text-align: center; } .soc-row { justify-content: center; }
+}
