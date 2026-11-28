@@ -261,6 +261,8 @@
   function ready() {
     try { A = frame.contentWindow; } catch (e) { return; }
     if (!A || !A.Brand || !A.MW || !A.Store) return setTimeout(ready, 150);
+    // نسخة قديمة من موقعه محفوظة في المتصفح؟ نحمّل الجديدة مرة وحدة
+    if (!A.Brand.PHOTOS) { if (!ready.retried) { ready.retried = true; frame.src = 'app/index.html?u=' + Date.now(); } return; }
     PRESETS = A.Brand.PRESETS;
     if (!started) { started = true; hero(); setInterval(hero, 4200); }
     try { $('#devUrl').textContent = A.location.host + A.location.pathname.replace(/index\.html$/, ''); } catch (e) { }
