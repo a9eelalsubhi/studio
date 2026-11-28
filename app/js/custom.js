@@ -1,0 +1,361 @@
+/* ============ مكتبة الأقسام + الترتيب ============
+   كل قسم ملف صغير يسجل نفسه: MW.register('id', { name, cat, icon, hint, init, render, act, tick })
+   - render(w, ctx) → { meta, html }      — يرسم القسم
+   - act[name](w, el, ctx, ev)            — أي عنصر فيه data-a="name" (ضغط/كتابة/تغيير/إرسال)
+       يرجع 'quiet' = احفظ بدون إعادة رسم، أو false = لا شي، وغيرها = احفظ وارسم
+   - tick: ثواني — يعاد رسم القسم كل كذا ثانية (للمؤقتات)
+   كل شي ينحفظ في البيانات (layout / titles / widgets) ويتزامن مع أجهزته. */
+(function () {
+  'use strict';
+  const S = window.Store, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const D = () => S.data;
+  const cols = () => $$('.dash > .col');
+  const uid = () => 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const NUM = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+  const pad = n => String(n).padStart(2, '0');
+  const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+
+  // ---------- السجل ----------
+  const REG = {};
+  const CATS = [['deen', 'ديني', 'crescent'], ['prod', 'إنتاجية', 'timer'], ['health', 'صحة', 'leaf'], ['money', 'فلوس', 'wallet'], ['fun', 'وناسة', 'spark'], ['life', 'حياة يومية', 'cart'], ['study', 'للطلاب', 'cap'], ['creator', 'صناع المحتوى', 'users'], ['basic', 'أساسي', 'note']];
+  const MW = window.MW = {
+    register(id, def) { REG[id] = Object.assign({ cat: 'basic', icon: 'spark', hint: '', title: def.name, hue: 'var(--coral)' }, def); },
+    get: id => REG[id], all: () => REG, CATS,
+    // أدوات مشتركة للأقسام
+    util: {
+      esc, NUM, uid, pad, ymd,
+      today: () => ymd(new Date()),
+      sod: d => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; },
+      days: (a, b) => Math.round((new Date(new Date(b).setHours(0, 0, 0, 0)) - new Date(new Date(a).setHours(0, 0, 0, 0))) / 864e5),
+      hijri(d) {
+        try {
+          const p = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(d);
+          const g = t => +p.find(x => x.type === t).value; return { d: g('day'), m: g('month'), y: parseInt(p.find(x => x.type === 'year').value) };
+        } catch (e) { return null; }
+      },
+      money: n => NUM((Math.round(n * 100) / 100).toLocaleString('en-US')) + ' ﷼',
+      bar: (v, max, color) => '<div class="w-bar"' + (color ? ' style="--bc:' + color + '"' : '') + '><i style="width:' + Math.max(0, Math.min(100, max ? v / max * 100 : 0)) + '%"></i></div>',
+      vibrate: ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) { } },
+      toast: t => { const el = $('#toast'); if (!el) return; el.textContent = t; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 2200); }
+    }
+  };
+
+  // ---------- الترتيب ----------
+  const defaultLayout = cols().map(c => [...c.children].filter(x => x.dataset.blk).map(x => x.dataset.blk));
+  const blkEl = id => document.querySelector('[data-blk="' + id + '"]');
+  const pageOf = w => w.page || (REG[w.type] ? REG[w.type].cat : 'basic');
+  const homeWs = () => (D().widgets || []).filter(w => pageOf(w) === 'home');
+  function layout() {
+    const saved = Array.isArray(D().layout) && D().layout.length === 4 ? D().layout.map(a => (a || []).slice()) : defaultLayout.map(a => a.slice());
+    const seen = new Set(saved.flat());
+    defaultLayout.forEach((a, i) => a.forEach(id => { if (!seen.has(id)) saved[i].push(id); }));
+    homeWs().forEach(w => { if (!saved.flat().includes(w.id)) saved[Math.min(w.col ?? 2, 3)].push(w.id); });
+    const live = new Set([...defaultLayout.flat(), ...homeWs().map(w => w.id)]), used = new Set();
+    return saved.map(a => a.filter(id => live.has(id) && !used.has(id) && used.add(id)));
+  }
+  function placeAll() {
+    const L = layout(), cs = cols();
+    L.forEach((ids, i) => {
+      const col = cs[i]; let k = 0;
+      ids.forEach(id => { const el = blkEl(id); if (!el) return; if (col.children[k] !== el) col.insertBefore(el, col.children[k] || null); k++; });
+      let add = col.querySelector(':scope > .add-blk');
+      if (!add) { add = document.createElement('button'); add.type = 'button'; add.className = 'add-blk'; add.dataset.col = i; add.innerHTML = '<svg><use href="#i-plus"/></svg>قسم'; }
+      if (col.lastElementChild !== add) col.appendChild(add);
+    });
+  }
+  function applyTitles() {
+    const t = D().titles || {};
+    $$('.dash [data-blk], .pg [data-blk]').forEach(el => { const h = el.querySelector('[data-title]'); if (!h) return; if (!h.dataset.orig) h.dataset.orig = h.textContent; h.textContent = t[el.dataset.blk] || h.dataset.orig; });
+  }
+
+  // ---------- رسم الأقسام ----------
+  const W = el => (D().widgets || []).find(w => w.id === (el.closest('[data-blk]') || {}).dataset?.blk);
+  function ctxFor(w) { return Object.assign({}, MW.util, { D: D(), save, rerender: () => renderOne(w) }); }
+  function renderOne(w) {
+    const el = blkEl(w.id); if (!el) return;
+    const T = REG[w.type];
+    let b;
+    try { b = T ? T.render(w, ctxFor(w)) : { meta: '', html: '<div class="empty">قسم غير معروف</div>' }; }
+    catch (e) { console.error(w.type, e); b = { meta: '', html: '<div class="empty">صار خطأ في هذا القسم</div>' }; }
+    el.dataset.type = w.type; el.style.setProperty('--wc', (T && T.hue) || 'var(--coral)');
+    el.innerHTML = '<div class="panel-h"><h2><span class="w-hic">' + MWI(T ? T.icon : 'spark') + '</span>' + esc(w.title || (T && T.title) || '') + '</h2><span class="muted w-meta">' + (b.meta || '') + '</span></div><div class="w-body">' + b.html + '</div>';
+    if (editing()) decorateOne(el);
+  }
+  function renderWidgets() {
+    const ws = D().widgets || (D().widgets = []);
+    const ids = new Set(ws.map(w => w.id));
+    $$('.wdg').forEach(el => { if (!ids.has(el.dataset.blk)) el.remove(); });
+    ws.forEach(w => {
+      let el = blkEl(w.id); const pg = pageOf(w);
+      if (!el) { el = document.createElement('section'); el.className = 'glass panel wdg'; el.dataset.blk = w.id; }
+      if (pg === 'home') { if (!el.closest('.dash')) cols()[Math.min(w.col ?? 2, 3)].appendChild(el); }
+      else { const g = pageGrid(pg); if (el.parentElement !== g) g.appendChild(el); }
+      renderOne(w);
+    });
+    // ترتيب داخل الصفحات حسب ترتيبها في البيانات
+    pagesList().forEach(({ id: k }) => { const g = document.querySelector('.pg[data-page="' + k + '"] .pg-grid'); if (!g) return; ws.filter(w => pageOf(w) === k).forEach(w => { const el = blkEl(w.id); if (el) g.appendChild(el); }); });
+    renderNav();
+  }
+
+  // ---------- الصفحات + شريط التنقل (زجاج سائل) ----------
+  const pagesRoot = () => { let r = $('#pages'); if (!r) { r = document.createElement('div'); r.id = 'pages'; r.className = 'pages'; $('.dash').after(r); } return r; };
+  function pageGrid(k) {
+    let p = document.querySelector('.pg[data-page="' + k + '"]');
+    if (!p) {
+      p = document.createElement('section'); p.className = 'pg'; p.dataset.page = k;
+      p.innerHTML = '<header class="pg-h"><h1 data-pgedit="' + k + '"></h1><button type="button" class="wb pg-add" data-pgadd="' + k + '">' + MWI('plus') + 'قسم</button></header><div class="pg-grid"><div class="pg-empty">الصفحة فاضية. أضف قسم من الزر فوق ✨</div></div>';
+      pagesRoot().appendChild(p);
+    }
+    const m = pageMeta(k), h = p.querySelector('.pg-h h1'), html = MWI(m.icon) + esc(m.name);
+    if (h.innerHTML !== html) h.innerHTML = html;
+    return p.querySelector('.pg-grid');
+  }
+  const PAGE_ICONS = ['home', 'crescent', 'timer', 'leaf', 'wallet', 'spark', 'cart', 'cap', 'note', 'book', 'beads', 'flag', 'trophy', 'bulb', 'glass', 'moon', 'smile', 'jar', 'ball', 'flame', 'books', 'photo', 'globe', 'cake', 'car', 'id', 'cloud', 'link', 'exam', 'clock', 'week', 'grid4', 'compass', 'hands', 'handshake', 'cup', 'steps', 'pill', 'receipt', 'repeat'];
+  function pagesList() {
+    const d = D(); d.pages = Array.isArray(d.pages) ? d.pages : [];
+    const have = new Set(d.pages.map(p => p.id));
+    if (!have.has('home')) d.pages.unshift({ id: 'home', name: 'الرئيسية', icon: 'home' });
+    const used = new Set((d.widgets || []).map(pageOf));
+    CATS.forEach(([k, n, ic]) => { if (!have.has(k) && used.has(k)) d.pages.push({ id: k, name: n, icon: ic }); });
+    return d.pages;
+  }
+  const pageMeta = k => pagesList().find(p => p.id === k) || (CATS.find(x => x[0] === k) ? { id: k, name: CATS.find(x => x[0] === k)[1], icon: CATS.find(x => x[0] === k)[2] } : { id: k, name: k, icon: 'spark' });
+  const curPage = () => { const h = (location.hash.match(/^#\/(\w+)/) || [])[1]; return h || 'home'; };
+  function renderNav() {
+    let nav = $('#lgNav');
+    if (!nav) { nav = document.createElement('nav'); nav.id = 'lgNav'; nav.className = 'lg-nav'; nav.setAttribute('aria-label', 'الأقسام'); $('.page-head').after(nav); }
+    const ed = editing();
+    const items = pagesList().filter(p => ed || !p.hidden).map(p => [p.id, p.name, p.icon, p.hidden]);
+    items.forEach(([k]) => { if (k !== 'home') pageGrid(k); });
+    const cur = curPage();
+    // أكثر من ٥؟ نعرض أول ٥ + «المزيد» (والصفحة الحالية دايماً ظاهرة)
+    const MAX = matchMedia('(max-width: 760px)').matches ? 4 : 6;
+    let more = [];
+    if (!ed && items.length > MAX + 1) {
+      const vis = items.slice(0, MAX); const ci = items.findIndex(x => x[0] === cur);
+      if (ci >= MAX) vis[MAX - 1] = items[ci];
+      more = items.filter(x => !vis.includes(x)); items.length = 0; items.push(...vis);
+    }
+    const html = '<span class="lg-ind" aria-hidden="true"></span>' + items.map(([k, n, ic, hid]) => '<a href="#/' + k + '" class="lg-i' + (k === cur ? ' on' : '') + (hid ? ' hid' : '') + '" data-pg="' + k + '"' + (k === cur ? ' aria-current="page"' : '') + '>' + MWI(ic) + '<span>' + n + '</span></a>').join('') +
+      (more.length ? '<button type="button" class="lg-i lg-more" data-more aria-haspopup="true" aria-label="المزيد من الصفحات">' + MWI('grid4') + '<span>المزيد</span></button><div class="lg-pop" id="lgPop" hidden>' + more.map(([k, n, ic]) => '<a href="#/' + k + '" class="lg-pi" data-pg="' + k + '">' + MWI(ic) + '<span>' + esc(n) + '</span></a>').join('') + '<button type="button" class="lg-pi" data-pgadd="' + (cur === 'home' ? 'home' : cur) + '">' + MWI('plus') + '<span>أضف قسم</span></button></div>' : '') +
+      (more.length ? '' : ed ? '<button type="button" class="lg-i lg-plus" data-newpage aria-label="صفحة جديدة">' + MWI('plus') + '<span>صفحة جديدة</span></button>' : '<button type="button" class="lg-i lg-plus" data-pgadd="' + (cur === 'home' ? 'home' : cur) + '" aria-label="أضف قسم">' + MWI('plus') + '<span>أضف</span></button>');
+    nav.classList.toggle('editing', ed);
+    if (nav.dataset.sig !== html) { nav.innerHTML = html; nav.dataset.sig = html; }
+    showPage(cur, true);
+  }
+  function moveInd(instant) {
+    const nav = $('#lgNav'), on = nav && nav.querySelector('.lg-i.on'), ind = nav && nav.querySelector('.lg-ind'); if (!on || !ind) return;
+    if (instant) ind.style.transition = 'none';
+    ind.style.width = on.offsetWidth + 'px'; ind.style.height = on.offsetHeight + 'px'; ind.style.transform = 'translate(' + on.offsetLeft + 'px,' + on.offsetTop + 'px)';
+    if (instant) { void ind.offsetWidth; ind.style.transition = ''; }
+  }
+  function showPage(k, quiet) {
+    const exists = k === 'home' || document.querySelector('.pg[data-page="' + k + '"]');
+    if (!exists) k = 'home';
+    document.body.dataset.page = k;
+    $$('.pg').forEach(p => p.hidden = p.dataset.page !== k);
+    $$('#lgNav .lg-i[data-pg]').forEach(a => { const on = a.dataset.pg === k; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+    const plus = $('#lgNav .lg-plus'); if (plus) plus.dataset.pgadd = k;
+    requestAnimationFrame(() => moveInd(quiet));
+    if (!quiet) { try { localStorage.setItem('mw.page', k); } catch (e) { } const on = $('#lgNav .lg-i.on'); on && on.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' }); }
+  }
+  addEventListener('hashchange', () => { const p = $('#lgPop'); if (p) p.hidden = true; renderNav(); });
+  document.addEventListener('click', e => {
+    const m = e.target.closest('[data-more]'); const p = $('#lgPop');
+    if (m && p) { p.hidden = !p.hidden; return; }
+    if (p && !p.hidden && !e.target.closest('#lgPop')) p.hidden = true;
+  });
+  addEventListener('resize', () => { const nav = $('#lgNav'); if (nav) { nav.dataset.sig = ''; renderNav(); } });
+  addEventListener('resize', () => moveInd(true));
+
+  // ---------- وضع التخصيص ----------
+  const editing = () => document.body.classList.contains('editing');
+  function decorateOne(el) {
+    el.querySelector(':scope > .blk-tools')?.remove();
+    const hidden = (D().theme && D().theme.hidden) || [];
+    const id = el.dataset.blk, isW = el.classList.contains('wdg');
+    const off = hidden.includes(id);
+    el.classList.toggle('blk-off', off);
+    const t = document.createElement('div'); t.className = 'blk-tools';
+    const inPage = !!el.closest('.pg');
+    t.innerHTML = '<button type="button" data-mv="up" title="قبل">↑</button><button type="button" data-mv="down" title="بعد">↓</button>' +
+      (inPage ? '' : '<button type="button" data-mv="right" title="العمود اليمين">→</button><button type="button" data-mv="left" title="العمود اليسار">←</button>') +
+      (isW ? '<select data-movepg title="انقل لصفحة" aria-label="انقل لصفحة">' + pagesList().map(p => '<option value="' + p.id + '"' + (p.id === pageOf(W(el) || {}) ? ' selected' : '') + '>' + esc(p.name) + '</option>').join('') + '</select>' : '') +
+      ((isW || el.querySelector('[data-title]')) ? '<button type="button" data-ren title="غيّر الاسم"><svg><use href="#i-edit"/></svg></button>' : '') +
+      (isW ? '<button type="button" data-rm title="احذف القسم"><svg><use href="#i-trash"/></svg></button>' : '<button type="button" data-hide>' + (off ? 'أظهر' : 'أخفِ') + '</button>');
+    el.prepend(t);
+  }
+  function decorate() { $$('[data-blk] > .blk-tools').forEach(x => x.remove()); if (editing()) $$('.dash [data-blk], .pg [data-blk]').forEach(decorateOne); }
+  function setEditing(on) {
+    document.body.classList.toggle('editing', on);
+    $('#editBar').hidden = !on;
+    const hid = (D().theme && D().theme.hidden) || [];
+    $$('.dash [data-blk], .pg [data-blk]').forEach(el => { const off = hid.includes(el.dataset.blk); el.toggleAttribute('data-hidden-sec', off && !on); el.classList.toggle('blk-off', off && on); });
+    decorate(); renderNav();
+  }
+
+  // ---------- محرر الصفحة (اسم، أيقونة، ترتيب، إخفاء، حذف) ----------
+  function editPage(k, isNew) {
+    const pages = pagesList(); let p = pages.find(x => x.id === k);
+    if (isNew) { p = { id: 'p' + Date.now().toString(36), name: '', icon: 'spark', custom: true }; }
+    let dlg = $('#pageDlg');
+    if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'pageDlg'; dlg.className = 'sheet'; document.body.appendChild(dlg); }
+    const i = pages.indexOf(p);
+    dlg.innerHTML = '<form method="dialog" id="pageForm"><header class="sheet-h"><h2>' + (isNew ? 'صفحة جديدة' : 'تعديل الصفحة') + '</h2><button value="cancel" class="icon-btn" aria-label="إغلاق"><svg><use href="#i-x"/></svg></button></header>' +
+      '<label>اسم الصفحة<input name="n" maxlength="18" value="' + esc(p.name) + '" placeholder="شغلي، بيتي، عائلتي…" required></label>' +
+      '<div class="pe-l">الأيقونة</div><div class="pe-ic">' + PAGE_ICONS.map(ic => '<button type="button" data-ic="' + ic + '" class="' + (ic === p.icon ? 'on' : '') + '" aria-label="' + ic + '">' + MWI(ic) + '</button>').join('') + '</div>' +
+      (isNew ? '' : '<div class="pe-row"><button type="button" class="btn sm ghost" data-mvp="-1"' + (i <= 0 ? ' disabled' : '') + '>→ قبل</button><button type="button" class="btn sm ghost" data-mvp="1"' + (i >= pages.length - 1 ? ' disabled' : '') + '>بعد ←</button>' +
+        (k === 'home' ? '' : '<button type="button" class="btn sm ghost" data-hidep>' + (p.hidden ? 'أظهرها' : 'أخفِها') + '</button>') + (p.custom ? '<button type="button" class="btn sm ghost danger" data-delp>احذفها</button>' : '') + '</div>') +
+      '<footer class="sheet-f"><button class="btn" value="ok">' + (isNew ? 'أنشئ الصفحة' : 'حفظ') + '</button></footer></form>';
+    let icon = p.icon;
+    dlg.onclick = e => {
+      const b = e.target.closest('[data-ic]'); if (b) { icon = b.dataset.ic; dlg.querySelectorAll('[data-ic]').forEach(x => x.classList.toggle('on', x === b)); return; }
+      const mv = e.target.closest('[data-mvp]'); if (mv) { const j = i + +mv.dataset.mvp; pages.splice(i, 1); pages.splice(j, 0, p); save(); dlg.close(); renderNav(); editPage(k); return; }
+      if (e.target.closest('[data-hidep]')) { p.hidden = !p.hidden; save(); dlg.close(); renderNav(); if (p.hidden && curPage() === k) location.hash = '#/home'; return; }
+      if (e.target.closest('[data-delp]')) { if (!confirm('تحذف صفحة «' + p.name + '»؟ أقسامها تنتقل للرئيسية.')) return; (D().widgets || []).forEach(w => { if (w.page === k) w.page = 'home'; }); D().pages = pages.filter(x => x !== p); const el = document.querySelector('.pg[data-page="' + k + '"]'); el && el.remove(); save(); dlg.close(); location.hash = '#/home'; full(); return; }
+    };
+    dlg.querySelector('#pageForm').onsubmit = e => {
+      if (e.submitter && e.submitter.value === 'cancel') return;
+      const n = e.target.n.value.trim(); if (!n) { e.preventDefault(); return; }
+      p.name = n; p.icon = icon;
+      if (isNew) { pages.push(p); pageGrid(p.id); location.hash = '#/' + p.id; }
+      save(); full();
+    };
+    dlg.showModal(); setTimeout(() => dlg.querySelector('input[name=n]').focus(), 50);
+  }
+  // تعديل الصفحة: في وضع التخصيص بضغطة، أو ضغطة طويلة / زر يمين في أي وقت
+  document.addEventListener('click', e => {
+    const np = e.target.closest('[data-newpage]'); if (np) { e.preventDefault(); editPage(null, true); return; }
+    const a = e.target.closest('#lgNav .lg-i[data-pg]'); if (a && editing()) { e.preventDefault(); editPage(a.dataset.pg); return; }
+    const h = e.target.closest('[data-pgedit]'); if (h) editPage(h.dataset.pgedit);
+  }, true);
+  document.addEventListener('contextmenu', e => { const a = e.target.closest('#lgNav .lg-i[data-pg]'); if (a) { e.preventDefault(); editPage(a.dataset.pg); } });
+  let lpT = null;
+  document.addEventListener('touchstart', e => { const a = e.target.closest('#lgNav .lg-i[data-pg]'); if (!a) return; lpT = setTimeout(() => { lpT = 'fired'; MW.util.vibrate(20); editPage(a.dataset.pg); }, 550); }, { passive: true });
+  document.addEventListener('touchend', e => { if (lpT === 'fired') { e.preventDefault(); } clearTimeout(lpT); lpT = null; });
+  document.addEventListener('touchmove', () => { clearTimeout(lpT); lpT = null; }, { passive: true });
+
+  let selfSave = false;
+  function save() { selfSave = true; try { S.save(); } finally { selfSave = false; } }
+  function saveLayout(L) { D().layout = L; save(); placeAll(); decorate(); }
+  function full() { renderWidgets(); applyTitles(); placeAll(); decorate(); }
+
+  // ---------- الأحداث ----------
+  function runAct(e, kind) {
+    const el = e.target.closest('[data-a]'); if (!el) return false;
+    const wel = el.closest('.wdg'); if (!wel) return false;
+    const w = W(wel), T = w && REG[w.type]; if (!T || !T.act) return false;
+    const fn = T.act[el.dataset.a]; if (!fn) return false;
+    if (kind === 'click' && el.tagName === 'FORM') return false;
+    if ((kind === 'input' || kind === 'change') && el !== e.target) return false;
+    if (kind === 'click' && /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) && el.type !== 'checkbox' && el.type !== 'radio') return false;
+    if (kind === 'input' && !(el.dataset.on || '').includes('input')) return false;
+    if (kind === 'change' && el.dataset.on && !el.dataset.on.includes('change')) return false;
+    if (kind === 'submit') e.preventDefault();
+    const r = fn(w, el, ctxFor(w), e);
+    if (r === false) return true;
+    save(); if (r !== 'quiet') renderOne(w);
+    return true;
+  }
+  document.addEventListener('click', e => {
+    const tool = e.target.closest('.blk-tools button');
+    if (tool) {
+      e.preventDefault(); e.stopPropagation();
+      const el = tool.closest('[data-blk]'), id = el.dataset.blk, L = layout();
+      if ('pin' in tool.dataset) { const w = W(el); if (!w) return; if (pageOf(w) === 'home') { w.page = REG[w.type].cat; } else { w.page = 'home'; w.col = 0; D().layout = layout().map((a, i) => i === 0 ? [w.id].concat(a.filter(x => x !== w.id)) : a.filter(x => x !== w.id)); } save(); full(); MW.util.toast(w.page === 'home' ? 'ثبّتّه في الرئيسية' : 'رجع لصفحته'); return; }
+      if (el.closest('.pg')) {
+        const ws = D().widgets, w = W(el), pg = pageOf(w), same = ws.filter(x => pageOf(x) === pg), i = same.indexOf(w), j = tool.dataset.mv === 'up' ? i - 1 : tool.dataset.mv === 'down' ? i + 1 : -1;
+        if (j >= 0 && j < same.length) { const a = ws.indexOf(w), b = ws.indexOf(same[j]); ws[a] = same[j]; ws[b] = w; save(); full(); }
+        if (!tool.dataset.mv) { /* rename/rm below */ } else return;
+      }
+      const ci = L.findIndex(a => a.includes(id)), k = L[ci].indexOf(id), mv = tool.dataset.mv;
+      if (mv === 'up' && k > 0) { L[ci].splice(k, 1); L[ci].splice(k - 1, 0, id); return saveLayout(L); }
+      if (mv === 'down' && k < L[ci].length - 1) { L[ci].splice(k, 1); L[ci].splice(k + 1, 0, id); return saveLayout(L); }
+      if (mv === 'right' && ci > 0) { L[ci].splice(k, 1); L[ci - 1].push(id); return saveLayout(L); }
+      if (mv === 'left' && ci < 3) { L[ci].splice(k, 1); L[ci + 1].push(id); return saveLayout(L); }
+      if ('ren' in tool.dataset) {
+        const w = W(el), h = el.querySelector('[data-title]');
+        const cur = w ? (w.title || '') : (D().titles || {})[id] || (h && h.dataset.orig) || '';
+        const v = prompt('اسم القسم:', cur); if (v == null) return;
+        if (w) w.title = v.trim() || REG[w.type].title;
+        else { D().titles = Object.assign({}, D().titles); if (v.trim()) D().titles[id] = v.trim(); else delete D().titles[id]; }
+        save(); full(); return;
+      }
+      if ('rm' in tool.dataset) {
+        const w = W(el); if (!w || !confirm('تحذف قسم «' + (w.title || REG[w.type].title) + '» وكل اللي فيه؟')) return;
+        D().widgets = D().widgets.filter(x => x.id !== w.id); D().layout = layout().map(a => a.filter(x => x !== w.id));
+        save(); full(); return;
+      }
+      if ('hide' in tool.dataset) {
+        const th = Object.assign({ hidden: [] }, D().theme), hid = (th.hidden || []).filter(x => x !== id);
+        if (!(th.hidden || []).includes(id)) hid.push(id);
+        D().theme = Object.assign({}, th, { hidden: hid }); save(); setEditing(true); return;
+      }
+      return;
+    }
+    const add = e.target.closest('.add-blk'); if (add) { openAdd(+add.dataset.col); return; }
+    const pga = e.target.closest('[data-pgadd]'); if (pga) { openAdd(2, pga.dataset.pgadd); return; }
+    if (e.target.closest('#btnEdit')) { setEditing(!editing()); return; }
+    if (e.target.closest('#editDone')) { setEditing(false); return; }
+    if (e.target.closest('#editLook')) { setEditing(false); $('#btnSettings').click(); setTimeout(() => { const a = $('#appearance'); a && a.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 120); return; }
+    runAct(e, 'click');
+  }, true);
+  document.addEventListener('submit', e => { runAct(e, 'submit'); });
+  document.addEventListener('input', e => { runAct(e, 'input'); });
+  document.addEventListener('change', e => {
+    const mp = e.target.closest('.blk-tools [data-movepg]');
+    if (mp) { const w = W(mp); if (!w) return; w.page = mp.value; if (w.page === 'home') { w.col = 0; } save(); full(); MW.util.toast('انتقل لـ«' + pageMeta(w.page).name + '»'); return; }
+    runAct(e, 'change');
+  });
+
+  // ---------- إضافة قسم ----------
+  let addCol = 2, addType = null, addCat = 'deen', addPage = null;
+  function renderPicker() {
+    $('#wCats').innerHTML = CATS.map(([k, n, ic]) => '<button type="button" data-wc="' + k + '" class="' + (k === addCat ? 'on' : '') + '">' + MWI(ic) + n + '</button>').join('');
+    const list = Object.entries(REG).filter(([, v]) => v.cat === addCat);
+    $('#wTypes').innerHTML = list.map(([k, v]) => '<button type="button" class="w-type' + (k === addType ? ' on' : '') + '" data-wt="' + k + '"><span class="w-ic" style="--wc:' + v.hue + '">' + MWI(v.icon) + '</span><b>' + v.name + '</b><small>' + v.hint + '</small></button>').join('') || '<div class="empty">قريباً</div>';
+  }
+  function openAdd(col, page) {
+    addCol = col; addType = null; addPage = page || 'home'; if (addPage !== 'home' && CATS.some(x => x[0] === addPage)) addCat = addPage; $('#wTitle').value = ''; renderPicker();
+    $('#widgetDlg').showModal();
+  }
+  $('#widgetDlg').addEventListener('click', e => {
+    const c = e.target.closest('[data-wc]'); if (c) { addCat = c.dataset.wc; addType = null; renderPicker(); return; }
+    const b = e.target.closest('[data-wt]'); if (b) { addType = b.dataset.wt; renderPicker(); $('#wTitle').placeholder = 'الاسم: ' + REG[addType].title; }
+  });
+  $('#widgetForm').addEventListener('submit', e => {
+    if (e.submitter && e.submitter.value === 'cancel') return;
+    if (!addType) { e.preventDefault(); MW.util.toast('اختر نوع القسم أول'); return; }
+    const T = REG[addType];
+    const w = { id: uid(), type: addType, title: $('#wTitle').value.trim() || T.title, col: addCol, page: addPage === 'home' ? 'home' : (addPage || T.cat) };
+    if (T.init) T.init(w, ctxFor(w));
+    (D().widgets = D().widgets || []).push(w);
+    const L = layout(); if (!L[addCol].includes(w.id)) L[addCol].push(w.id);
+    D().layout = L; save(); full();
+    if (w.page !== 'home' && curPage() !== w.page) location.hash = '#/' + w.page;
+    setTimeout(() => { const el = blkEl(w.id); if (el) { el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); el.classList.add('w-pop'); } }, 80);
+  });
+
+  // تحديث من جهاز ثاني أو من الوكيل
+  S.onChange(() => {
+    if (selfSave) return;
+    const a = document.activeElement;
+    if (a && a.closest && a.closest('.wdg') && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
+    full();
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && editing() && !document.querySelector('dialog[open]')) setEditing(false); });
+
+  // مؤقتات الأقسام الحية
+  let ticks = 0;
+  setInterval(() => {
+    ticks++;
+    (D().widgets || []).forEach(w => { const T = REG[w.type]; if (T && T.tick && ticks % T.tick === 0) { const a = document.activeElement; if (a && a.closest && a.closest('[data-blk="' + w.id + '"]') && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return; renderOne(w); } });
+  }, 1000);
+  setInterval(full, 10 * 60 * 1000);
+
+  MW.refresh = full;
+  // الأقسام تسجل نفسها في ملفات widgets/*.js بعد هذا الملف، ثم نرسم
+  window.addEventListener('DOMContentLoaded', full);
+  if (document.readyState !== 'loading') setTimeout(full, 0);
+})();

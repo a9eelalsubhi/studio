@@ -1,0 +1,257 @@
+/* ============ أقسام الفلة ============ */
+(function () {
+  const { esc, NUM, uid, today, ymd, vibrate, bar, days } = MW.util;
+  const I = window.MWI;
+
+  // ---------- المباريات ----------
+  const LEAGUES = [['ksa.1', 'دوري روشن'], ['eng.1', 'الإنجليزي'], ['esp.1', 'الإسباني'], ['ita.1', 'الإيطالي'], ['ger.1', 'الألماني'], ['fra.1', 'الفرنسي']];
+  const COMP = { 'ksa.1': 'دوري روشن', 'ksa.kings_cup': 'كأس الملك', 'afc.champions': 'آسيا للنخبة', 'afc.cup': 'آسيا ٢', 'eng.1': 'الدوري الإنجليزي', 'eng.fa': 'كأس الاتحاد', 'eng.league_cup': 'كأس الرابطة', 'uefa.champions': 'دوري الأبطال', 'uefa.europa': 'الدوري الأوروبي', 'esp.1': 'الليغا', 'ita.1': 'الدوري الإيطالي', 'ger.1': 'البوندسليغا', 'fra.1': 'الدوري الفرنسي', 'fifa.cwc': 'كأس العالم للأندية' };
+  const AR = { 'Al Hilal': 'الهلال', 'Al Nassr': 'النصر', 'Al Ittihad': 'الاتحاد', 'Al Ahli': 'الأهلي', 'Al Shabab': 'الشباب', 'Al Ettifaq': 'الاتفاق', 'Al Taawoun': 'التعاون', 'Al Fateh': 'الفتح', 'Al Fayha': 'الفيحاء', 'Damac': 'ضمك', 'Al Khaleej': 'الخليج', 'Al Riyadh': 'الرياض', 'Al Qadsiah': 'القادسية', 'Al Kholood': 'الخلود', 'Al Okhdood': 'الأخدود', 'Al Wehda': 'الوحدة', 'Al Raed': 'الرائد', 'Al Orobah': 'العروبة', 'Abha': 'أبها', 'Neom': 'نيوم', 'Al Najma': 'النجمة', 'Al Hazem': 'الحزم',
+    'Al Wasl': 'الوصل', 'Al Sadd': 'السد', 'Al Ain': 'العين', 'Shabab Al Ahli': 'شباب الأهلي', 'Sharjah': 'الشارقة', 'Al Duhail': 'الدحيل', 'Al Gharafa': 'الغرافة', 'Al Rayyan': 'الريان', 'Persepolis': 'بيرسبوليس', 'Esteghlal': 'الاستقلال', 'Al Wahda': 'الوحدة', 'Pakhtakor': 'باختاكور', 'Al Shorta': 'الشرطة',
+    'Real Madrid': 'ريال مدريد', 'Barcelona': 'برشلونة', 'Atletico Madrid': 'أتلتيكو مدريد', 'Manchester City': 'مانشستر سيتي', 'Liverpool': 'ليفربول', 'Arsenal': 'أرسنال', 'Chelsea': 'تشيلسي', 'Manchester United': 'مانشستر يونايتد', 'Tottenham Hotspur': 'توتنهام', 'Newcastle United': 'نيوكاسل', 'Aston Villa': 'أستون فيلا', 'Bayern Munich': 'بايرن ميونخ', 'Borussia Dortmund': 'دورتموند', 'Paris Saint-Germain': 'باريس سان جيرمان', 'Juventus': 'يوفنتوس', 'Internazionale': 'إنتر ميلان', 'AC Milan': 'ميلان', 'Napoli': 'نابولي' };
+  const ar = n => { if (!n) return ''; for (const k in AR) if (n === k || n.indexOf(k + ' ') === 0) return AR[k]; return n; };
+  const cache = {};
+  const LS = k => { try { return JSON.parse(localStorage.getItem('mw.' + k)); } catch (e) { return null; } };
+  const LSset = (k, v) => { try { localStorage.setItem('mw.' + k, JSON.stringify(v)); } catch (e) { } };
+  const inflight = {}, failed = {};
+  // يجيب مرة وحدة بس، وإذا فشل يستنى ٥ دقايق قبل ما يعيد (عشان ما يدخل في حلقة)
+  async function getJSON(url, key, maxAge) {
+    const c = cache[key] || LS(key); if (c && Date.now() - c.at < maxAge) return null;
+    if (inflight[key] || (failed[key] && Date.now() - failed[key] < 300000)) return null;
+    inflight[key] = true;
+    try { const r = await fetch(url); if (!r.ok) throw 0; const v = await r.json(); cache[key] = { at: Date.now(), v }; LSset(key, cache[key]); return v; }
+    catch (e) { failed[key] = Date.now(); return null; } finally { inflight[key] = false; }
+  }
+  // لون النادي: نستخرجه من شعاره نفسه (أكثر لون مشبع فيه)
+  const colors = LS('clubColors') || {}, colorWait = {};
+  function clubColor(url, cb) {
+    if (!url) return null; if (colors[url]) return colors[url]; if (colorWait[url]) return null;
+    colorWait[url] = 1;
+    const img = new Image(); img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const cv = document.createElement('canvas'); cv.width = cv.height = 32; const x = cv.getContext('2d'); x.drawImage(img, 0, 0, 32, 32);
+        const d = x.getImageData(0, 0, 32, 32).data, bins = {};
+        for (let i = 0; i < d.length; i += 4) {
+          const r = d[i], g = d[i + 1], b = d[i + 2], a = d[i + 3]; if (a < 200) continue;
+          const mx = Math.max(r, g, b), mn = Math.min(r, g, b), sat = mx ? (mx - mn) / mx : 0;
+          if (mx < 40 || (mx > 235 && sat < .12) || sat < .25) continue;
+          const k = (r >> 5) + ',' + (g >> 5) + ',' + (b >> 5); bins[k] = bins[k] || [0, 0, 0, 0]; bins[k][0] += r; bins[k][1] += g; bins[k][2] += b; bins[k][3]++;
+        }
+        const top = Object.values(bins).sort((a, b) => b[3] - a[3])[0];
+        colors[url] = top ? 'rgb(' + Math.round(top[0] / top[3]) + ',' + Math.round(top[1] / top[3]) + ',' + Math.round(top[2] / top[3]) + ')' : '#8aa0c8';
+        LSset('clubColors', colors); cb && cb();
+      } catch (e) { colors[url] = '#8aa0c8'; }
+    };
+    img.onerror = () => { colors[url] = '#8aa0c8'; };
+    img.src = url;
+    return null;
+  }
+  const fmtD = new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' });
+  const fmtS = new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', { weekday: 'short', day: 'numeric', month: 'short' });
+  const tT = d => { let h = d.getHours(); const m = d.getMinutes(); const s = h < 12 ? 'ص' : 'م'; h = h % 12 || 12; return NUM(h + ':' + String(m).padStart(2, '0')) + ' ' + s; };
+  const rel = d => { const n = days(new Date(), d); return n === 0 ? 'اليوم' : n === 1 ? 'بكرة' : n < 7 ? 'بعد ' + NUM(n) + ' أيام' : ''; };
+  MW.register('matches', {
+    cat: 'fun', name: 'مباريات فريقك', icon: 'ball', hue: 'var(--c-match)', hint: 'أي فريق: الجاي والنتيجة والترتيب', title: 'فريقي', tick: 60,
+    init: w => { w.league = 'ksa.1'; w.team = null; },
+    render: (w, ctx) => {
+      if (!w.team) {
+        const tk = 'st.' + w.league, t = cache[tk] || LS(tk);
+        getJSON('https://site.api.espn.com/apis/v2/sports/soccer/' + w.league + '/standings', tk, 3 * 3600000).then(v => { if (v) ctx.rerender(); });
+        const teams = t ? ((((t.v.children || [])[0] || {}).standings || {}).entries || []).map(x => x.team).sort((a, b) => ar(a.displayName).localeCompare(ar(b.displayName), 'ar')) : [];
+        return { meta: '', html: '<div class="w-sub">اختر فريقك</div><div class="w-seg" style="flex-wrap:wrap">' + LEAGUES.map(([k, n]) => '<button type="button" data-a="lg" data-v="' + k + '" class="' + (w.league === k ? 'on' : '') + '">' + n + '</button>').join('') + '</div>' +
+          '<div class="mt-teams">' + (teams.length ? teams.map(x => '<button type="button" data-a="pick" data-id="' + x.id + '" data-n="' + esc(x.displayName) + '" data-l="' + esc((x.logos && x.logos[0] && x.logos[0].href) || '') + '">' + (x.logos && x.logos[0] ? '<img src="' + esc(x.logos[0].href) + '" alt="" loading="lazy">' : '') + '<span>' + esc(ar(x.displayName)) + '</span></button>').join('') : '<div class="w-empty">' + (navigator.onLine ? 'أجيب الفرق…' : 'يحتاج نت أول مرة') + '</div>') + '</div>' };
+      }
+      const sk = 'sch.' + w.team.id, s = cache[sk] || LS(sk);
+      getJSON('https://site.api.espn.com/apis/site/v2/sports/soccer/all/teams/' + w.team.id + '/schedule?fixture=true', sk, 15 * 60000).then(v => { if (v) ctx.rerender(); });
+      const stk = 'st.' + w.league, st = cache[stk] || LS(stk);
+      getJSON('https://site.api.espn.com/apis/v2/sports/soccer/' + w.league + '/standings', stk, 3 * 3600000).then(v => { if (v) ctx.rerender(); });
+      const myColor = s && s.v.team && s.v.team.color ? '#' + s.v.team.color : null;
+      const evs = s ? (s.v.events || []).map(e => { const c = e.competitions && e.competitions[0]; if (!c) return null; const cm = c.competitors.map(x => ({ id: x.team.id, n: x.team.displayName, l: (x.team.logos && x.team.logos[0] && x.team.logos[0].href) || x.team.logo || '', home: x.homeAway === 'home', sc: x.score && (x.score.displayValue || x.score.value) })); const stt = c.status && c.status.type || {}; return { d: new Date(e.date), cm, state: stt.state, detail: stt.shortDetail, tv: c.timeValid !== false, comp: e.league ? (COMP[e.league.slug] || e.league.abbreviation || e.league.name) : '' }; }).filter(x => x && x.state !== 'post' && x.d > Date.now() - 3 * 3600000).sort((a, b) => a.d - b.d) : [];
+      const m = evs[0];
+      let rank = null;
+      if (st) { const ents = ((st.v.children || [])[0] || {}).standings; const e = ents && ents.entries.find(x => String(x.team.id) === String(w.team.id)); if (e) { const g = k => (e.stats.find(x => x.name === k) || {}).value; rank = { r: g('rank'), p: g('points') }; } }
+      const col = t => (String(t.id) === String(w.team.id) && myColor) || clubColor(t.l, () => ctx.rerender()) || '#8aa0c8';
+      const badge = t => t.l ? '<img src="' + esc(t.l) + '" alt="" loading="lazy">' : '<span class="mt-ph">' + esc(ar(t.n).slice(0, 2)) + '</span>';
+      let main = '<div class="w-empty">' + (s ? 'ما فيه مباريات مجدولة' : 'أجيب المواعيد…') + '</div>';
+      if (m) {
+        const H = m.cm.find(x => x.home) || m.cm[0], A = m.cm.find(x => !x.home) || m.cm[1];
+        main = '<div class="mt-m' + (m.state === 'in' ? ' live' : '') + '" style="--ca:' + col(H) + ';--cb:' + col(A) + '">' +
+          '<div class="mt-t">' + badge(H) + '<b>' + esc(ar(H.n)) + '</b></div>' +
+          (m.state === 'in' ? '<div class="mt-sc">' + NUM(H.sc || 0) + ' - ' + NUM(A.sc || 0) + '<small>مباشر ' + esc(m.detail || '') + '</small></div>'
+            : '<div class="mt-v"><small class="mt-rel">' + (rel(m.d) || '') + '</small><b>' + (m.tv ? tT(m.d) : 'لم يحدد') + '</b><small>' + fmtD.format(m.d) + '</small>' + (m.comp ? '<small class="mt-c">' + esc(m.comp) + '</small>' : '') + '</div>') +
+          '<div class="mt-t">' + badge(A) + '<b>' + esc(ar(A.n)) + '</b></div></div>';
+      }
+      return {
+        meta: rank ? 'المركز ' + NUM(rank.r) + ' · ' + NUM(rank.p) + ' نقطة' : '',
+        html: main +
+          (evs.length > 1 ? '<div class="mt-list">' + evs.slice(1, 5).map(e => { const me = e.cm.find(x => String(x.id) === String(w.team.id)) || e.cm[0], opp = e.cm.find(x => x !== me) || e.cm[1]; return '<div class="mt-r" style="--co:' + col(opp) + '">' + badge(opp) + '<div class="mt-rn"><b>' + (me.home ? 'ضد ' : 'عند ') + esc(ar(opp.n)) + '</b><small>' + esc(e.comp || '') + '</small></div><div class="mt-rt"><b>' + (e.tv ? tT(e.d) : '—') + '</b><small>' + fmtS.format(e.d) + '</small></div></div>'; }).join('') + '</div>' : '') +
+          '<button type="button" class="wb" data-a="change" style="align-self:flex-start">' + I('repeat') + 'غيّر الفريق</button>'
+      };
+    },
+    act: { lg: (w, el) => { w.league = el.dataset.v; }, pick: (w, el) => { w.team = { id: el.dataset.id, n: el.dataset.n, l: el.dataset.l }; w.title = ar(el.dataset.n); }, change: w => { w.team = null; } }
+  });
+
+  // ---------- عمرك بالأيام ----------
+  MW.register('lifedays', {
+    cat: 'fun', name: 'كم عمرك بالأيام', icon: 'dots', hue: 'var(--violet)', hint: 'وكم جمعة عشت، وخريطة أسابيعك', title: 'عمري',
+    init: w => { w.birth = ''; },
+    render: w => {
+      if (!w.birth) return { meta: '', html: '<div class="w-sub">متى تاريخ ميلادك؟ (يبقى في جهازك)</div><input type="date" class="w-in" data-a="b">' };
+      const b = new Date(w.birth + 'T00:00'), d = days(b, new Date()), fridays = Math.floor((d + ((b.getDay() + 1) % 7)) / 7), wk = Math.floor(d / 7), yrs = d / 365.25;
+      const total = 80 * 52;
+      return {
+        meta: NUM(Math.floor(yrs)) + ' سنة',
+        html: '<div class="w-big">' + NUM(d.toLocaleString('en-US')) + '<small>يوم</small></div>' +
+          '<div class="w-row w-sub" style="gap:14px"><span>' + NUM(fridays.toLocaleString('en-US')) + ' جمعة</span><span>' + NUM(wk.toLocaleString('en-US')) + ' أسبوع</span><span>' + NUM(Math.round(d * 24).toLocaleString('en-US')) + ' ساعة</span></div>' +
+          '<div class="lf" title="كل نقطة أسبوع">' + [...Array(80)].map((_, y) => '<i style="--f:' + Math.max(0, Math.min(1, (wk - y * 52) / 52)) + '"></i>').join('') + '</div>' +
+          '<div class="w-sub">كل نقطة سنة من عمرك · الحمد لله على كل يوم</div>'
+      };
+    },
+    act: { b: (w, el) => { w.birth = el.value; } }
+  });
+
+  // ---------- السلسلة ----------
+  MW.register('streak', {
+    cat: 'fun', name: 'سلسلة أيام 🔥', icon: 'flame', hue: 'var(--c-sport)', hint: '«٤٥ يوم متواصل ما فوت…»', title: 'سلسلتي',
+    init: w => { w.what = ''; w.done = {}; },
+    render: w => {
+      if (!w.what) return { meta: '', html: '<div class="w-sub">وش السلسلة اللي تبي تحافظ عليها؟</div><form class="w-form" data-a="setup"><input class="w-in" name="t" placeholder="أذكار الصباح، بدون سكر، الجيم…"><button class="wb pri">ابدأ</button></form>' };
+      const D = w.done || {}; let s = 0; const d = new Date(); if (!D[ymd(d)]) d.setDate(d.getDate() - 1); for (; D[ymd(d)]; d.setDate(d.getDate() - 1)) s++;
+      const best = Math.max(w.best || 0, s); w.best = best;
+      const last14 = [...Array(14)].map((_, i) => { const x = new Date(); x.setDate(x.getDate() - 13 + i); return !!D[ymd(x)]; });
+      const doneT = !!D[today()];
+      return {
+        meta: 'أفضل ' + NUM(best),
+        html: '<div class="sk"><div class="sk-f' + (doneT ? ' lit' : '') + '">' + I('flame') + '</div><div><div class="w-big">' + NUM(s) + '<small>يوم متواصل</small></div><div class="w-sub">' + esc(w.what) + '</div></div></div>' +
+          '<div class="sk-d">' + last14.map((v, i) => '<i class="' + (v ? 'on' : '') + (i === 13 ? ' now' : '') + '"></i>').join('') + '</div>' +
+          '<button type="button" class="wb' + (doneT ? '' : ' pri') + '" data-a="tog" aria-pressed="' + doneT + '">' + I('check') + (doneT ? 'سويتها اليوم' : 'سويتها اليوم؟') + '</button>'
+      };
+    },
+    act: { setup: (w, f) => { const t = f.t.value.trim(); if (!t) return false; w.what = t; w.title = t; }, tog: w => { w.done = w.done || {}; if (w.done[today()]) delete w.done[today()]; else { w.done[today()] = 1; vibrate([30, 40, 60]); } } }
+  });
+
+  // ---------- عجلة القرار ----------
+  const WC = ['#7fb8ff', '#e9b56c', '#82c8b5', '#e58fb3', '#b4a0e6', '#61c5d1', '#e59a6a', '#d9c76a'];
+  MW.register('wheel', {
+    cat: 'fun', name: 'عجلة القرار', icon: 'wheel', hue: 'var(--c-social)', hint: '«وش نتعشى؟» لفها وخلها تختار', title: 'وش نتعشى؟',
+    init: w => { w.items = ['برجر', 'شاورما', 'بيتزا', 'كبسة', 'سوشي', 'مندي'].map(t => ({ id: uid(), t })); w.rot = 0; },
+    render: w => {
+      const its = w.items || [], n = Math.max(1, its.length), a = 360 / n;
+      const seg = (i) => { const r = 48, s = (i * a - 90) * Math.PI / 180, e = ((i + 1) * a - 90) * Math.PI / 180, x1 = 50 + r * Math.cos(s), y1 = 50 + r * Math.sin(s), x2 = 50 + r * Math.cos(e), y2 = 50 + r * Math.sin(e), mid = ((i + .5) * a - 90) * Math.PI / 180;
+        return '<path d="M50 50 L' + x1.toFixed(2) + ' ' + y1.toFixed(2) + ' A' + r + ' ' + r + ' 0 ' + (a > 180 ? 1 : 0) + ' 1 ' + x2.toFixed(2) + ' ' + y2.toFixed(2) + 'Z" fill="' + WC[i % WC.length] + '"/><text x="' + (50 + 30 * Math.cos(mid)).toFixed(1) + '" y="' + (50 + 30 * Math.sin(mid)).toFixed(1) + '" transform="rotate(' + ((i + .5) * a) + ' ' + (50 + 30 * Math.cos(mid)).toFixed(1) + ' ' + (50 + 30 * Math.sin(mid)).toFixed(1) + ')">' + esc(its[i].t.slice(0, 10)) + '</text>'; };
+      return {
+        meta: w.pick ? 'طلعت: ' + esc(w.pick) : '',
+        html: '<div class="wh"><div class="wh-pin"></div><svg viewBox="0 0 100 100" class="wh-w" style="transform:rotate(' + (w.rot || 0) + 'deg)">' + (its.length ? its.map((_, i) => seg(i)).join('') : '<circle cx="50" cy="50" r="48" fill="rgba(255,255,255,.08)"/>') + '<circle cx="50" cy="50" r="7" class="wh-c"/></svg></div>' +
+          '<div class="w-row sp"><button type="button" class="wb pri" data-a="spin"' + (its.length < 2 ? ' disabled' : '') + '>' + I('repeat') + 'لفّها</button><span class="w-sub">' + (w.pick ? 'النصيب: <b style="color:var(--wc)">' + esc(w.pick) + '</b>' : 'أضف خياراتك تحت') + '</span></div>' +
+          '<div class="w-row">' + its.map(x => '<span class="w-chip"><span>' + esc(x.t) + '</span><button type="button" class="w-x" data-a="del" data-id="' + x.id + '">' + I('x') + '</button></span>').join('') + '</div>' +
+          '<form class="w-form" data-a="add"><input class="w-in" name="t" placeholder="خيار جديد"><button class="wb ic">' + I('plus') + '</button></form>'
+      };
+    },
+    act: {
+      spin: (w, el, ctx) => {
+        const n = (w.items || []).length; if (n < 2) return false;
+        const k = Math.floor(Math.random() * n), a = 360 / n, target = 360 * 5 + (360 - (k + .5) * a);
+        w.rot = (w.rot || 0) - ((w.rot || 0) % 360) + target; w.pick = null;
+        const svg = el.closest('.wdg').querySelector('.wh-w'); svg.style.transition = 'transform 3.6s cubic-bezier(.12,.8,.12,1)'; svg.style.transform = 'rotate(' + w.rot + 'deg)';
+        vibrate(20);
+        setTimeout(() => { w.pick = w.items[k] && w.items[k].t; vibrate([40, 30, 80]); ctx.save(); ctx.rerender(); }, 3700);
+        return 'quiet';
+      },
+      del: MW.listAct.del, add: (w, f) => { const t = f.t.value.trim(); if (!t) return false; (w.items = w.items || []).push({ id: uid(), t }); }
+    }
+  });
+
+  // ---------- قائمة القراءة ----------
+  MW.register('reading', {
+    cat: 'fun', name: 'قائمة القراءة', icon: 'books', hue: 'var(--sand)', hint: 'كتبك ووين وصلت فيها', title: 'كتبي',
+    init: w => { w.items = []; },
+    render: w => {
+      const its = w.items || [], cur = its.filter(x => x.p < x.total), done = its.filter(x => x.p >= x.total);
+      return {
+        meta: done.length ? NUM(done.length) + ' خلصتها' : '',
+        html: '<div class="rd">' + cur.map(x => '<div class="rd-b"><div class="w-row sp"><b>' + esc(x.t) + '</b><button type="button" class="w-x" data-a="del" data-id="' + x.id + '">' + I('x') + '</button></div>' + bar(x.p, x.total) +
+          '<div class="w-row sp w-sub"><span>صفحة ' + NUM(x.p) + ' من ' + NUM(x.total) + '</span><span class="w-row"><button type="button" class="wb" data-a="pg" data-id="' + x.id + '" data-v="10">+١٠</button><button type="button" class="wb" data-a="pg" data-id="' + x.id + '" data-v="25">+٢٥</button></span></div></div>').join('') + '</div>' +
+          (done.length ? '<div class="w-row">' + done.slice(-6).map(x => '<span class="w-chip">' + I('check') + esc(x.t) + '</span>').join('') + '</div>' : '') +
+          '<form class="w-form" data-a="add"><input class="w-in" name="t" placeholder="اسم الكتاب"><input type="number" class="w-in" name="n" placeholder="الصفحات" style="max-width:80px"><button class="wb ic">' + I('plus') + '</button></form>'
+      };
+    },
+    act: { del: MW.listAct.del, pg: (w, el) => { const x = w.items.find(i => i.id === el.dataset.id); if (x) { x.p = Math.min(x.total, x.p + +el.dataset.v); if (x.p >= x.total) { vibrate([50, 40, 90]); MW.util.toast('خلصت «' + x.t + '» 📚 عاش!'); } } }, add: (w, f) => { const t = f.t.value.trim(); if (!t) return false; (w.items = w.items || []).push({ id: uid(), t, p: 0, total: +f.n.value || 200 }); } }
+  });
+
+  // ---------- ألبوم الذكريات ----------
+  const urls = {};
+  MW.register('memories', {
+    cat: 'fun', name: 'ألبوم ذكريات', icon: 'photo', hue: 'var(--c-social)', hint: 'صورة من جهازك تطلع كل يوم', title: 'ذكرى اليوم',
+    init: w => { w.n = 0; },
+    render: (w, ctx) => {
+      const n = w.n || 0;
+      if (!n) return { meta: '', html: '<label class="wb pri" style="align-self:flex-start">' + I('plus') + 'أضف صورك<input type="file" accept="image/*" multiple hidden data-a="up"></label><div class="w-sub">تبقى في جهازك بس، وكل يوم تطلع لك وحدة</div>' };
+      const i = (Math.floor(Date.now() / 864e5) + (w.shift || 0)) % n, key = 'mem-' + w.id + '-' + i;
+      if (!urls[key]) Store.getFile(key).then(b => { if (b) { urls[key] = URL.createObjectURL(b); ctx.rerender(); } }).catch(() => { });
+      return {
+        meta: NUM(n) + ' صورة',
+        html: '<div class="mm">' + (urls[key] ? '<img src="' + urls[key] + '" alt="ذكرى">' : '<div class="w-empty">الصورة في جهاز ثاني</div>') + '</div>' +
+          '<div class="w-row sp"><button type="button" class="wb" data-a="next">' + I('repeat') + 'غيرها</button><label class="wb">' + I('plus') + 'أضف<input type="file" accept="image/*" multiple hidden data-a="up"></label></div>'
+      };
+    },
+    act: {
+      up: (w, el, ctx) => {
+        const files = [...el.files].slice(0, 30); if (!files.length) return false;
+        (async () => { for (const f of files) { try { await Store.putFile('mem-' + w.id + '-' + (w.n || 0), f); w.n = (w.n || 0) + 1; } catch (e) { } } ctx.save(); ctx.rerender(); })();
+        return false;
+      },
+      next: w => { w.shift = (w.shift || 0) + 1; }
+    }
+  });
+
+  // ---------- جملة اليوم ----------
+  const Q = [
+    ['من جدّ وجد، ومن زرع حصد', 'مثل عربي'], ['الوقت كالسيف إن لم تقطعه قطعك', 'مثل عربي'], ['اصبر تنل', 'مثل عربي'], ['خير الأمور أوسطها', 'مثل عربي'],
+    ['على قدر أهل العزم تأتي العزائم ... وتأتي على قدر الكرام المكارم', 'المتنبي'], ['ما كل ما يتمنى المرء يدركه ... تجري الرياح بما لا تشتهي السفن', 'المتنبي'],
+    ['إذا غامرت في شرف مروم ... فلا تقنع بما دون النجوم', 'المتنبي'], ['ومن يتهيب صعود الجبال ... يعش أبد الدهر بين الحفر', 'أبو القاسم الشابي'],
+    ['دع الأيام تفعل ما تشاء ... وطب نفساً إذا حكم القضاء', 'الإمام الشافعي'], ['العلم في الصغر كالنقش على الحجر', 'مثل عربي'], ['قيمة كل امرئ ما يحسنه', 'علي بن أبي طالب رضي الله عنه'],
+    ['لا تؤجل عمل اليوم إلى الغد', 'مثل عربي'], ['رحم الله امرأً عرف قدر نفسه', 'أثر'], ['القناعة كنز لا يفنى', 'مثل عربي'], ['اطلبوا العلم من المهد إلى اللحد', 'مأثور'],
+    ['وما نيل المطالب بالتمني ... ولكن تؤخذ الدنيا غلابا', 'أحمد شوقي'], ['أعز مكان في الدنى سرج سابح ... وخير جليس في الزمان كتاب', 'المتنبي'], ['كن جميلاً ترَ الوجود جميلا', 'إيليا أبو ماضي'],
+    ['ليس الفتى من يقول كان أبي ... إن الفتى من يقول ها أنا ذا', 'مأثور'], ['قطرة الماء تثقب الحجر لا بالعنف بل بالتكرار', 'حكمة']
+  ];
+  MW.register('quote', {
+    cat: 'fun', name: 'جملة اليوم', icon: 'quote', hue: 'var(--sand)', hint: 'حكمة أو بيت شعر كل يوم', title: 'جملة اليوم',
+    render: w => { const n = Math.floor(Date.now() / 864e5) + (w.shift || 0), q = Q[((n % Q.length) + Q.length) % Q.length]; return { meta: '', html: '<blockquote class="qt">' + esc(q[0]).replace(' ... ', '<br>') + '</blockquote><div class="w-row sp"><span class="w-sub">— ' + esc(q[1]) + '</span><button type="button" class="wb ic" data-a="next" aria-label="غيرها">' + I('repeat') + '</button></div>' }; },
+    act: { next: w => { w.shift = (w.shift || 0) + 1; } }
+  });
+
+  // ---------- أوقات العالم ----------
+  const ZONES = [['America/New_York', 'نيويورك'], ['America/Los_Angeles', 'لوس أنجلوس'], ['Europe/London', 'لندن'], ['Europe/Paris', 'باريس'], ['Europe/Istanbul', 'إسطنبول'], ['Asia/Dubai', 'دبي'], ['Asia/Karachi', 'كراتشي'], ['Asia/Kolkata', 'الهند'], ['Asia/Kuala_Lumpur', 'كوالالمبور'], ['Asia/Tokyo', 'طوكيو'], ['Australia/Sydney', 'سيدني'], ['Africa/Cairo', 'القاهرة'], ['America/Toronto', 'تورنتو'], ['America/Chicago', 'شيكاغو']];
+  MW.register('worldclock', {
+    cat: 'fun', name: 'أوقات العالم', icon: 'globe', hue: 'var(--cyan)', hint: '«كم الساعة عند أخوي في أمريكا؟»', title: 'أوقات العالم', tick: 30,
+    init: w => { w.items = [{ id: uid(), z: 'America/New_York', t: 'نيويورك' }, { id: uid(), z: 'Europe/London', t: 'لندن' }]; },
+    render: w => {
+      const now = new Date();
+      return {
+        meta: '',
+        html: '<ul class="w-list wc">' + (w.items || []).map(x => { const f = new Intl.DateTimeFormat('en-GB', { timeZone: x.z, hour: '2-digit', minute: '2-digit', hour12: false }).format(now), h = +f.slice(0, 2), night = h < 6 || h >= 19; const dd = new Intl.DateTimeFormat('en-CA', { timeZone: x.z }).format(now), diff = dd > ymd(now) ? ' (بكرة)' : dd < ymd(now) ? ' (أمس)' : '';
+          return '<li><span class="wc-i">' + I(night ? 'moon' : 'sunrise') + '</span><span>' + esc(x.t) + '<small>' + diff + '</small></span><b>' + NUM((h % 12 || 12) + f.slice(2)) + ' ' + (h < 12 ? 'ص' : 'م') + '</b><button type="button" class="w-x" data-a="del" data-id="' + x.id + '">' + I('x') + '</button></li>'; }).join('') + '</ul>' +
+          '<form class="w-form" data-a="add"><select class="w-in" name="z">' + ZONES.map(([z, n]) => '<option value="' + z + '">' + n + '</option>').join('') + '</select><input class="w-in" name="t" placeholder="اسم (أخوي…)"><button class="wb ic">' + I('plus') + '</button></form>'
+      };
+    },
+    act: { del: MW.listAct.del, add: (w, f) => { const z = f.z.value, t = f.t.value.trim() || (ZONES.find(x => x[0] === z) || [, z])[1]; (w.items = w.items || []).push({ id: uid(), z, t }); } }
+  });
+
+  // ---------- المناسبات وأعياد الميلاد ----------
+  MW.register('occasions', {
+    cat: 'fun', name: 'المناسبات وأعياد الميلاد', icon: 'cake', hue: 'var(--c-social)', hint: 'يذكرك قبلها بيومين', title: 'المناسبات',
+    init: w => { w.items = []; },
+    render: w => {
+      const now = new Date(); now.setHours(0, 0, 0, 0);
+      const nx = x => { const [, m, d] = x.d.split('-').map(Number); let t = new Date(now.getFullYear(), m - 1, d); if (t < now) t = new Date(now.getFullYear() + 1, m - 1, d); return t; };
+      const its = (w.items || []).map(x => Object.assign({ n: nx(x) }, x)).sort((a, b) => a.n - b.n);
+      return {
+        meta: its[0] ? (days(now, its[0].n) <= 2 ? '🎉 قريب' : '') : '',
+        html: '<ul class="w-list">' + its.map(x => { const dl = days(now, x.n), age = x.y ? x.n.getFullYear() - x.y : null; return '<li' + (dl <= 2 ? ' class="oc-soon"' : '') + '><span>' + esc(x.t) + (age ? ' <small>يكمل ' + NUM(age) + '</small>' : '') + '</span><small>' + (dl === 0 ? 'اليوم 🎉' : dl === 1 ? 'بكرة' : 'بعد ' + NUM(dl) + ' يوم') + '</small><button type="button" class="w-x" data-a="del" data-id="' + x.id + '">' + I('x') + '</button></li>'; }).join('') + '</ul>' +
+          '<form class="w-form" data-a="add"><input class="w-in" name="t" placeholder="ميلاد أمي، ذكرى زواجنا…"><input type="date" class="w-in" name="d" style="max-width:140px"><button class="wb ic">' + I('plus') + '</button></form>'
+      };
+    },
+    act: { del: MW.listAct.del, add: (w, f) => { const t = f.t.value.trim(), d = f.d.value; if (!t || !d) return false; (w.items = w.items || []).push({ id: uid(), t, d, y: /ميلاد/.test(t) ? +d.slice(0, 4) : null }); } }
+  });
+})();

@@ -1,0 +1,89 @@
+/* ============ خلفيات الاستوديو الجديدة ============
+   كل خلفية: لون الزجاج (--tint-rgb) + سماء + نجوم/شفق/جبال حسب الجو. */
+
+/* الشفق يطلع في خلفيات معينة بألوانها */
+html[data-bg="aurora"] .aurora, html[data-bg="galaxy"] .aurora, html[data-bg="mesh"] .aurora, html[data-bg="sea"] .aurora, html[data-bg="rose"] .aurora { display: block !important; }
+html[data-bg="galaxy"] #milky { display: block !important; }
+
+/* شفق قطبي */
+html[data-bg="aurora"] { --tint-rgb: 190, 255, 230; }
+html[data-bg="aurora"] body { background: #04121a; }
+html[data-bg="aurora"] .sky { background: radial-gradient(120% 70% at 50% 110%, rgba(30, 140, 120, .45), transparent 60%), linear-gradient(180deg, #020a12 0%, #051a24 45%, #0a2e36 80%, #0e3d40 100%); }
+html[data-bg="aurora"] .aurora { opacity: 1; inset: -10% -20% 20% -20%; }
+html[data-bg="aurora"] .aurora .a1 { background: radial-gradient(60% 50% at 50% 60%, rgba(80, 255, 170, .85), transparent 70%); }
+html[data-bg="aurora"] .aurora .a2 { background: radial-gradient(60% 50% at 50% 55%, rgba(40, 220, 200, .7), transparent 70%); }
+html[data-bg="aurora"] .aurora .a3 { background: radial-gradient(60% 50% at 50% 50%, rgba(190, 110, 255, .6), transparent 70%); }
+html[data-bg="aurora"] .ridge .r1 { fill: #06201f; } html[data-bg="aurora"] .ridge .r2 { fill: #031413; }
+
+/* مجرة */
+html[data-bg="galaxy"] { --tint-rgb: 225, 205, 255; }
+html[data-bg="galaxy"] body { background: #0b0618; }
+html[data-bg="galaxy"] .sky { background: radial-gradient(90% 60% at 70% 30%, rgba(140, 70, 220, .35), transparent 60%), radial-gradient(70% 50% at 15% 80%, rgba(230, 80, 170, .22), transparent 60%), linear-gradient(180deg, #05030c 0%, #0d0820 50%, #1a0f35 100%); }
+html[data-bg="galaxy"] .aurora .a1 { background: radial-gradient(60% 50% at 50% 60%, rgba(170, 90, 255, .6), transparent 70%); }
+html[data-bg="galaxy"] .aurora .a2 { background: radial-gradient(60% 50% at 50% 55%, rgba(255, 90, 180, .45), transparent 70%); }
+html[data-bg="galaxy"] .aurora .a3 { background: radial-gradient(60% 50% at 50% 50%, rgba(90, 140, 255, .5), transparent 70%); }
+html[data-bg="galaxy"] .ridge { display: none; }
+
+/* تدرج متحرك بألوانك (Mesh) */
+html[data-bg="mesh"] { --tint-rgb: 255, 255, 255; }
+html[data-bg="mesh"] body { background: var(--m1, #1b1340); }
+html[data-bg="mesh"] .sky { background: linear-gradient(135deg, var(--m1, #1b1340), color-mix(in srgb, var(--m1, #1b1340) 60%, #000)); }
+html[data-bg="mesh"] .aurora { inset: -20%; filter: blur(70px) saturate(1.2); opacity: .95; mix-blend-mode: normal; }
+html[data-bg="mesh"] .aurora i { border-radius: 50%; width: 70%; height: 70%; transform: none; }
+html[data-bg="mesh"] .aurora .a1 { left: -5%; top: -5%; background: radial-gradient(circle, var(--m2, #ff6aa2), transparent 65%); animation: mesh1 22s ease-in-out infinite alternate; }
+html[data-bg="mesh"] .aurora .a2 { left: 40%; top: 20%; background: radial-gradient(circle, var(--m3, #6a8bff), transparent 65%); animation: mesh2 28s ease-in-out infinite alternate; }
+html[data-bg="mesh"] .aurora .a3 { left: 10%; top: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--m2, #ff6aa2) 50%, var(--m3, #6a8bff)), transparent 65%); animation: mesh3 34s ease-in-out infinite alternate; }
+@keyframes mesh1 { to { transform: translate3d(25%, 20%, 0) scale(1.15); } }
+@keyframes mesh2 { to { transform: translate3d(-30%, 15%, 0) scale(.9); } }
+@keyframes mesh3 { to { transform: translate3d(20%, -25%, 0) scale(1.2); } }
+html[data-bg="mesh"] #stars, html[data-bg="mesh"] .ridge { display: none; }
+
+/* كثبان الصحراء وقت المغرب */
+html[data-bg="dunes"] { --tint-rgb: 255, 225, 195; }
+html[data-bg="dunes"] body { background: #2b1712; }
+html[data-bg="dunes"] .sky { background: radial-gradient(60% 40% at 50% 78%, rgba(255, 190, 120, .65), transparent 70%), linear-gradient(180deg, #1c1030 0%, #3e1e3a 35%, #8a4136 65%, #d9834b 85%, #f2b56b 100%); }
+html[data-bg="dunes"] #stars { opacity: .5; -webkit-mask-image: linear-gradient(#000, transparent 50%); mask-image: linear-gradient(#000, transparent 50%); }
+html[data-bg="dunes"] .ridge { height: 30vh; }
+html[data-bg="dunes"] .ridge .r1 { fill: #9a4b2c; d: path("M0 120 C 200 60 360 70 520 110 S 860 170 1040 100 S 1320 60 1440 110 V220 H0Z"); }
+html[data-bg="dunes"] .ridge .r2 { fill: #5c2a1d; d: path("M0 170 C 240 120 420 140 640 175 S 1020 200 1200 150 S 1380 140 1440 160 V220 H0Z"); }
+
+/* ذهبي وردي */
+html[data-bg="rose"] { --tint-rgb: 255, 220, 225; }
+html[data-bg="rose"] body { background: #2e1820; }
+html[data-bg="rose"] .sky { background: radial-gradient(80% 60% at 80% 10%, rgba(255, 180, 170, .35), transparent 60%), linear-gradient(160deg, #2a1520 0%, #4b2432 45%, #7a4049 75%, #a8645e 100%); }
+html[data-bg="rose"] .aurora { opacity: .6; }
+html[data-bg="rose"] .aurora .a1 { background: radial-gradient(60% 50% at 50% 60%, rgba(255, 170, 150, .6), transparent 70%); }
+html[data-bg="rose"] .aurora .a2 { background: radial-gradient(60% 50% at 50% 55%, rgba(255, 120, 160, .45), transparent 70%); }
+html[data-bg="rose"] .aurora .a3 { background: radial-gradient(60% 50% at 50% 50%, rgba(255, 215, 170, .4), transparent 70%); }
+html[data-bg="rose"] #stars { opacity: .35; } html[data-bg="rose"] .ridge { display: none; }
+
+/* أعماق البحر مع أشعة الضوء */
+html[data-bg="sea"] { --tint-rgb: 190, 245, 255; }
+html[data-bg="sea"] body { background: #021821; }
+html[data-bg="sea"] .sky { background: repeating-linear-gradient(100deg, rgba(160, 240, 255, .05) 0 3%, transparent 3% 9%), radial-gradient(80% 50% at 50% -10%, rgba(120, 230, 255, .45), transparent 70%), linear-gradient(180deg, #0a5a6e 0%, #063a4c 40%, #032332 75%, #01131c 100%); }
+html[data-bg="sea"] .aurora { opacity: .5; inset: -30% -10% 40% -10%; }
+html[data-bg="sea"] .aurora .a1 { background: radial-gradient(60% 50% at 50% 60%, rgba(90, 230, 255, .6), transparent 70%); }
+html[data-bg="sea"] .aurora .a2 { background: radial-gradient(60% 50% at 50% 55%, rgba(60, 200, 210, .5), transparent 70%); }
+html[data-bg="sea"] .aurora .a3 { background: radial-gradient(60% 50% at 50% 50%, rgba(150, 255, 230, .35), transparent 70%); }
+html[data-bg="sea"] #stars, html[data-bg="sea"] .ridge { display: none; }
+
+/* أسود OLED */
+html[data-bg="mono"] { --tint-rgb: 255, 255, 255; }
+html[data-bg="mono"] body, html[data-bg="mono"] .sky { background: #000; }
+html[data-bg="mono"] #stars { opacity: .25; } html[data-bg="mono"] .ridge { display: none; }
+html[data-bg="mono"] .glass { background: rgba(255, 255, 255, calc(.06 * var(--ga))); }
+
+/* ورق (فاتح دافي) */
+html[data-bg="paper"] body { background: #f4efe6; }
+html[data-bg="paper"] .sky { background: radial-gradient(90% 60% at 10% 0%, rgba(255, 220, 180, .5), transparent 60%), radial-gradient(70% 50% at 100% 100%, rgba(200, 220, 255, .35), transparent 60%), #f4efe6; }
+/* سماء النهار (فاتح) */
+html[data-bg="daysky"] body { background: #dcecff; }
+html[data-bg="daysky"] .sky { background: radial-gradient(60% 40% at 80% 10%, rgba(255, 255, 255, .9), transparent 60%), linear-gradient(180deg, #8fc3ff 0%, #b9dbff 45%, #e6f2ff 100%); }
+html[data-bg="daysky"] .ridge .r1 { fill: rgba(255, 255, 255, .55); } html[data-bg="daysky"] .ridge .r2 { fill: rgba(255, 255, 255, .8); }
+html[data-tone="light"] #stars, html[data-tone="light"] #milky, html[data-tone="light"] .aurora { display: none !important; }
+
+/* الخط حسب الاختيار */
+body, button, input, select, textarea { font-family: var(--font-ui, Almarai), Almarai, system-ui, sans-serif; }
+h1, h2, .title, .w-big, .wordlogo { font-family: var(--font-head, var(--font-ui, Almarai)), Almarai, system-ui, sans-serif; }
+.wordlogo.svg { padding: 0; background: none !important; box-shadow: none !important; display: inline-flex; }
+.wordlogo.svg svg { height: 40px; width: auto; display: block; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .3)); }
