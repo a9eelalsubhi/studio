@@ -203,17 +203,56 @@
       const hit = sr && sr.query && sr.query.search && sr.query.search[0]; if (!hit) return null;
       const sm = await (await f(base + '/api/rest_v1/page/summary/' + encodeURIComponent(hit.title.replace(/ /g, '_')))).json();
       if (!sm || !sm.extract || sm.type === 'disambiguation') return null;
+      const words = N(q).split(' ').filter(w => w.length > 2).map(w => w.replace(/^ال/, ''));
+      const tt = N(sm.title + ' ' + (sm.description || ''));
+      if (words.length && !words.some(w => tt.includes(w))) return null;
       let ex = sm.extract.replace(/\s*\([^)]*\)/g, '').trim(); if (ex.length > 420) ex = ex.slice(0, ex.lastIndexOf('.', 420) + 1 || 420) + '…';
       return { reply: ex + '\n— من ويكيبيديا: «' + sm.title + '»', link: { label: 'اقرأ أكثر', url: (sm.content_urls && sm.content_urls.desktop && sm.content_urls.desktop.page) || base + '/wiki/' + encodeURIComponent(hit.title) } };
     }
+    // ---- حقائق دقيقة من ويكي داتا (عاصمة، سكان، عملة، لغة) ----
+    async function wdFact(kind, topic) {
+      const f = o.fetch || (typeof fetch !== 'undefined' ? fetch : null); if (!f) return null;
+      const W = 'https://www.wikidata.org/w/api.php?format=json&origin=*&';
+      const lang = /[\u0600-\u06FF]/.test(topic) ? 'ar' : 'en';
+      let id = null;
+      for (const v of [topic, topic.replace(/^ا/, 'أ'), topic.replace(/^ا/, 'إ')]) { const sr = await (await f(W + 'action=wbsearchentities&limit=1&language=' + lang + '&uselang=ar&search=' + encodeURIComponent(v))).json(); id = sr && sr.search && sr.search[0] && sr.search[0].id; if (id) break; }
+      if (!id) return null;
+      const P = { capital: 'P36', pop: 'P1082', currency: 'P38', lang: 'P37' }[kind];
+      const en = await (await f(W + 'action=wbgetentities&props=claims|labels&languages=ar|en&ids=' + id)).json();
+      const e = en.entities[id], cl = (e.claims || {})[P]; if (!cl || !cl.length) return null;
+      const label = (e.labels.ar || e.labels.en || {}).value || topic;
+      if (kind === 'pop') {
+        const best = cl.slice().sort((a, b) => { const y = c => ((c.qualifiers && c.qualifiers.P585 && c.qualifiers.P585[0].datavalue.value.time) || ''); return y(b).localeCompare(y(a)); })[0];
+        const v = +best.mainsnak.datavalue.value.amount; const yr = best.qualifiers && best.qualifiers.P585 ? best.qualifiers.P585[0].datavalue.value.time.slice(1, 5) : '';
+        return { reply: 'عدد سكان ' + label + ' تقريباً ' + Math.round(v).toLocaleString('en-US') + ' نسمة' + (yr ? ' (إحصاء ' + yr + ')' : '') + ' 👥\n— من ويكي داتا', link: { label: 'المصدر', url: 'https://www.wikidata.org/wiki/' + id } };
+      }
+      const cur = cl.filter(c => c.rank !== 'deprecated' && !(c.qualifiers && c.qualifiers.P582)), pref = cur.filter(c => c.rank === 'preferred');
+      const ids = (pref.length ? pref : cur).map(c => c.mainsnak.datavalue && c.mainsnak.datavalue.value.id).filter(Boolean).slice(0, 3);
+      if (!ids.length) return null;
+      const lb = await (await f(W + 'action=wbgetentities&props=labels&languages=ar|en&ids=' + ids.join('|'))).json();
+      const names = ids.map(x => ((lb.entities[x].labels.ar || lb.entities[x].labels.en) || {}).value).filter(Boolean);
+      const what = { capital: 'عاصمة', currency: 'عملة', lang: 'اللغة الرسمية في' }[kind];
+      return { reply: what + ' ' + label + ': ' + names.join('، ') + ' ' + { capital: '🏛️', currency: '💱', lang: '🗣️' }[kind] + '\n— من ويكي داتا', link: { label: 'المصدر', url: 'https://www.wikidata.org/wiki/' + id } };
+    }
     const KNOW = /^(?:مين|من) (?:هو|هي|هم|يكون|تكون)?\s*|^(?:وش|ايش|شو|ما) (?:هو|هي|هي|معني|يعني|تعريف|قصه)\s+|^(?:تعريف|معني|اشرح(?: لي)?|عرفني علي|وش تعرف عن|عطني معلومات عن|معلومات عن|متي (?:تاسست|تأسست|ولد|توفي|بدات|انتهت)|كم عدد سكان|وين تقع|اين تقع|عاصمه)\s*|^(?:who is|what is|what are|tell me about)\s+/;
+
+    // ذاكرة للأسئلة المعرفية: نفس السؤال ما نسأل عنه النت مرتين
+    const MEM_K = "madar.talk.cache";
+    const memGet = k => { try { const m = JSON.parse(localStorage.getItem(MEM_K) || "{}"); const v = m[k]; return v && Date.now() - v.at < 7 * 864e5 ? v.r : null; } catch (e) { return null; } };
+    const memSet = (k, r) => { try { const m = JSON.parse(localStorage.getItem(MEM_K) || "{}"); m[k] = { at: Date.now(), r }; const ks = Object.keys(m); if (ks.length > 80) delete m[ks[0]]; localStorage.setItem(MEM_K, JSON.stringify(m)); } catch (e) { } };
 
     async function reply(raw) {
       const q = quick(raw); if (q) return { reply: q };
+      const ck = N(raw), hit = memGet(ck); if (hit) return hit;
+      const out = await answer(raw); if (out && out.link && !/google.com/.test(out.link.url)) memSet(ck, out); return out;
+    }
+    async function answer(raw) {
       const t = N(raw);
       // سؤال معرفي → ويكيبيديا
-      if (KNOW.test(t) || /عاصمه|سكان|تقع|تاسست|ولد/.test(t)) {
+      if (KNOW.test(t) || /عاصمه|سكان|عمله|لغه|تقع|تاسست|ولد/.test(t)) {
         const topic = t.replace(KNOW, '').replace(/^(?:ال)?(?:دوله|مدينه)\s+/, '').trim() || t;
+        const fm = t.match(/(عاصمه|سكان|عمله|لغه)\s+(?:دوله\s+)?(.+)$/);
+        if (fm) { const kind = { 'عاصمه': 'capital', 'سكان': 'pop', 'عمله': 'currency', 'لغه': 'lang' }[fm[1]]; try { const r = await wdFact(kind, fm[2].replace(/^(?:ال)?(?:رسميه\s+)?(?:في|ب)\s+/, '').trim()); if (r) return r; } catch (e) { } }
         const query = /عاصمه/.test(t) ? 'عاصمة ' + topic.replace(/^عاصمه\s*/, '') : topic;
         try { const w = await wiki(query); if (w) return w; } catch (e) { }
         return { reply: 'ما لقيت جواب أكيد عن «' + raw.trim() + '» 🤔 أنا مساعد يعيش في جهازك، فما عندي كل معلومات العالم.', link: { label: 'ابحث في قوقل', url: 'https://www.google.com/search?q=' + encodeURIComponent(raw.trim()) } };
