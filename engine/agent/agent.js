@@ -90,6 +90,13 @@
     const st = { last: null, pending: null, undo: [], history: [], proposals: [] };
     const CrewLib = root.MadarCrew || (typeof require !== 'undefined' ? (() => { try { return require('./crew.js'); } catch (e) { return null; } })() : null);
     const crew = CrewLib ? CrewLib.create({ store, now: nowFn, prayer: opts.prayer }) : null;
+    // السوالف والأسئلة العامة
+    const TalkLib = root.MadarTalk || (typeof require !== 'undefined' ? (() => { try { return require('./talk.js'); } catch (e) { return null; } })() : null);
+    const talk = TalkLib && opts.talk !== false ? TalkLib.create({
+      now: nowFn, prayer: opts.prayer || root.Prayer, fetch: opts.fetch, rand: opts.rand,
+      name: () => { try { return (store.profile && store.profile().name) || ''; } catch (e) { return ''; } },
+      stats: () => { const n = nowFn(), a = new Date(n); a.setHours(0, 0, 0, 0); const b = new Date(a.getTime() + 864e5); return { events: store.get('events').filter(e => new Date(e.start) >= n && new Date(e.start) < b).length, tasks: store.get('tasks').filter(t => !t.done).length }; }
+    }) : null;
     let lastCrew = null;
     const pendingProps = () => st.proposals.filter(p => p.status === 'pending');
     function approve(p, opt) {
@@ -430,6 +437,8 @@
           return { reply: r.reply, actions: [], crew: r, ask: r.proposals.length > 0 };
         }
       }
+      // سوالف وأسئلة عامة واضحة (الحال، الوقت، الحساب، التحويل، الصلاة…) قبل ما نحاول نفسرها كموعد
+      if (talk) { const q = talk.quick(text); if (q) return { reply: q, actions: [] }; }
       if (T(VERB.greet) && ct.split(' ').length <= 4) { const h = now.getHours(); return { reply: (/السلام|سلام/.test(nt) ? 'وعليكم السلام' : h < 12 ? 'صباح النور' : 'مساء النور') + (name() ? ' يا ' + name() : '') + ' 👋 وش أسوي لك؟', actions: [] }; }
       if (T(VERB.thanks)) return { reply: 'العفو، بالخدمة دايماً 🤍', actions: [] };
       if (T(VERB.help)) return { reply: HELP, actions: [] };
@@ -477,8 +486,13 @@
           unknown = [];
         } catch (e) { /* نكمل بالرد المحلي */ }
       }
+      // ما فهمها كأمر؟ نسولف ونجاوب بدل «ما فهمت»
+      let link = null, vague = false;
+      if (unknown.length && talk) {
+        try { const tr = await talk.reply(unknown.join(' ')); if (tr && tr.reply) { replies.push(tr.reply); link = tr.link || null; vague = tr.understood === false; unknown = []; } } catch (e) { if (opts.debug) console.error(e); }
+      }
       if (unknown.length) replies.push(replies.length ? 'وما فهمت: «' + unknown.join('، ') + '»' : 'ما فهمت عليك 🤔 جرّب مثلاً: «اجتماع الأحد 10 الصبح» أو «وش عندي بكرة؟» أو «ذكرني أدفع الفاتورة». اكتب «وش تقدر تسوي» للمزيد.');
-      const out = { reply: replies.join('\n'), actions, ask, understood: !unknown.length, crew: crewOut, executed };
+      const out = { reply: replies.join('\n'), actions, ask, understood: !unknown.length && !vague, crew: crewOut, executed, link };
       st.history.push({ role: 'agent', text: out.reply });
       if (st.history.length > 30) st.history.splice(0, st.history.length - 30);
       return out;

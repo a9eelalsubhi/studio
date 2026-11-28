@@ -98,6 +98,7 @@
     const sc = sectionCmd(text); if (sc) { say(sc); if (ui.voice) speak(sc.replace(/<[^>]+>/g, '')); return; }
     const r = await agent.handle(text);
     let html = esc(r.reply).replace(/\n/g, '<br>');
+    if (r.link && /^https:\/\//.test(r.link.url)) html += '<div class="acts"><a class="act-link" href="' + esc(r.link.url) + '" target="_blank" rel="noopener">' + esc(r.link.label) + ' ↗</a></div>';
     if (r.crew) html = esc(r.crew.reply.split('. ')[0]) + '.' + crewBlock(r.crew);
     const undoable = r.actions && r.actions.length && !r.crew;
     const m = say(html + (undoable ? '<div class="acts"><button data-undo2>↩ تراجع</button></div>' : ''));

@@ -596,3 +596,6 @@ dialog.rv .rv-i .rv-sm { flex: 0 0 64px; width: 64px; }
   dialog.rv .rv-i > input[data-f="title"], dialog.rv .rv-i > input[data-f="t"] { flex: 1 1 calc(100% - 30px); }
   dialog.rv .rv-i select { flex: 1 1 auto; max-width: none; }
 }
+.msg .acts a.act-link { font-size: 12.5px; padding: 5px 11px; border-radius: 8px; border: 1px solid var(--line-2); color: var(--ink); text-decoration: none; display: inline-flex; align-items: center; gap: 4px; background: rgba(255, 255, 255, .06); }
+.msg .acts a.act-link:hover { background: var(--hover); }
+.msg.bot { white-space: normal; }
