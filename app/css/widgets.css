@@ -512,3 +512,42 @@ body.editing .pg [data-blk].blk-off > :not(.blk-tools) { opacity: .3; }
 .mt-teams button.on::after { content: "✓"; position: absolute; top: 4px; left: 6px; font-size: 12px; font-weight: 800; color: var(--wc); }
 .mt-teams button { position: relative; }
 [data-blk] > .blk-tools { position: absolute !important; top: 8px; z-index: 6; }
+
+/* فرقي: كل فريق في مكانه، وجنب بعض في الشاشة العريضة */
+.mt-blocks { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.mt-blk { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.mt-blocks .mt-blk + .mt-blk { padding-top: 0; }
+.mt-bh { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 12px; background: linear-gradient(90deg, color-mix(in srgb, var(--tc) 22%, transparent), transparent); }
+.mt-bh img, .mt-bh .mt-ph { width: 26px; height: 26px; object-fit: contain; }
+.mt-bh b { font-size: 15px; } .mt-bh small { color: var(--ink-2); font-size: 12px; margin-inline-start: auto; }
+.mt-bh .w-x { margin-inline-start: 4px; }
+.mt-bh small + .w-x { margin-inline-start: 0; }
+.pg-grid > .wdg[data-type="matches"]:has(.mt-blk + .mt-blk) { grid-column: span 2; }
+@media (max-width: 760px) { .pg-grid > .wdg[data-type="matches"]:has(.mt-blk + .mt-blk) { grid-column: auto; } }
+
+/* ===== حالة البداية لكل قسم ===== */
+.w-emp { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 18px 12px 14px; border-radius: 14px; background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--wc) 14%, transparent), transparent 70%); }
+.w-emp-ic { width: 52px; height: 52px; border-radius: 17px; display: grid; place-items: center; color: var(--wc); background: color-mix(in srgb, var(--wc) 16%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--wc) 32%, transparent), 0 10px 24px -14px var(--wc); margin-bottom: 4px; }
+.w-emp-ic .wi { width: 26px; height: 26px; }
+.w-emp b { font-size: 15.5px; color: var(--ink); }
+.w-emp small { font-size: 12.5px; color: var(--ink-2); line-height: 1.7; max-width: 30ch; }
+.wdg.is-empty .w-list:empty { display: none; }
+.wdg.is-empty .w-form { margin-top: 2px; }
+
+/* ترتيب البطاقات بدون فراغات */
+.pg-grid.masonry { grid-auto-rows: 1px; row-gap: 0; }
+/* حقول بعناوين واضحة */
+.w-stack { flex-wrap: wrap; align-items: flex-end; }
+.w-fl { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--ink-2); flex: 1 1 110px; min-width: 0; }
+.w-fl .w-in { width: 100%; }
+.w-stack > .wb { flex: 0 0 auto; min-height: 34px; }
+/* روابطي: كل رابط بلونه */
+.ql-a:nth-child(6n+1) span { background: linear-gradient(150deg, #7be0a6, #2fd5c5); }
+.ql-a:nth-child(6n+2) span { background: linear-gradient(150deg, #7fb8ff, #9d8bff); }
+.ql-a:nth-child(6n+3) span { background: linear-gradient(150deg, #ffd28a, #ff9a62); }
+.ql-a:nth-child(6n+4) span { background: linear-gradient(150deg, #ff8fc7, #b4a0e6); }
+.ql-a:nth-child(6n+5) span { background: linear-gradient(150deg, #61c5d1, #7fb8ff); }
+.ql-a:nth-child(6n+6) span { background: linear-gradient(150deg, #e9b56c, #e58fb3); }
+.ql-a span { box-shadow: 0 10px 20px -12px rgba(0, 0, 0, .7), inset 0 1px 0 rgba(255, 255, 255, .35); }
+.cx-day { padding: 5px 8px; }
+.cx-free { opacity: .6; }

@@ -2,12 +2,12 @@
    وكيل مدار — مساعد يفهم ويسوي
    - يفهم العربي محلياً (بدون نت، مجاني، خاص)
    - ينفذ أدوات: مواعيد، مهام، عادات، مؤقت تركيز، وقت الجوال، مصاريف، ملاحظات
-   - يتذكر السياق ("خلها الساعة ٥")، يسأل لو ناقصه شي، ويقدر يتراجع
+   - يتذكر السياق ("خلها الساعة 5")، يسأل لو ناقصه شي، ويقدر يتراجع
    - لو ما فهم وفيه ذكاء سحابي متاح → يحوّل له بنفس الأدوات
 
    الاستخدام:
      const agent = MadarAgent.create({ store, now: () => new Date(), llm })
-     const r = await agent.handle('اجتماع الأحد ١٠ الصبح')  // { reply, actions, ask }
+     const r = await agent.handle('اجتماع الأحد 10 الصبح')  // { reply, actions, ask }
    store: { get(kind) → [], apply(action) → result, profile?() → {name} }
    ========================================================= */
 (function (root) {
@@ -230,7 +230,7 @@
       } else if (t.hasDate || t.hasTime) {
         if (t.hasDate) ns = new Date(sod(t.start).getTime() + (s0 - sod(s0)));
         if (t.hasTime) { const tt = new Date(t.start); ns.setHours(tt.getHours(), tt.getMinutes(), 0, 0); if (!t.hasDate && ns < now && sod(ns).getTime() === sod(now).getTime()) { /* اليوم ووقت فات: خله كذا */ } }
-      } else return { reply: 'لوين أأجل «' + ev.title + '»؟ قل مثلاً: «للخميس ٥ العصر» أو «ساعة».', ask: true, actions: [], _pend: st.pending = { kind: 'move-to', id: ev.id } };
+      } else return { reply: 'لوين أأجل «' + ev.title + '»؟ قل مثلاً: «للخميس 5 العصر» أو «ساعة».', ask: true, actions: [], _pend: st.pending = { kind: 'move-to', id: ev.id } };
       const prev = { start: ev.start, end: ev.end, allDay: ev.allDay };
       const patch = { start: ns.toISOString(), end: ev.allDay ? null : new Date(ns.getTime() + dur).toISOString() };
       if (t.hasTime && ev.allDay) { patch.allDay = false; patch.end = new Date(ns.getTime() + 3600000).toISOString(); }
@@ -363,7 +363,7 @@
       return { reply: 'تراجعت ↩️', actions: [u.inverse] };
     }
 
-    const HELP = 'أقدر أسوي لك:\n• مواعيد: «اجتماع الأحد ١٠ الصبح» · «أجّل اجتماع الأحد للاثنين» · «وش عندي بكرة؟»\n• مهام: «ذكرني أدفع الفاتورة بكرة» · «خلصت الفاتورة» · «وش مهامي؟»\n• عادات: «شربت كاستين ماء» · «قريت وردي»\n• تركيز: «ركز ٢٥ دقيقة على التقرير» · «وقف المؤقت»\n• الجوال: «حدد وقت الريلز ساعة» · «تفرجت تيك توك ٢٠ دقيقة»\n• مصاريف: «صرفت ٣٠ ريال قهوة» · ملاحظات: «فكرة: …»\n• وأي شي غلط قل «تراجع».';
+    const HELP = 'أقدر أسوي لك:\n• مواعيد: «اجتماع الأحد 10 الصبح» · «أجّل اجتماع الأحد للاثنين» · «وش عندي بكرة؟»\n• مهام: «ذكرني أدفع الفاتورة بكرة» · «خلصت الفاتورة» · «وش مهامي؟»\n• عادات: «شربت كاستين ماء» · «قريت وردي»\n• تركيز: «ركز 25 دقيقة على التقرير» · «وقف المؤقت»\n• الجوال: «حدد وقت الريلز ساعة» · «تفرجت تيك توك 20 دقيقة»\n• مصاريف: «صرفت 30 ريال قهوة» · ملاحظات: «فكرة: …»\n• وأي شي غلط قل «تراجع».';
 
     // ---------- الرد على سؤال معلّق ----------
     function resume(text, now) {
@@ -477,7 +477,7 @@
           unknown = [];
         } catch (e) { /* نكمل بالرد المحلي */ }
       }
-      if (unknown.length) replies.push(replies.length ? 'وما فهمت: «' + unknown.join('، ') + '»' : 'ما فهمت عليك 🤔 جرّب مثلاً: «اجتماع الأحد ١٠ الصبح» أو «وش عندي بكرة؟» أو «ذكرني أدفع الفاتورة». اكتب «وش تقدر تسوي» للمزيد.');
+      if (unknown.length) replies.push(replies.length ? 'وما فهمت: «' + unknown.join('، ') + '»' : 'ما فهمت عليك 🤔 جرّب مثلاً: «اجتماع الأحد 10 الصبح» أو «وش عندي بكرة؟» أو «ذكرني أدفع الفاتورة». اكتب «وش تقدر تسوي» للمزيد.');
       const out = { reply: replies.join('\n'), actions, ask, understood: !unknown.length, crew: crewOut, executed };
       st.history.push({ role: 'agent', text: out.reply });
       if (st.history.length > 30) st.history.splice(0, st.history.length - 30);

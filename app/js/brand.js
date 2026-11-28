@@ -32,7 +32,7 @@
   };
   function patternURL(kind, color) { const p = PATTERNS[kind] || PATTERNS.islamic; const s = p.size; return 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="' + s + '" height="' + s + '" viewBox="0 0 ' + s + ' ' + s + '">' + p.svg(color) + '</svg>') + '")'; }
 
-  // ---------- ثيمات جاهزة (٥٠+) ----------
+  // ---------- ثيمات جاهزة (50+) ----------
   const P = (id, name, bg, accent, extra) => Object.assign({ id, name, bg, accent }, extra || {});
   const PRESETS = [
     P('night-blue', 'ليل أزرق', 'night', '#7fb8ff'), P('night-gold', 'ليل ذهبي', 'night', '#e8c27a'), P('night-pink', 'ليل وردي', 'night', '#ff9cc2'), P('night-mint', 'ليل نعناعي', 'night', '#7be0c3'),

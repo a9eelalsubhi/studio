@@ -100,7 +100,7 @@
         Object.entries(days).forEach(([k, m]) => { if (m >= 360) finding('cal', 'warning', 'يوم مضغوط: ' + describeDay(new Date(+k), now), fmtMin(Math.round(m)) + ' مواعيد. خذ لك استراحات.'); });
         const noRem = evs.filter(e => !e.allDay && !e.remind && S(e) > now);
         if (noRem.length) propose('cal', 'تذكير لـ' + noRem.length + (noRem.length === 1 ? ' موعد' : ' مواعيد') + ' بدون تنبيه', noRem.slice(0, 3).map(e => e.title).join('، '),
-          [{ label: 'قبل ٣٠ دقيقة', actions: noRem.map(e => ({ type: 'event.update', id: e.id, patch: { remind: 30 } })) }, { label: 'قبل ساعة', actions: noRem.map(e => ({ type: 'event.update', id: e.id, patch: { remind: 60 } })) }]);
+          [{ label: 'قبل 30 دقيقة', actions: noRem.map(e => ({ type: 'event.update', id: e.id, patch: { remind: 30 } })) }, { label: 'قبل ساعة', actions: noRem.map(e => ({ type: 'event.update', id: e.id, patch: { remind: 60 } })) }]);
         if (!evs.length && goal.kind !== 'travel') finding('cal', 'info', 'ما عندك مواعيد ' + goal.label, '');
       });
 
@@ -147,7 +147,7 @@
           const top = (open.find(t => t.due && sod(new Date(t.due)) <= sod(now)) || open[0]);
           const day = goal.kind === 'plan' ? goal.from : sod(now);
           const slots = freeSlots(day, 50).slice(0, 3); tool('find_free_time');
-          if (slots.length) propose('tasks', 'احجز وقت تركيز لـ«' + top.title + '»', '٥٠ دقيقة بدون جوال',
+          if (slots.length) propose('tasks', 'احجز وقت تركيز لـ«' + top.title + '»', '50 دقيقة بدون جوال',
             slots.map(s => ({ label: describeDay(s, now) + ' ' + fmtTime(s), actions: [{ type: 'event.add', ev: { id: uid(), title: 'تركيز: ' + top.title, cat: 'work', start: s.toISOString(), end: new Date(s.getTime() + 50 * 60000).toISOString(), allDay: false, remind: 5, taskId: top.id, focus: true } }] })));
         }
       });
@@ -170,7 +170,7 @@
         if (!store.screenStatus) return; const s = store.screenStatus(); tool('screen_time');
         if (s.budget && s.used >= s.budget) finding('focus', 'warning', 'تعديت حد الترفيه', 'استخدمت ' + fmtMin(s.used) + ' من ' + fmtMin(s.budget));
         else if (s.budget && s.used >= s.budget * 0.8) finding('focus', 'info', 'قربت من حد الترفيه', 'باقي ' + fmtMin(s.budget - s.used));
-        else if (!s.budget) propose('focus', 'حط حد يومي للريلز', 'يساعدك تنتبه لوقتك', [{ label: '٣٠ دقيقة', actions: [{ type: 'screen.budget', minutes: 30 }] }, { label: 'ساعة', actions: [{ type: 'screen.budget', minutes: 60 }] }]);
+        else if (!s.budget) propose('focus', 'حط حد يومي للريلز', 'يساعدك تنتبه لوقتك', [{ label: '30 دقيقة', actions: [{ type: 'screen.budget', minutes: 30 }] }, { label: 'ساعة', actions: [{ type: 'screen.budget', minutes: 60 }] }]);
       });
 
       // ---------- المصاريف ----------
@@ -178,7 +178,7 @@
         const xs = get('expenses'); tool('get_expenses'); if (!xs.length) return;
         const wk = xs.filter(x => new Date(x.at) >= addDays(sod(now), -6)).reduce((a, x) => a + (+x.amount || 0), 0);
         const td = xs.filter(x => sod(new Date(x.at)).getTime() === sod(now).getTime()).reduce((a, x) => a + (+x.amount || 0), 0);
-        finding('money', 'info', 'صرفك: اليوم ' + td + ' ريال · آخر ٧ أيام ' + wk + ' ريال', '');
+        finding('money', 'info', 'صرفك: اليوم ' + td + ' ريال · آخر 7 أيام ' + wk + ' ريال', '');
       });
 
       // ---------- السفر ----------

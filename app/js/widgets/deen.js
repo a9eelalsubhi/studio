@@ -7,7 +7,7 @@
   // ---------- عداد التسبيح ----------
   const DHIKR = [['سبحان الله', 33], ['الحمد لله', 33], ['الله أكبر', 34]];
   MW.register('tasbeeh', {
-    cat: 'deen', name: 'عداد التسبيح', icon: 'beads', hue: AMBER, hint: 'اضغط وسبّح، ويهتز كل ٣٣', title: 'التسبيح',
+    cat: 'deen', name: 'عداد التسبيح', icon: 'beads', hue: AMBER, hint: 'اضغط وسبّح، ويهتز كل 33', title: 'التسبيح',
     init: w => { w.n = 0; w.mode = 'seq'; w.day = today(); w.total = 0; },
     render: w => {
       if (w.day !== today()) { w.day = today(); w.total = 0; }
@@ -45,13 +45,13 @@
       const finished = idx * ppd >= PAGES, doneToday = !!(w.done || {})[today()];
       let streak = 0; for (let d = new Date(); (w.done || {})[MW.util.ymd(d)]; d.setDate(d.getDate() - 1)) streak++;
       return {
-        meta: NUM(pct) + '٪ من الختمة',
+        meta: NUM(pct) + '% من الختمة',
         html: finished ? '<div class="w-big">ختمت 🤍</div><button type="button" class="wb pri" data-a="again">ختمة جديدة</button>' :
           '<div class="w-row sp"><div><div class="w-sub">ورد اليوم</div><div class="w-big" style="font-size:30px">' + NUM(from) + '<small>إلى ' + NUM(to) + '</small></div></div>' +
           '<a class="wb" href="https://quran.com/page/' + from + '" target="_blank" rel="noopener">' + I('book') + 'افتح المصحف</a></div>' +
-          MW.util.bar(readDays * ppd, PAGES) + '<div class="w-src">صفحات مصحف المدينة النبوية (مجمع الملك فهد) · ٦٠٤ صفحة</div>' +
+          MW.util.bar(readDays * ppd, PAGES) + '<div class="w-src">صفحات مصحف المدينة النبوية (مجمع الملك فهد) · 604 صفحة</div>' +
           '<div class="w-row sp"><button type="button" class="wb' + (doneToday ? '' : ' pri') + '" data-a="read" aria-pressed="' + doneToday + '">' + I('check') + (doneToday ? 'قرأت ورد اليوم' : 'قرأته') + '</button><span class="w-sub">' + (streak > 1 ? NUM(streak) + ' أيام متتالية' : 'ختمة في ' + NUM(w.days) + ' يوم') + '</span></div>' +
-          '<div class="w-seg">' + [[30, 'شهر'], [60, 'شهرين'], [120, '٤ شهور']].map(([d, n]) => '<button type="button" data-a="plan" data-v="' + d + '" class="' + (w.days === d ? 'on' : '') + '">' + n + '</button>').join('') + '</div>'
+          '<div class="w-seg">' + [[30, 'شهر'], [60, 'شهرين'], [120, '4 شهور']].map(([d, n]) => '<button type="button" data-a="plan" data-v="' + d + '" class="' + (w.days === d ? 'on' : '') + '">' + n + '</button>').join('') + '</div>'
       };
     },
     act: {

@@ -12,11 +12,11 @@
   const cols = () => $$('.dash > .col');
   const uid = () => 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const NUM = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+  const NUM = n => String(n).replace(/[\u0660-\u0669]/g, d => d.charCodeAt(0) - 0x660);
   const pad = n => String(n).padStart(2, '0');
   const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
 
-  const fmtDayF = new Intl.DateTimeFormat('ar-SA-u-ca-gregory', { day: 'numeric', month: 'long', year: 'numeric' });
+  const fmtDayF = new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' });
   const fmtDay = v => { try { return fmtDayF.format(new Date(v + 'T00:00')); } catch (e) { return v; } };
   const fmtTime = v => { const m = String(v || '').match(/^(\d{1,2}):(\d{2})/); if (!m) return v; let h = +m[1]; const s = h < 12 ? 'ص' : 'م'; h = h % 12 || 12; return NUM(h + ':' + m[2]) + ' ' + s; };
   const fmtPick = (i) => i.type === 'time' ? fmtTime(i.value) : fmtDay(i.value);
@@ -51,6 +51,8 @@
       // حقل تاريخ: يعرض التاريخ بالعربي، والضغط عليه يفتح تقويم الجهاز
       dateIn: (attrs, val, ph) => pickIn('date', attrs, val, ph || 'اختر التاريخ'),
       timeIn: (attrs, val, ph) => pickIn('time', attrs, val, ph || 'الوقت'),
+      // حالة البداية: أيقونة القسم + جملة + شرح
+      empty: (t, h) => '<div class="w-emp"><span class="w-emp-ic">%IC%</span><b>' + esc(t) + '</b>' + (h ? '<small>' + esc(h) + '</small>' : '') + '</div>',
       fmtTime,
       fmtDay: v => fmtDay(v),
       toast: t => { const el = $('#toast'); if (!el) return; el.textContent = t; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 2200); }
@@ -85,7 +87,27 @@
     $$('.dash [data-blk], .pg [data-blk]').forEach(el => { const h = el.querySelector('[data-title]'); if (!h) return; if (!h.dataset.orig) h.dataset.orig = h.textContent; h.textContent = t[el.dataset.blk] || h.dataset.orig; });
   }
 
+  // ---------- ترتيب البطاقات بدون فراغات (Masonry) ----------
+  // كل بطاقة تاخذ صفوف بطولها الحقيقي، فما يصير فراغ تحت البطاقات القصيرة
+  function masonFit(el) {
+    const g = el.parentElement; if (!g || !g.classList.contains('pg-grid')) return;
+    const multi = getComputedStyle(g).gridTemplateColumns.split(' ').filter(Boolean).length > 1;
+    g.classList.toggle('masonry', multi);
+    const h = el.getBoundingClientRect().height;
+    el.style.gridRowEnd = multi && h ? 'span ' + Math.ceil(h + 14) : '';
+  }
+  const masonRO = 'ResizeObserver' in window ? new ResizeObserver(es => es.forEach(e => masonFit(e.target))) : null;
+
   // ---------- رسم الأقسام ----------
+  const EMPTY = {
+    list: ['قائمتك فاضية', 'اكتب أول شي تبي تشطب عليه'], links: ['روابطك المفضلة', 'المواقع اللي تفتحها كثير، توصلها بضغطة'],
+    goals: ['وش أهدافك هالسنة؟', 'اكتب هدف وتابع تقدمك فيه'], wins: ['إنجازاتك الصغيرة', 'كل يوم اكتب شي سويته وتفخر فيه'], ideas: ['صندوق أفكارك', 'أي فكرة تجيك اكتبها هنا قبل لا تطير'],
+    meds: ['أدويتك', 'اكتب الدواء ووقته، وعلّم عليه كل يوم'], subs: ['اشتراكاتك', 'نتفلكس، شاهد، سبوتيفاي… ونحسب لك كم تدفع بالشهر'], debts: ['السلف والديون', 'لك أو عليك، عشان ما تنسى ولا أحد ينسى'],
+    reading: ['وش تقرأ هالأيام؟', 'اكتب اسم الكتاب وعدد صفحاته، وسجّل وين وصلت'], occasions: ['مناسباتك', 'أعياد الميلاد والذكريات، ونذكرك قبلها بيومين'],
+    shopping: ['المقاضي', 'اكتب اللي ناقصك، أو قل للمساعد: «ضيف حليب للمقاضي»'], car: ['سيارتك', 'الزيت والاستمارة والتأمين، ونذكرك قبل الموعد'], docs: ['وثائقك', 'الهوية والجواز والرخصة، ونذكرك قبل ما تنتهي'],
+    lectures: ['محاضراتك', 'اكتب المحاضرات وعلّم على اللي خلصته'], classes: ['جدولك الدراسي', 'اكتب موادك وأوقاتها'], gpa: ['معدلك', 'اكتب موادك ودرجاتها ونحسب معدلك'],
+    followers: ['متابعينك في كل المنصات', 'اختر المنصة واكتب حسابك، ونتابع نموك'], deals: ['إعلاناتك وتعاوناتك', 'سجّل كل إعلان: المبلغ والموعد، وانقبض ولا لا']
+  };
   const W = el => (D().widgets || []).find(w => w.id === (el.closest('[data-blk]') || {}).dataset?.blk);
   function ctxFor(w) { return Object.assign({}, MW.util, { D: D(), save, rerender: () => renderOne(w) }); }
   function renderOne(w) {
@@ -94,8 +116,13 @@
     let b;
     try { b = T ? T.render(w, ctxFor(w)) : { meta: '', html: '<div class="empty">قسم غير معروف</div>' }; }
     catch (e) { console.error(w.type, e); b = { meta: '', html: '<div class="empty">صار خطأ في هذا القسم</div>' }; }
+    // أول مرة والقسم فاضي: شرح صغير بأيقونته بدل خانة كتابة لحالها
+    const em = EMPTY[w.type];
+    if (em && T && Array.isArray(w.items) && !w.items.length) b.html = MW.util.empty(em[0], em[1]) + b.html;
+    if (T && b.html.includes('%IC%')) b.html = b.html.split('%IC%').join(MWI(T.icon));
+    el.classList.toggle('is-empty', !!(em && Array.isArray(w.items) && !w.items.length) || b.html.includes('class="w-emp"'));
     el.dataset.type = w.type; el.style.setProperty('--wc', (T && T.hue) || 'var(--coral)');
-    el.innerHTML = '<div class="panel-h"><h2><span class="w-hic">' + MWI(T ? T.icon : 'spark') + '</span>' + esc(w.title || (T && T.title) || '') + '</h2><span class="muted w-meta">' + (b.meta || '') + '</span></div><div class="w-body">' + b.html + '</div>';
+    el.innerHTML = '<div class="panel-h"><h2><span class="w-hic">' + MWI(T ? T.icon : 'spark') + '</span>' + esc(NUM(w.title || (T && T.title) || '')) + '</h2><span class="muted w-meta">' + (b.meta || '') + '</span></div><div class="w-body">' + b.html + '</div>';
     if (editing()) decorateOne(el);
   }
   function renderWidgets() {
@@ -106,7 +133,7 @@
       let el = blkEl(w.id); const pg = pageOf(w);
       if (!el) { el = document.createElement('section'); el.className = 'glass panel wdg'; el.dataset.blk = w.id; }
       if (pg === 'home') { if (!el.closest('.dash')) cols()[Math.min(w.col ?? 2, 3)].appendChild(el); }
-      else { const g = pageGrid(pg); if (el.parentElement !== g) g.appendChild(el); }
+      else { const g = pageGrid(pg); if (el.parentElement !== g) g.appendChild(el); if (masonRO) masonRO.observe(el); }
       renderOne(w);
     });
     // ترتيب داخل الصفحات حسب ترتيبها في البيانات
@@ -155,7 +182,7 @@
     const items = pagesList().filter(p => ed || !p.hidden).map(p => [p.id, p.name, p.icon, p.hidden]);
     items.forEach(([k]) => { if (k !== 'home') pageGrid(k); });
     const cur = curPage();
-    // أكثر من ٥؟ نعرض أول ٥ + «المزيد» (والصفحة الحالية دايماً ظاهرة)
+    // أكثر من 5؟ نعرض أول 5 + «المزيد» (والصفحة الحالية دايماً ظاهرة)
     // كم صفحة يتسع الشريط؟ الباقي تحت «المزيد» (بالجوال وأي شاشة ضيقة)
     const narrow = innerWidth <= 760, MAX = Math.max(3, Math.floor(Math.min(innerWidth - 32, 1100) / (narrow ? 68 : 88)) - 1);
     let more = [];

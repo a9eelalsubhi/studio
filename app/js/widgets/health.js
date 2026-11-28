@@ -135,7 +135,7 @@
 
   // ---------- الصيام المتقطع ----------
   MW.register('ifast', {
-    cat: 'health', name: 'الصيام المتقطع', icon: 'fast', hue: 'var(--amber)', hint: 'عداد ١٦:٨', title: 'الصيام المتقطع', tick: 30,
+    cat: 'health', name: 'الصيام المتقطع', icon: 'fast', hue: 'var(--amber)', hint: 'عداد 16:8', title: 'الصيام المتقطع', tick: 30,
     init: w => { w.h = 16; w.start = null; },
     render: w => {
       const on = !!w.start, el = on ? (Date.now() - w.start) / 3600000 : 0, p = Math.min(1, el / w.h), R = 50, C = 2 * Math.PI * R;

@@ -41,7 +41,7 @@
     cat: 'life', name: 'الطقس', icon: 'cloud', hue: CYAN, hint: 'مع تنبيه الغبار والحر', title: 'الطقس', tick: 900,
     init: w => { w.city = null; },
     render: (w, ctx) => {
-      if (!w.city) return { meta: '', html: '<form class="w-form" data-a="city"><input class="w-in" name="q" placeholder="مدينتك: مكة، جدة، الرياض…"><button class="wb pri">تم</button></form><button type="button" class="wb" data-a="gps" style="align-self:flex-start">' + I('compass') + 'موقعي الحالي</button>' };
+      if (!w.city) return { meta: '', html: MW.util.empty('طقس مدينتك', 'اكتب مدينتك أو استخدم موقعك، ونجيب لك الحرارة والأيام الجاية') + '<form class="w-form" data-a="city"><input class="w-in" name="q" placeholder="مدينتك: مكة، جدة، الرياض…"><button class="wb pri">تم</button></form><button type="button" class="wb" data-a="gps" style="align-self:center">' + I('compass') + 'موقعي الحالي</button>' };
       const k = w.city.lat + ',' + w.city.lng; let c = wcache[k]; try { c = c || JSON.parse(localStorage.getItem('mw.wx.' + k)); } catch (e) { }
       if ((!c || Date.now() - c.at > 30 * 60000) && !(wfly[k] && Date.now() - wfly[k] < 300000)) {
         wfly[k] = Date.now();
@@ -99,7 +99,7 @@
     cat: 'study', name: 'العد التنازلي للاختبار', icon: 'exam', hue: 'var(--c-exam)', hint: 'كم باقي، وكم تذاكر باليوم', title: 'الاختبار',
     init: w => { w.date = ''; w.name = ''; w.left = 0; },
     render: w => {
-      if (!w.date) return { meta: '', html: '<form class="w-form" data-a="set" style="flex-wrap:wrap"><input class="w-in" name="n" placeholder="اسم الاختبار">' + MW.util.dateIn('name="d"', '', 'تاريخ الاختبار') + '<input type="number" class="w-in" name="l" placeholder="كم محاضرة باقية؟" style="max-width:130px"><button class="wb pri">ابدأ</button></form>' };
+      if (!w.date) return { meta: '', html: MW.util.empty('متى اختبارك الجاي؟', 'نعد لك الأيام، ونقولك كم محاضرة تذاكر كل يوم عشان تلحق') + '<form class="w-form w-stack" data-a="set"><label class="w-fl" style="flex-basis:100%">اسم الاختبار<input class="w-in" name="n" placeholder="مثلاً: فاينل الأحياء"></label><span class="w-fl">التاريخ' + MW.util.dateIn('name="d"', '', 'اختر التاريخ') + '</span><label class="w-fl">كم محاضرة باقية؟<input type="number" inputmode="numeric" class="w-in" name="l" placeholder="10"></label><button class="wb pri">ابدأ العد</button></form>' };
       const dl = days(new Date(), w.date + 'T00:00');
       return {
         meta: esc(w.name || ''),
@@ -130,7 +130,7 @@
 
   const GRADES = [['A+', 5], ['A', 4.75], ['B+', 4.5], ['B', 4], ['C+', 3.5], ['C', 3], ['D+', 2.5], ['D', 2], ['F', 1]];
   MW.register('gpa', {
-    cat: 'study', name: 'حاسبة المعدل', icon: 'calc', hue: 'var(--mint)', hint: 'معدلك من ٥ (نظام الجامعات السعودية)', title: 'معدلي',
+    cat: 'study', name: 'حاسبة المعدل', icon: 'calc', hue: 'var(--mint)', hint: 'معدلك من 5 (نظام الجامعات السعودية)', title: 'معدلي',
     init: w => { w.items = []; w.prevH = 0; w.prevG = 0; },
     render: w => {
       const its = w.items || [], h = its.reduce((s, x) => s + x.h, 0), pts = its.reduce((s, x) => s + x.h * x.g, 0);

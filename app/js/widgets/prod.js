@@ -94,15 +94,15 @@
     }
   });
 
-  // ---------- أهم ٣ مهام ----------
+  // ---------- أهم 3 مهام ----------
   MW.register('top3', {
-    cat: 'prod', name: 'أهم ٣ مهام اليوم', icon: 'three', hue: BLUE, hint: 'بس ثلاث، عشان ما تتشتت', title: 'أهم ٣ اليوم',
+    cat: 'prod', name: 'أهم 3 مهام اليوم', icon: 'three', hue: BLUE, hint: 'بس ثلاث، عشان ما تتشتت', title: 'أهم 3 اليوم',
     init: w => { w.day = today(); w.items = ['', '', ''].map(() => ({ id: uid(), t: '', done: false })); },
     render: w => {
       if (w.day !== today()) { w.day = today(); w.items = w.items.map(x => x.done ? { id: uid(), t: '', done: false } : x); }
       const n = w.items.filter(x => x.done && x.t).length;
       return {
-        meta: NUM(n) + '/٣',
+        meta: NUM(n) + '/3',
         html: '<ol class="t3">' + w.items.map((x, i) => '<li class="' + (x.done ? 'done' : '') + '"><b>' + NUM(i + 1) + '</b><input class="w-in" data-a="t" data-on="input" data-i="' + i + '" value="' + esc(x.t) + '" placeholder="' + ['أهم شي اليوم…', 'الثاني…', 'والثالث…'][i] + '"><button type="button" class="w-tick' + (x.done ? ' on' : '') + '" data-a="tog" data-i="' + i + '" aria-label="تم">' + I('check') + '</button></li>').join('') + '</ol>' +
           (n === 3 ? '<div class="w-sub" style="color:var(--wc)">يومك منجز 🎉</div>' : '')
       };
@@ -149,10 +149,10 @@
     render: w => {
       const yp = Math.round((Date.now() - new Date(new Date().getFullYear(), 0, 1)) / (365 * 864e3));
       return {
-        meta: 'مضى ' + NUM(yp) + '٪ من السنة',
-        html: '<div class="gl">' + (w.items || []).map(x => '<div class="gl-i"><div class="w-row sp"><span>' + esc(x.t) + '</span><span class="w-row"><b>' + NUM(x.p) + '٪</b><button type="button" class="w-x" data-a="del" data-id="' + x.id + '">' + I('x') + '</button></span></div>' +
+        meta: 'مضى ' + NUM(yp) + '% من السنة',
+        html: '<div class="gl">' + (w.items || []).map(x => '<div class="gl-i"><div class="w-row sp"><span>' + esc(x.t) + '</span><span class="w-row"><b>' + NUM(x.p) + '%</b><button type="button" class="w-x" data-a="del" data-id="' + x.id + '">' + I('x') + '</button></span></div>' +
           '<input type="range" min="0" max="100" step="5" value="' + x.p + '" class="gl-r" data-a="p" data-id="' + x.id + '" style="--p:' + x.p + '%" aria-label="' + esc(x.t) + '"></div>').join('') + '</div>' +
-          '<form class="w-form" data-a="add"><input class="w-in" name="t" placeholder="هدف جديد، مثلاً: أختم القرآن ٣ مرات"><button class="wb ic">' + I('plus') + '</button></form>'
+          '<form class="w-form" data-a="add"><input class="w-in" name="t" placeholder="هدف جديد، مثلاً: أختم القرآن 3 مرات"><button class="wb ic">' + I('plus') + '</button></form>'
       };
     },
     act: { del: MW.listAct.del, p: (w, el) => { const x = w.items.find(i => i.id === el.dataset.id); if (x) { x.p = +el.value; if (x.p === 100) vibrate([40, 30, 40]); } }, add: (w, f) => { const t = f.t.value.trim(); if (!t) return false; (w.items = w.items || []).push({ id: uid(), t, p: 0 }); } }

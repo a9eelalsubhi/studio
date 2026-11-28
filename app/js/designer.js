@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const NUM = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+  const NUM = n => String(n).replace(/[\u0660-\u0669]/g, d => d.charCodeAt(0) - 0x660);
   const firstName = n => { const w = String(n || '').trim().split(/\s+/).filter(Boolean); return /^(عبد|أبو|ابو|أم|ام)$/.test(w[0] || '') && w[1] ? w[0] + ' ' + w[1] : (w[0] || ''); };
 
   // ألوان مصغرة لكل خلفية (للبطاقات)
@@ -29,17 +29,17 @@
     if (!rich) return '<div class="mini" style="' + style + '"><div class="mh"><i></i><s></s></div><div class="mc big"><u></u><u></u><u></u><u></u></div><div class="mc"><u></u><u></u></div><div class="mc"><u></u><u></u></div><div class="mc"><u></u><u></u></div><div class="mc"><u></u></div></div>';
     const beads = [...Array(24)].map((_, i) => { const a = i / 24 * 6.283 - 1.57; return '<circle cx="' + (30 + 22 * Math.cos(a)).toFixed(1) + '" cy="' + (30 + 22 * Math.sin(a)).toFixed(1) + '" r="2.6" fill="' + (i < 15 ? 'var(--ac)' : 'rgba(var(--tr),.25)') + '"/>'; }).join('');
     return '<div class="mini rich" style="' + style + '"><div class="mh"><i></i><b>صباح الخير يا ' + esc(who || 'سارة') + '</b></div>' +
-      '<div class="mc big"><small>الجاي</small><b>اجتماع الفريق</b><em>بعد ٤٠ دقيقة</em><div class="pr"><span>الظهر <b>١٢:١١</b></span><span>العصر <b>٣:١٩</b></span><span>المغرب <b>٥:٤٠</b></span></div></div>' +
-      '<div class="mc"><svg viewBox="0 0 60 60">' + beads + '<text x="30" y="34" text-anchor="middle" font-size="13" font-weight="800" fill="var(--ac)">٢١</text></svg></div>' +
+      '<div class="mc big"><small>الجاي</small><b>اجتماع الفريق</b><em>بعد 40 دقيقة</em><div class="pr"><span>الظهر <b>12:11</b></span><span>العصر <b>3:19</b></span><span>المغرب <b>5:40</b></span></div></div>' +
+      '<div class="mc"><svg viewBox="0 0 60 60">' + beads + '<text x="30" y="34" text-anchor="middle" font-size="13" font-weight="800" fill="var(--ac)">21</text></svg></div>' +
       '<div class="mc"><small>الماء</small><div class="cups">' + [...Array(8)].map((_, i) => '<i class="' + (i < 5 ? 'f' : '') + '"></i>').join('') + '</div></div>' +
-      '<div class="mc"><small>الراتب</small><b class="n">٨ أيام</b></div><div class="mc"><small>مزاجي</small><b class="n">😄</b></div></div>';
+      '<div class="mc"><small>الراتب</small><b class="n">8 أيام</b></div><div class="mc"><small>مزاجي</small><b class="n">😄</b></div></div>';
   }
 
   const COLORS = ['#7fb8ff', '#9d8bff', '#ff8fc7', '#ff6f6f', '#ff9a62', '#ffd28a', '#f2e86d', '#7be0a6', '#2fd5c5', '#4d8bff', '#ffffff', '#1a1a2e'];
   const CNAME = { '#7fb8ff': 'أزرق سماوي', '#9d8bff': 'بنفسجي', '#ff8fc7': 'وردي', '#ff6f6f': 'أحمر', '#ff9a62': 'برتقالي', '#ffd28a': 'ذهبي', '#f2e86d': 'أصفر', '#7be0a6': 'نعناعي', '#2fd5c5': 'فيروزي', '#4d8bff': 'أزرق', '#ffffff': 'أبيض', '#1a1a2e': 'كحلي غامق', '#000000': 'أسود', '#1b1f3a': 'كحلي', '#3a2f7a': 'بنفسجي غامق', '#2a1636': 'عنابي غامق', '#0c2a22': 'أخضر غامق', '#052233': 'أزرق بحري' };
   const ICON_BG = ['#1b1f3a', '#3a2f7a', '#000000', '#2a1636', '#0c2a22', '#052233', '#ffffff', '#ffd28a', '#ff8fc7', '#9d8bff', '#7fb8ff', '#7be0a6'];
   const ICON_FG = ['#ffffff', '#ffd28a', '#7fb8ff', '#ff8fc7', '#7be0a6', '#1a1a2e'];
-  const CATSUI = [['deen', 'أذكاري', '🕌', 'تسبيح، ورد، أذكار، كهف، صيام، قبلة'], ['prod', 'إنتاجيتي', '⏱️', 'تركيز، أهم ٣، خطة الأسبوع، أهداف'], ['health', 'صحتي', '💪', 'ماء، نوم، خطوات، مزاج، أدوية'], ['money', 'فلوسي', '💰', 'مصاريف، ميزانية، راتب، اشتراكات'],
+  const CATSUI = [['deen', 'أذكاري', '🕌', 'تسبيح، ورد، أذكار، كهف، صيام، قبلة'], ['prod', 'إنتاجيتي', '⏱️', 'تركيز، أهم 3، خطة الأسبوع، أهداف'], ['health', 'صحتي', '💪', 'ماء، نوم، خطوات، مزاج، أدوية'], ['money', 'فلوسي', '💰', 'مصاريف، ميزانية، راتب، اشتراكات'],
     ['fun', 'هواياتي', '🎉', 'مباريات، كتب، عجلة، عداد، ذكريات'], ['life', 'حياتي', '🏠', 'مقاضي، طقس، سيارة، وثائق'], ['study', 'دراستي', '🎓', 'محاضرات، اختبار، جدول، معدل'], ['creator', 'صناع المحتوى', '🎬', 'متابعين، جدول نشر، سكربت، إعلانات']];
   const HOME_BLKS = [['next', 'الجاي'], ['day', 'جدول اليوم'], ['habits', 'العادات'], ['tasks', 'المهام'], ['pray', 'الصلاة'], ['cal', 'التقويم'], ['hadith', 'حديث اليوم'], ['lec', 'المحاضرات'], ['exam', 'الامتحان']];
   const SVG = {
@@ -123,7 +123,7 @@
         (t.bg === 'pattern' ? '<h3>النقشة</h3><div class="dz-grid dz-photos">' + Object.entries(A.Brand.PATTERNS).map(([id, p]) => '<button type="button" class="dz-phc' + ((t.pattern || 'islamic') === id ? ' on' : '') + '" data-dz="pat" data-v="' + id + '" style="background:' + pu(id, 'rgba(255,255,255,.55)') + ' 0 0/' + Math.min(p.size, 46) + 'px, ' + (t.color || '#141a33') + '"><span>' + p.name + '</span></button>').join('') + '</div>' +
           '<div class="dz-row"><span class="dz-lbl">لون الخلفية</span>' + pick('bgc', t.color || '#141a33', 'لون الخلفية') + '<span class="dz-lbl">لون النقشة</span>' + pick('patc', toHex(t.patColor) || '#ffffff', 'لون النقشة') + '</div>' +
           rng('حجم النقشة', 'patScale', .5, 2.5, .1, t.patScale || 1) : '') +
-        (t.bg === 'mesh' ? '<h3>ألوان التدرج</h3><div class="dz-row">' + pick('m1', t.m1 || '#22163f', 'اللون ١') + pick('m2', t.m2 || '#ff6aa2', 'اللون ٢') + pick('m3', t.m3 || '#6a8bff', 'اللون ٣') + '</div>' : '') +
+        (t.bg === 'mesh' ? '<h3>ألوان التدرج</h3><div class="dz-row">' + pick('m1', t.m1 || '#22163f', 'اللون 1') + pick('m2', t.m2 || '#ff6aa2', 'اللون 2') + pick('m3', t.m3 || '#6a8bff', 'اللون 3') + '</div>' : '') +
         (t.bg === 'color' ? '<h3>اللون</h3><div class="dz-row">' + pick('bgc', t.color || '#101b3a', 'لون الخلفية') + '</div>' : '') +
         (t.bg === 'image' ? '<h3>صورتك</h3><label class="dz-btn dz-gh">اختر صورة من جهازك<input type="file" data-dz-in="img" accept="image/*" hidden></label><p class="dz-hint">الصورة تنحفظ في هذا الجهاز بس.</p>' + rng('تعتيم', 'dim', 0, .8, .05, t.dim ?? .35) : '') +
         '<h3>المؤثرات</h3>' + [['stars', 'النجوم'], ['aurora', 'الشفق'], ['ridge', 'الجبال']].map(([k, n]) => '<div class="dz-fx"><span class="dz-lbl">' + n + '</span>' + seg('fx', [['auto', 'تلقائي'], ['on', 'يظهر'], ['off', 'مخفي']], fxv(fx[k]), ' data-k="' + k + '"') + '</div>').join('') +

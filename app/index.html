@@ -15,14 +15,14 @@
   <link rel="apple-touch-icon" href="assets/img/icon-180.png">
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Almarai:wght@300;400;700;800&family=Amiri&family=Amiri+Quran&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=5">
-  <link rel="stylesheet" href="css/layout.css?v=5">
-  <link rel="stylesheet" href="css/sky.css?v=5">
-  <link rel="stylesheet" href="css/calendar.css?v=5">
-  <link rel="stylesheet" href="css/theme.css?v=5">
-  <link rel="stylesheet" href="css/widgets.css?v=5">
-  <link rel="stylesheet" href="css/scenes.css?v=5">
-  <link rel="stylesheet" href="css/designer.css?v=5">
+  <link rel="stylesheet" href="css/style.css?v=6">
+  <link rel="stylesheet" href="css/layout.css?v=6">
+  <link rel="stylesheet" href="css/sky.css?v=6">
+  <link rel="stylesheet" href="css/calendar.css?v=6">
+  <link rel="stylesheet" href="css/theme.css?v=6">
+  <link rel="stylesheet" href="css/widgets.css?v=6">
+  <link rel="stylesheet" href="css/scenes.css?v=6">
+  <link rel="stylesheet" href="css/designer.css?v=6">
 </head>
 <body>
   <div class="sky" aria-hidden="true">
@@ -52,7 +52,7 @@
         <div class="cmd-wrap">
           <form class="cmd glass" id="composer" autocomplete="off">
             <button type="button" class="mic" id="mic" aria-label="تكلم"><svg><use href="#i-mic"/></svg></button>
-            <input id="cmd" aria-label="اكتب للمساعد" placeholder="قول أو اكتب: اجتماع الأحد ١٠ الصبح · شيك لي على كل شي الأسبوع الجاي" enterkeyhint="send">
+            <input id="cmd" aria-label="اكتب للمساعد" placeholder="قول أو اكتب: اجتماع الأحد 10 الصبح · شيك لي على كل شي الأسبوع الجاي" enterkeyhint="send">
             <button type="button" class="hist" id="btnHist" aria-label="المحادثة"><svg><use href="#i-chat"/></svg></button>
             <button type="submit" class="send" aria-label="إرسال"><svg><use href="#i-send"/></svg></button>
           </form>
@@ -63,7 +63,7 @@
     </header>
 
     <main class="dash">
-      <!-- ١: اليوم -->
+      <!-- 1: اليوم -->
       <div class="col">
         <div class="next" id="nextCard" data-blk="next"></div>
         <section class="glass panel grow" data-blk="day">
@@ -79,7 +79,7 @@
         </section>
       </div>
 
-      <!-- ٢: الامتحان والمحاضرات -->
+      <!-- 2: الامتحان والمحاضرات -->
       <div class="col">
         <section class="exam" id="examCard" data-blk="exam"></section>
         <section class="glass panel grow lec" data-blk="lec">
@@ -98,7 +98,7 @@
         </section>
       </div>
 
-      <!-- ٣: العادات والمهام والملاحظات -->
+      <!-- 3: العادات والمهام والملاحظات -->
       <div class="col">
         <section class="glass panel" data-blk="habits">
           <div class="panel-h"><h2 data-title>عاداتي اليوم</h2><span class="muted" id="habitCount"></span></div>
@@ -118,7 +118,7 @@
         </section>
       </div>
 
-      <!-- ٤: الصلاة والتقويم والماتشات -->
+      <!-- 4: الصلاة والتقويم والماتشات -->
       <div class="col side scroll">
         <section class="glass panel cal-card" data-blk="cal">
           <div class="cal-head">
@@ -188,7 +188,7 @@
       </div>
       <label>التذكير
         <select name="remind">
-          <option value="0">بدون</option><option value="5">قبل ٥ دقايق</option><option value="15">قبل ربع ساعة</option>
+          <option value="0">بدون</option><option value="5">قبل 5 دقايق</option><option value="15">قبل ربع ساعة</option>
           <option value="30">قبل نص ساعة</option><option value="60">قبل ساعة</option><option value="120">قبل ساعتين</option>
           <option value="1440">قبل يوم</option>
         </select>
@@ -337,30 +337,30 @@
   </svg>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
-  <script src="js/sky.js?v=5"></script>
-  <script src="js/parser.js?v=5"></script>
-  <script src="js/prayer.js?v=5"></script>
-  <script src="js/store.js?v=5"></script>
-  <script src="../engine/agent/nlu.js?v=5"></script>
-  <script src="../engine/agent/crew.js?v=5"></script>
-  <script src="../engine/agent/agent.js?v=5"></script>
-  <script src="js/sync.js?v=5"></script>
-  <script src="js/prayloc.js?v=5"></script>
-  <script src="js/brain.js?v=5"></script>
-  <script src="js/app.js?v=5"></script>
-  <script src="js/theme.js?v=5"></script>
-  <script src="js/brand.js?v=5"></script>
-  <script src="js/widgets/icons.js?v=5"></script>
-  <script src="js/custom.js?v=5"></script>
-  <script src="js/widgets/basic.js?v=5"></script>
-  <script src="js/widgets/deen.js?v=5"></script>
-  <script src="js/widgets/prod.js?v=5"></script>
-  <script src="js/widgets/health.js?v=5"></script>
-  <script src="js/widgets/money.js?v=5"></script>
-  <script src="js/widgets/fun.js?v=5"></script>
-  <script src="js/widgets/life.js?v=5"></script>
-  <script src="js/widgets/creator.js?v=5"></script>
-  <script src="js/designer.js?v=5"></script>
-  <script src="js/dz-app.js?v=5"></script>
+  <script src="js/sky.js?v=6"></script>
+  <script src="js/parser.js?v=6"></script>
+  <script src="js/prayer.js?v=6"></script>
+  <script src="js/store.js?v=6"></script>
+  <script src="../engine/agent/nlu.js?v=6"></script>
+  <script src="../engine/agent/crew.js?v=6"></script>
+  <script src="../engine/agent/agent.js?v=6"></script>
+  <script src="js/sync.js?v=6"></script>
+  <script src="js/prayloc.js?v=6"></script>
+  <script src="js/brain.js?v=6"></script>
+  <script src="js/app.js?v=6"></script>
+  <script src="js/theme.js?v=6"></script>
+  <script src="js/brand.js?v=6"></script>
+  <script src="js/widgets/icons.js?v=6"></script>
+  <script src="js/custom.js?v=6"></script>
+  <script src="js/widgets/basic.js?v=6"></script>
+  <script src="js/widgets/deen.js?v=6"></script>
+  <script src="js/widgets/prod.js?v=6"></script>
+  <script src="js/widgets/health.js?v=6"></script>
+  <script src="js/widgets/money.js?v=6"></script>
+  <script src="js/widgets/fun.js?v=6"></script>
+  <script src="js/widgets/life.js?v=6"></script>
+  <script src="js/widgets/creator.js?v=6"></script>
+  <script src="js/designer.js?v=6"></script>
+  <script src="js/dz-app.js?v=6"></script>
 </body>
 </html>

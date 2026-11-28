@@ -93,7 +93,7 @@
   data.notified = data.notified || {};
 
   function migrate() {
-    // v1 → v2: مواد جديدة، وحالة المحاضرة صارت ٣ خانات مثل جدولك
+    // v1 → v2: مواد جديدة، وحالة المحاضرة صارت 3 خانات مثل جدولك
     if ((data.v || 1) < 2) {
       data.subjects = DEFAULT_SUBJECTS.slice();
       data.lectures.forEach(l => {

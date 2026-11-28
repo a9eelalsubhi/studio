@@ -23,11 +23,11 @@
       const by = {}; mon.forEach(x => { const [n, c] = ecat(x.title || ''); by[n] = by[n] || { v: 0, c }; by[n].v += +x.amount || 0; });
       const cats = Object.entries(by).sort((a, b) => b[1].v - a[1].v);
       return {
-        meta: 'اليوم ' + money(sum(td)),
-        html: '<div class="w-big">' + money(total) + '<small>هالشهر</small></div>' +
-          (cats.length ? '<div class="ex-bar">' + cats.map(([n, o]) => '<i style="flex:' + o.v + ';background:' + o.c + '" title="' + n + '"></i>').join('') + '</div><div class="ex-leg">' + cats.map(([n, o]) => '<span><i style="background:' + o.c + '"></i>' + n + ' ' + NUM(Math.round(o.v / total * 100)) + '٪</span>').join('') + '</div>' : '') +
+        meta: L.length ? 'اليوم ' + money(sum(td)) : '',
+        html: (!L.length ? MW.util.empty('وين تروح فلوسك؟', 'سجّل مصروفك هنا، أو قل للمساعد: «صرفت 25 على قهوة»') : '<div class="w-big">' + money(total) + '<small>هالشهر</small></div>') +
+          (cats.length ? '<div class="ex-bar">' + cats.map(([n, o]) => '<i style="flex:' + o.v + ';background:' + o.c + '" title="' + n + '"></i>').join('') + '</div><div class="ex-leg">' + cats.map(([n, o]) => '<span><i style="background:' + o.c + '"></i>' + n + ' ' + NUM(Math.round(o.v / total * 100)) + '%</span>').join('') + '</div>' : '') +
           '<ul class="w-list">' + L.slice(-5).reverse().map(x => '<li><span>' + esc(x.title || 'مصروف') + '</span><small>' + money(+x.amount) + '</small><button type="button" class="w-x" data-a="del" data-id="' + x.id + '">' + I('x') + '</button></li>').join('') + '</ul>' +
-          '<form class="w-form" data-a="add"><input type="number" step="0.01" class="w-in" name="a" placeholder="المبلغ" style="max-width:90px"><input class="w-in" name="t" placeholder="على وش؟ قهوة، بنزين…"><button class="wb ic">' + I('plus') + '</button></form>'
+          '<form class="w-form" data-a="add"><input type="number" step="0.01" inputmode="decimal" class="w-in" name="a" placeholder="المبلغ" style="max-width:90px"><input class="w-in" name="t" placeholder="على وش؟ قهوة، بنزين…"><button class="wb ic">' + I('plus') + '</button></form>'
       };
     },
     act: {
@@ -37,14 +37,14 @@
   });
 
   MW.register('budget', {
-    cat: 'money', name: 'ميزانية الشهر', icon: 'wallet', hue: MINT, hint: '«باقي لك ١٢٠٠ ريال لين الراتب»', title: 'ميزانيتي',
+    cat: 'money', name: 'ميزانية الشهر', icon: 'wallet', hue: MINT, hint: '«باقي لك 1200 ريال لين الراتب»', title: 'ميزانيتي',
     render: (w, ctx) => {
       const M = ctx.D.money = ctx.D.money || {}, c = cycle(ctx.D), budget = M.budget || 0;
       const spent = exps(ctx.D).filter(x => new Date(x.at) >= c.start).reduce((s, x) => s + (+x.amount || 0), 0), left = budget - spent;
       const perDay = c.left > 0 ? left / c.left : left;
       return {
         meta: budget ? 'من ' + money(budget) : '',
-        html: !budget ? '<div class="w-sub">كم ميزانيتك من الراتب للراتب؟</div><form class="w-form" data-a="set"><input type="number" class="w-in" name="b" placeholder="مثلاً ٣٠٠٠"><input type="number" min="1" max="31" class="w-in" name="p" placeholder="يوم الراتب" value="' + (M.payday || 27) + '" style="max-width:96px"><button class="wb pri">احفظ</button></form>' :
+        html: !budget ? MW.util.empty('كم تبي تصرف لين الراتب؟', 'حط ميزانيتك ونقولك كم تقدر تصرف كل يوم') + '<form class="w-form w-stack" data-a="set"><label class="w-fl">الميزانية (ريال)<input type="number" inputmode="numeric" class="w-in" name="b" placeholder="مثلاً 3000"></label><label class="w-fl">يوم نزول الراتب<input type="number" inputmode="numeric" min="1" max="31" class="w-in" name="p" value="' + (M.payday || 27) + '"></label><button class="wb pri">احفظ</button></form>' :
           '<div class="w-sub">باقي لك لين الراتب</div><div class="w-big"' + (left < 0 ? ' style="color:var(--bad,#ff7a7a)"' : '') + '>' + money(left) + '</div>' + bar(Math.max(0, spent), budget, spent > budget ? 'var(--bad,#ff7a7a)' : null) +
           '<div class="w-row sp w-sub"><span>صرفت ' + money(spent) + '</span><span>' + (left > 0 ? 'تقدر تصرف ' + money(Math.floor(perDay)) + ' باليوم' : 'تعديت الميزانية') + '</span></div><button type="button" class="wb" data-a="reset" style="align-self:flex-start">' + I('edit') + 'غيّر الميزانية</button>'
       };
@@ -53,7 +53,7 @@
   });
 
   MW.register('payday', {
-    cat: 'money', name: 'عداد الراتب', icon: 'payday', hue: GOLD, hint: '«باقي ٨ أيام على الراتب» 😄', title: 'الراتب',
+    cat: 'money', name: 'عداد الراتب', icon: 'payday', hue: GOLD, hint: '«باقي 8 أيام على الراتب» 😄', title: 'الراتب',
     render: (w, ctx) => {
       const M = ctx.D.money = ctx.D.money || {}, c = cycle(ctx.D);
       const msg = c.left === 0 ? 'اليوم الراتب 🎉' : c.left === 1 ? 'بكرة الراتب 🤑' : c.left <= 3 ? 'شد حيلك، قربت 😅' : c.left > c.total - 3 ? 'توّه نازل، الله يبارك فيه' : 'صبر جميل';
@@ -89,10 +89,10 @@
     cat: 'money', name: 'هدف ادخار', icon: 'jar', hue: MINT, hint: 'حصالة تتعبى لين توصل هدفك', title: 'حصالتي',
     init: w => { w.goal = 0; w.saved = 0; w.name = ''; },
     render: w => {
-      if (!w.goal) return { meta: '', html: '<div class="w-sub">وش تجمع له؟</div><form class="w-form" data-a="setup"><input class="w-in" name="n" placeholder="سيارة، سفرة…"><input type="number" class="w-in" name="g" placeholder="المبلغ" style="max-width:100px"><button class="wb pri">ابدأ</button></form>' };
+      if (!w.goal) return { meta: '', html: MW.util.empty('وش تجمع له؟', 'سيارة، سفرة، جوال جديد… وكل ما تحط فيها تتعبى الحصالة') + '<form class="w-form w-stack" data-a="setup"><label class="w-fl">الهدف<input class="w-in" name="n" placeholder="سفرة الصيف"></label><label class="w-fl">المبلغ (ريال)<input type="number" inputmode="numeric" class="w-in" name="g" placeholder="5000"></label><button class="wb pri">ابدأ</button></form>' };
       const p = Math.min(1, w.saved / w.goal), y = 12 + 78 * (1 - p);
       return {
-        meta: NUM(Math.round(p * 100)) + '٪',
+        meta: NUM(Math.round(p * 100)) + '%',
         html: '<div class="sv"><svg viewBox="0 0 80 100" class="sv-jar"><defs><clipPath id="sj' + w.id + '"><path d="M18 18h44c6 6 8 12 8 22v44a10 10 0 0 1-10 10H20a10 10 0 0 1-10-10V40c0-10 2-16 8-22z"/></clipPath></defs>' +
           '<g clip-path="url(#sj' + w.id + ')"><path class="sv-liq" d="M0 ' + y + ' Q 20 ' + (y - 4) + ' 40 ' + y + ' T 80 ' + y + ' V100 H0Z"/></g>' +
           '<path class="sv-o" d="M18 18h44c6 6 8 12 8 22v44a10 10 0 0 1-10 10H20a10 10 0 0 1-10-10V40c0-10 2-16 8-22zM16 8h48v10H16z"/></svg>' +
@@ -108,7 +108,7 @@
   });
 
   MW.register('debts', {
-    cat: 'money', name: 'الديون', icon: 'handshake', hue: 'var(--c-sport)', hint: 'لك وعليك. «فلان مطلوب لي ٢٠٠» 😂', title: 'الديون',
+    cat: 'money', name: 'الديون', icon: 'handshake', hue: 'var(--c-sport)', hint: 'لك وعليك. «فلان مطلوب لي 200» 😂', title: 'الديون',
     init: w => { w.items = []; },
     render: w => {
       const its = w.items || [], mine = its.filter(x => x.k === 'me' && !x.done), theirs = its.filter(x => x.k === 'them' && !x.done);

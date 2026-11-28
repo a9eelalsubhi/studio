@@ -55,7 +55,7 @@
       reset: w => { w.date = ''; w.label = ''; } } });
 
   MW.register('counter', { cat: 'basic', name: 'عدّاد', icon: 'plus', hue: 'var(--violet)', hint: 'رقم تزيده وتنقصه', title: 'عدّاد', init: w => { w.n = 0; w.target = 0; },
-    render: w => ({ meta: w.target ? NUM(Math.round(w.n / w.target * 100)) + '٪' : '', html: '<div class="w-row sp"><button type="button" class="wb ic" data-a="dec" aria-label="نقص">' + I('minus') + '</button><div class="w-big">' + NUM(w.n) + (w.target ? '<small>من ' + NUM(w.target) + '</small>' : '') + '</div><button type="button" class="wb ic" data-a="inc" aria-label="زيد">' + I('plus') + '</button></div>' +
+    render: w => ({ meta: w.target ? NUM(Math.round(w.n / w.target * 100)) + '%' : '', html: '<div class="w-row sp"><button type="button" class="wb ic" data-a="dec" aria-label="نقص">' + I('minus') + '</button><div class="w-big">' + NUM(w.n) + (w.target ? '<small>من ' + NUM(w.target) + '</small>' : '') + '</div><button type="button" class="wb ic" data-a="inc" aria-label="زيد">' + I('plus') + '</button></div>' +
       (w.target ? MW.util.bar(w.n, w.target) : '') + '<label class="w-row w-sub">الهدف<input type="number" min="0" class="w-in" style="width:90px" data-a="tg" value="' + (w.target || '') + '" placeholder="بدون"></label>' }),
     act: { inc: w => { w.n++; }, dec: w => { w.n = Math.max(0, w.n - 1); }, tg: (w, el) => { w.target = Math.max(0, +el.value || 0); } } });
 })();

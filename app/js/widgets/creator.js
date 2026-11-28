@@ -34,7 +34,7 @@
     init: w => { w.items = []; w.ytKey = ''; },
     render: (w, ctx) => {
       const its = w.items || [];
-      // تحديث تلقائي للمنصات المسموحة (كل ٣٠ دقيقة)
+      // تحديث تلقائي للمنصات المسموحة (كل 30 دقيقة)
       its.forEach(a => {
         const P = PL[a.p]; if (!P.auto || (P.auto === 'key' && !w.ytKey) || fly[a.id] || (a.at && Date.now() - a.at < 30 * 60000)) return;
         fly[a.id] = 1; fetchCount(a, w.ytKey).then(n => { fly[a.id] = 0; if (n != null && !isNaN(n)) { record(a, +n); ctx.save(); ctx.rerender(); } else { a.err = 1; } }).catch(() => { fly[a.id] = 0; a.at = Date.now(); });
@@ -43,7 +43,7 @@
       const hasYT = its.some(a => a.p === 'youtube');
       return {
         meta: wk ? (wk > 0 ? '+' : '') + short(Math.abs(wk)) + ' هالأسبوع' : '',
-        html: '<div class="w-big">' + short(total) + '<small>متابع في كل المنصات</small></div>' +
+        html: (its.length ? '<div class="w-big">' + short(total) + '<small>متابع في كل المنصات</small></div>' : '') +
           '<div class="cr-list">' + its.map(a => { const P = PL[a.p], g7 = growth(a, 7); return '<div class="cr-a" style="--pc:' + P.c + '"><span class="cr-g" style="background:' + P.bg + ';color:' + P.fg + '" aria-label="' + P.n + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + LOGO[a.p] + '"/></svg></span><div class="cr-t"><b>' + esc(a.h) + '</b><small>' + P.n + (P.auto && !(P.auto === 'key' && !w.ytKey) ? ' · تلقائي' : '') + '</small></div>' + spark(a) +
             '<div class="cr-n"><b>' + (a.n != null ? short(a.n) : '—') + '</b>' + (g7 ? '<small class="' + (g7 > 0 ? 'up' : 'down') + '">' + (g7 > 0 ? '▲ ' : '▼ ') + short(Math.abs(g7)) + '</small>' : '<small>&nbsp;</small>') + '</div>' +
             (!P.auto || (P.auto === 'key' && !w.ytKey) ? '<button type="button" class="wb ic" data-a="upd" data-id="' + a.id + '" aria-label="حدّث العدد">' + I('edit') + '</button>' : '') + '<button type="button" class="w-x" data-a="del" data-id="' + a.id + '">' + I('x') + '</button></div>'; }).join('') + '</div>' +
@@ -66,7 +66,7 @@
   const copy = t => { try { navigator.clipboard.writeText(t); MW.util.toast('انتسخ ✓'); } catch (e) { prompt('انسخه من هنا:', t); } };
   const xb = (a, id) => '<button type="button" class="w-x" data-a="' + a + '" data-id="' + id + '" aria-label="حذف">' + I('x') + '</button>';
 
-  // ١) مراحل المحتوى: من الفكرة للنشر
+  // 1) مراحل المحتوى: من الفكرة للنشر
   const STG = ['فكرة', 'تصوير', 'مونتاج', 'جاهز', 'منشور'];
   MW.register('pipeline', {
     cat: 'creator', name: 'مراحل المحتوى', icon: 'cam', hue: '#ff7a9c', hint: 'كل مقطع وين وصل: فكرة ← تصوير ← مونتاج ← نشر', title: 'مقاطعي',
@@ -90,7 +90,7 @@
     }
   });
 
-  // ٢) جدول النشر: الأسبوع الجاي
+  // 2) جدول النشر: الأسبوع الجاي
   MW.register('ccal', {
     cat: 'creator', name: 'جدول النشر', icon: 'week', hue: '#7fb8ff', hint: 'وش بتنشر كل يوم هالأسبوع وعلى أي منصة', title: 'جدول النشر',
     init: w => { w.items = []; },
@@ -110,10 +110,10 @@
     act: { tog: MW.listAct.tog, del: MW.listAct.del, add: (w, f) => { const t = f.t.value.trim(); if (!t) return false; w.lastP = f.p.value; (w.items = w.items || []).push({ id: uid(), t, d: f.d.value, p: f.p.value, done: false }); w.items.sort((a, b) => a.d < b.d ? -1 : 1); } }
   });
 
-  // ٣) بنك الهوكات
+  // 3) بنك الهوكات
   MW.register('hooks', {
     cat: 'creator', name: 'بنك الهوكات', icon: 'bolt', hue: '#ffd28a', hint: 'جمل افتتاحية تشد من أول ثانية، تنسخها بضغطة', title: 'بنك الهوكات',
-    init: w => { w.items = [{ id: uid(), t: 'لا تسوي هالغلطة إذا كنت…' }, { id: uid(), t: 'جربت هالشي ٧ أيام، وهذي النتيجة' }, { id: uid(), t: '٣ أشياء تمنيت أحد قالها لي قبل' }]; },
+    init: w => { w.items = [{ id: uid(), t: 'لا تسوي هالغلطة إذا كنت…' }, { id: uid(), t: 'جربت هالشي 7 أيام، وهذي النتيجة' }, { id: uid(), t: '3 أشياء تمنيت أحد قالها لي قبل' }]; },
     render: w => ({
       meta: NUM((w.items || []).length),
       html: '<ul class="w-list cx-hk">' + (w.items || []).map(x => '<li><button type="button" class="cx-cp" data-a="cp" data-id="' + x.id + '" title="انسخ"><span>' + esc(x.t) + '</span><small>انسخ</small></button>' + xb('del', x.id) + '</li>').join('') + '</ul>' +
@@ -122,7 +122,7 @@
     act: { cp: (w, el) => { const x = w.items.find(i => i.id === el.dataset.id); if (x) copy(x.t); return false; }, del: MW.listAct.del, add: (w, f) => { const t = f.t.value.trim(); if (!t) return false; (w.items = w.items || []).unshift({ id: uid(), t }); } }
   });
 
-  // ٤) الإعلانات والتعاونات
+  // 4) الإعلانات والتعاونات
   const DST = ['تفاوض', 'متفقين', 'سلّمت', 'انقبض ✓'];
   MW.register('deals', {
     cat: 'creator', name: 'الإعلانات والتعاونات', icon: 'handshake', hue: '#7be0a6', hint: 'كل إعلان: المبلغ، موعد التسليم، وانقبض ولا لا', title: 'إعلاناتي',
@@ -131,7 +131,7 @@
       const its = w.items || [], paid = its.filter(x => x.st === 3).reduce((s, x) => s + (+x.amt || 0), 0), wait = its.filter(x => x.st < 3).reduce((s, x) => s + (+x.amt || 0), 0), open = its.filter(x => x.st < 3).length;
       return {
         meta: open ? NUM(open) + ' شغالة' : '',
-        html: '<div class="cx-tot"><div><small>انقبض</small><b>' + MW.util.money(paid) + '</b></div><div><small>باقي ينقبض</small><b>' + MW.util.money(wait) + '</b></div></div>' +
+        html: (its.length ? '<div class="cx-tot"><div><small>انقبض</small><b>' + MW.util.money(paid) + '</b></div><div><small>باقي ينقبض</small><b>' + MW.util.money(wait) + '</b></div></div>' : '') +
           '<ul class="w-list cx-dl">' + its.map(x => { const dl = x.due ? MW.util.days(new Date(), x.due + 'T00:00') : null; return '<li class="st' + x.st + '"><span class="cx-dlt"><b>' + esc(x.brand) + '</b><small>' + (x.amt ? MW.util.money(+x.amt) : '') + (dl != null && x.st < 2 ? ' · ' + (dl < 0 ? 'متأخر ' + NUM(-dl) + ' يوم' : dl === 0 ? 'التسليم اليوم' : 'التسليم بعد ' + NUM(dl) + ' يوم') : '') + '</small></span><button type="button" class="cx-st" data-a="st" data-id="' + x.id + '" title="غيّر الحالة">' + DST[x.st] + '</button>' + xb('del', x.id) + '</li>'; }).join('') + '</ul>' +
           '<form class="w-form cx-f" data-a="add"><input class="w-in" name="b" placeholder="البراند" aria-label="البراند"><input class="w-in" name="a" type="number" min="0" inputmode="numeric" placeholder="المبلغ" aria-label="المبلغ" style="width:90px">' + MW.util.dateIn('name="d"', '', 'موعد التسليم') + '<button class="wb ic" aria-label="إضافة">' + I('plus') + '</button></form>'
       };
@@ -140,7 +140,7 @@
       add: (w, f) => { const b = f.b.value.trim(); if (!b) return false; (w.items = w.items || []).push({ id: uid(), brand: b, amt: +f.a.value || 0, due: f.d.value, st: 0 }); } }
   });
 
-  // ٥) سكربت المقطع + ملقّن
+  // 5) سكربت المقطع + ملقّن
   const words = s => (String(s || '').trim().match(/\S+/g) || []).length;
   function prompter(text) {
     const o = document.createElement('div'); o.className = 'cx-tp'; let sp = 1.2, run = true, y = 0, raf;
@@ -158,7 +158,7 @@
       const n = words(w.hook) + words(w.body) + words(w.cta), sec = Math.round(n / 2.5);
       return {
         meta: n ? '≈ ' + (sec >= 60 ? NUM(Math.floor(sec / 60)) + ':' + NUM(String(sec % 60).padStart(2, '0')) + ' د' : NUM(sec) + ' ث') : '',
-        html: '<label class="cx-lb">الهوك (أول ٣ ثواني)<textarea class="w-in" rows="2" data-a="f" data-k="hook" data-on="input" placeholder="جملة تشد…">' + esc(w.hook || '') + '</textarea></label>' +
+        html: '<label class="cx-lb">الهوك (أول 3 ثواني)<textarea class="w-in" rows="2" data-a="f" data-k="hook" data-on="input" placeholder="جملة تشد…">' + esc(w.hook || '') + '</textarea></label>' +
           '<label class="cx-lb">المحتوى<textarea class="w-in" rows="4" data-a="f" data-k="body" data-on="input" placeholder="النقاط الأساسية…">' + esc(w.body || '') + '</textarea></label>' +
           '<label class="cx-lb">الختام<textarea class="w-in" rows="2" data-a="f" data-k="cta" data-on="input" placeholder="تابعني عشان…">' + esc(w.cta || '') + '</textarea></label>' +
           '<div class="w-row sp"><small class="w-sub">' + NUM(n) + ' كلمة</small><span class="w-row"><button type="button" class="wb sm ghost" data-a="clr">سكربت جديد</button><button type="button" class="wb sm" data-a="tp">' + I('play') + ' الملقّن</button></span></div>'
@@ -168,7 +168,7 @@
       tp: w => { const t = [w.hook, w.body, w.cta].filter(Boolean).join('\n\n'); if (!t.trim()) { MW.util.toast('اكتب السكربت أول'); return false; } prompter(t); return false; } }
   });
 
-  // ٦) الهاشتاقات
+  // 6) الهاشتاقات
   MW.register('hashtags', {
     cat: 'creator', name: 'هاشتاقاتي', icon: 'hash', hue: '#61c5d1', hint: 'مجموعات هاشتاقات جاهزة تنسخها بضغطة', title: 'هاشتاقاتي',
     init: w => { w.items = []; },
@@ -181,7 +181,7 @@
       add: (w, f) => { let t = f.t.value.trim(); if (!t) return false; t = t.split(/[\s,،]+/).filter(Boolean).map(s => s[0] === '#' ? s : '#' + s).join(' '); (w.items = w.items || []).push({ id: uid(), n: f.n.value.trim() || 'مجموعة', t }); } }
   });
 
-  // ٧) هدف المتابعين
+  // 7) هدف المتابعين
   MW.register('fgoal', {
     cat: 'creator', name: 'هدف المتابعين', icon: 'flag', hue: '#ff9a62', hint: 'كم باقي على هدفك ومتى توصله بسرعتك الحالية', title: 'هدفي',
     init: w => { w.target = 10000; w.cur = 0; },
@@ -190,7 +190,7 @@
       const cur = fw ? fw.items.reduce((s, a) => s + (+a.n || 0), 0) : (+w.cur || 0), wk = fw ? fw.items.reduce((s, a) => s + growth(a, 7), 0) : 0;
       const tg = +w.target || 0, left = Math.max(0, tg - cur), eta = wk > 0 && left ? Math.ceil(left / wk * 7) : null;
       return {
-        meta: tg ? NUM(Math.min(100, Math.round(cur / tg * 100))) + '٪' : '',
+        meta: tg ? NUM(Math.min(100, Math.round(cur / tg * 100))) + '%' : '',
         html: '<div class="w-big">' + short(cur) + '<small>من ' + short(tg) + '</small></div>' + MW.util.bar(cur, tg, 'var(--wc)') +
           '<p class="w-sub">' + (!left ? 'وصلت هدفك 🎉 حط هدف أكبر' : 'باقي ' + short(left) + (eta ? ' · توصله تقريباً بعد ' + (eta > 60 ? NUM(Math.round(eta / 30)) + ' شهر' : NUM(eta) + ' يوم') + ' بسرعتك الحالية' : '')) + '</p>' +
           '<div class="w-row"><label class="w-row w-sub">الهدف<input type="number" min="1" class="w-in" style="width:110px" data-a="tg" value="' + (tg || '') + '"></label>' +

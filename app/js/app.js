@@ -643,7 +643,7 @@
     }
     if (/(?:كم|متى).*(?:امتحان|اختبار)/.test(ct)) {
       const ex = D().events.filter(e => e.cat === 'exam' && evEnd(e) > new Date()).sort((a, b) => evStart(a) - evStart(b))[0];
-      if (!ex) { say('ما عندك امتحان مسجل. قول مثلاً: «امتحان NBS يوم ٢٠ ديسمبر».'); return; }
+      if (!ex) { say('ما عندك امتحان مسجل. قول مثلاً: «امتحان NBS يوم 20 ديسمبر».'); return; }
       const days = Math.ceil((sod(evStart(ex)) - sod(new Date())) / 86400000), left = modLectures().filter(l => !l.study).length;
       say('باقي <b>' + days + '</b> يوم على «' + esc(ex.title) + '». باقي ' + left + ' محاضرة، يعني تقريباً ' + Math.ceil(left / Math.max(1, days)) + ' باليوم.');
       return;
@@ -684,13 +684,13 @@
     }
     // طلب ناقص مثل «ضيف موعدين»: نسأل بدل ما نخمن
     if (!r.hasDate && !r.hasTime && /^(?:ضيف|اضف|أضف|حط|سجل|ابي|ابغى)?\s*(?:لي\s*)?(?:موعد|موعدين|مواعيد|اجتماع|محاضره|محاضرة)\s*[.!]?$/.test(ct)) {
-      say('أبشر، بس قول لي التفاصيل: وش الموعد ومتى؟ مثلاً «موعد أسنان الخميس الساعة ٤ العصر». لو أكثر من موعد قولهم واحد واحد.');
+      say('أبشر، بس قول لي التفاصيل: وش الموعد ومتى؟ مثلاً «موعد أسنان الخميس الساعة 4 العصر». لو أكثر من موعد قولهم واحد واحد.');
       return;
     }
     if (r.intent === 'task' || (!r.hasDate && !r.hasTime)) {
       const title = r.intent === 'task' ? ct.replace(/^(?:مهم[هة]|تاسك|task)\s*:?\s*/i, '') : r.title;
       D().tasks.push({ id: S.uid(), title: title || text, done: false, date: null, created: new Date().toISOString() }); S.save();
-      withUndo('حطيتها في المهام: <b>' + esc(title || text) + '</b><br><small class="muted">لو تبيها في وقت معين قول مثلاً «… بكرة الساعة ٥»</small>'); return;
+      withUndo('حطيتها في المهام: <b>' + esc(title || text) + '</b><br><small class="muted">لو تبيها في وقت معين قول مثلاً «… بكرة الساعة 5»</small>'); return;
     }
     const ev = { id: S.uid(), title: r.title, cat: r.category, start: r.start.toISOString(), end: r.end ? r.end.toISOString() : null, allDay: r.allDay, remind: r.remindMin, notes: '' };
     const clash = !ev.allDay && D().events.find(e => !e.allDay && evStart(e) < new Date(ev.end) && evEnd(e) > new Date(ev.start));
@@ -724,7 +724,7 @@
       else if (ev.error === 'network') say('التعرف على الصوت يحتاج نت. اكتب أو استخدم مايك الكيبورد.');
       else if (ev.error !== 'no-speech' && ev.error !== 'aborted') say('ما سمعت زين، جرب مرة ثانية.');
     };
-    rec.onend = () => { stopListen(); $('#cmd').placeholder = 'قول أو اكتب: عندي موعد اسنان الخميس الجاي الساعة ٤ العصر'; if (heard.trim()) { $('#cmd').value = ''; handle(heard, true); } };
+    rec.onend = () => { stopListen(); $('#cmd').placeholder = 'قول أو اكتب: عندي موعد اسنان الخميس الجاي الساعة 4 العصر'; if (heard.trim()) { $('#cmd').value = ''; handle(heard, true); } };
     try { rec.start(); } catch (e) { stopListen(); }
   }
   $('#mic').onclick = listen;
@@ -809,7 +809,7 @@
       return '<div class="habit' + (ok ? ' ok' : '') + '" data-h="' + h.id + '">' +
         (h.type === 'count' ? '<span class="h-ic">' + icon(h.icon) + '</span>' : '<button class="tick' + (ok ? ' on' : '') + '" data-ht aria-label="' + esc(h.name) + '">' + icon('i-tick') + '</button>') +
         '<div class="h-main"><b>' + esc(h.name) + (h.type === 'count' ? ' <small>' + v + '/' + (h.target || 8) + '</small>' : '') + '</b>' + ctl + '</div>' +
-        '<span class="h-week" title="آخر ٧ أيام">' + week + '</span>' +
+        '<span class="h-week" title="آخر 7 أيام">' + week + '</span>' +
         (st ? '<span class="streak" title="أيام متتالية">' + icon('i-flame') + st + '</span>' : '') + '</div>';
     }).join('');
   }
@@ -920,7 +920,7 @@
   $('#loginForm').addEventListener('submit', async e => {
     e.preventDefault();
     const pass = e.target.pass.value, err = $('#loginErr'), go = $('#loginGo');
-    if (pass.trim().length < 6) { err.textContent = 'كلمة السر لازم تكون ٦ حروف أو أكثر.'; return; }
+    if (pass.trim().length < 6) { err.textContent = 'كلمة السر لازم تكون 6 حروف أو أكثر.'; return; }
     go.disabled = true; err.textContent = 'لحظة…';
     try {
       const had = await Sync.login(pass);
@@ -985,7 +985,7 @@
   render(); renderFixtures(); loadFixtures();
   if (window.Sync) { Sync.onState(renderSync); }
   maybeFridaySummary();
-  say('هلا' + (D().name ? ' ' + esc(D().name) : '') + ' 👋 أنا وكيلك. أرتب مواعيدك ومهامك وعاداتك، وأراجع لك كل شي وأنبهك قبل ما تصير مشكلة.<br><small class="muted">جرّب: «اجتماع الأحد ١٠ الصبح» · «شيك لي على كل شي الأسبوع الجاي» · «بسافر الخميس لمدة ٣ أيام» · «ركز ٢٥ دقيقة على التقرير»</small>');
+  say('هلا' + (D().name ? ' ' + esc(D().name) : '') + ' 👋 أنا وكيلك. أرتب مواعيدك ومهامك وعاداتك، وأراجع لك كل شي وأنبهك قبل ما تصير مشكلة.<br><small class="muted">جرّب: «اجتماع الأحد 10 الصبح» · «شيك لي على كل شي الأسبوع الجاي» · «بسافر الخميس لمدة 3 أيام» · «ركز 25 دقيقة على التقرير»</small>');
   replies.hidden = true;
   setInterval(renderTime, 10000);
   setInterval(() => { checkReminders(); renderNext(); renderDay(); }, 30000);
