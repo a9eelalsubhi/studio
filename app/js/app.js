@@ -497,6 +497,7 @@
     showReplies(true);
     return m;
   }
+  window.MadarChat = { say, show: showReplies };
   function evBlock(e) {
     const s = evStart(e);
     return '<div class="ev" style="--c:' + cvar(e.cat) + '"><span class="ci">' + catIcon(e.cat) + '</span><div><b>' + esc(e.title) + '</b><small>' + dayLabel(s) + (e.allDay ? ' · طول اليوم' : ' · ' + fmtT(s) + ' – ' + fmtT(evEnd(e))) + (e.remind ? ' · تنبيه قبل ' + remindTxt(e.remind) : '') + '</small></div></div>';
