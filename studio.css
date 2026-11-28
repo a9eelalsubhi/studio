@@ -306,3 +306,11 @@ a { color: inherit; }
   .device, .device.phone { height: 44dvh; width: 100%; border: 0; border-radius: 24px; }
   .device.phone .dev-bar { display: flex; }
 }
+
+/* ===== الجولة ٤: شريط «التالي» ثابت وما يتداخل مع المحتوى ===== */
+.panel.dz { padding-bottom: 0; }
+.panel .nav-btns { position: sticky; bottom: 0; z-index: 3; margin: 26px -22px 0; padding: 12px 22px calc(14px + env(safe-area-inset-bottom)); display: flex; justify-content: space-between; gap: 10px;
+  background: rgba(20, 17, 44, .97); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 1px solid var(--line); border-radius: 0 0 24px 24px; }
+.panel .nav-btns .btn { min-height: 46px; }
+.panel .nav-btns .btn.pri { flex: 1; max-width: 260px; }
+.panel > :last-child { margin-bottom: 0; }

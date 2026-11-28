@@ -41,7 +41,7 @@
       return {
         meta: avg ? 'المعدل ' + fh(avg) + ' ساعة' : '',
         html: '<div class="sl">' + ds.map((d, i) => '<div class="sl-c' + (i === 6 ? ' now' : '') + '"><i style="--h:' + Math.min(100, vals[i] / 10 * 100) + '%" class="' + (vals[i] && vals[i] < (w.goal || 7) - 1 ? 'low' : '') + '"></i><small>' + DN[d.getDay()].slice(0, 2) + '</small></div>').join('') + '<span class="sl-goal" style="--g:' + ((w.goal || 7.5) / 10 * 100) + '%"></span></div>' +
-          '<form class="w-row sl-f" data-a="log"><label class="w-sub">نمت<input type="time" class="w-in" name="a" value="' + t.a + '"></label><label class="w-sub">صحيت<input type="time" class="w-in" name="b" value="' + t.b + '"></label><button class="wb pri">سجّل</button></form>'
+          '<form class="w-row sl-f" data-a="log"><span class="w-sub w-row">نمت ' + MW.util.timeIn('name="a"', t.a, 'نمت') + '</span><span class="w-sub w-row">صحيت ' + MW.util.timeIn('name="b"', t.b, 'صحيت') + '</span><button class="wb pri">سجّل</button></form>'
       };
     },
     act: { log: (w, f) => { (w.log = w.log || {})[today()] = { a: f.a.value, b: f.b.value }; vibrate(20); } }
@@ -79,7 +79,7 @@
       return {
         meta: next ? 'التالي ' + fmtT(next.time) : its.length ? 'خلصت أدوية اليوم ✓' : '',
         html: '<ul class="w-list">' + its.map(x => { const [h, m] = x.time.split(':').map(Number), late = !tk[x.id] && h * 60 + m < cur; return '<li class="' + (tk[x.id] ? 'done' : '') + '"><button type="button" class="w-tick' + (tk[x.id] ? ' on' : '') + '" data-a="take" data-id="' + x.id + '">' + I('check') + '</button><span>' + esc(x.t) + '</span><small' + (late ? ' style="color:var(--bad,#ff7a7a)"' : '') + '>' + fmtT(x.time) + '</small><button type="button" class="w-x" data-a="del" data-id="' + x.id + '">' + I('x') + '</button></li>'; }).join('') + '</ul>' +
-          '<form class="w-form" data-a="add"><input class="w-in" name="t" placeholder="اسم الدواء"><input type="time" class="w-in" name="time" value="09:00" style="flex:0 0 auto"><button class="wb ic">' + I('plus') + '</button></form>'
+          '<form class="w-form" data-a="add"><input class="w-in" name="t" placeholder="اسم الدواء">' + MW.util.timeIn('name="time"', '09:00', 'الوقت') + '<button class="wb ic">' + I('plus') + '</button></form>'
       };
     },
     act: {

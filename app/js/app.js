@@ -109,7 +109,7 @@
   function renderHadith() {
     const now = new Date(), doy = Math.floor((sod(now) - new Date(now.getFullYear(), 0, 0)) / 86400000);
     const [t, src] = HADITH[doy % HADITH.length];
-    $('#hadithCard').innerHTML = '<span class="label">قال رسول الله ﷺ</span><q>«' + esc(t) + '»</q><small>' + esc(src) + ' · <a href="https://dorar.net/hadith/search?q=' + encodeURIComponent(t.split('،')[0]) + '" target="_blank" rel="noopener">تحقق من الدرر السنية</a></small>';
+    $('#hadithCard').innerHTML = '<span class="label">قال رسول الله ﷺ</span><q>«' + esc(t) + '»</q><small>' + esc(src) + ' · <a href="https://dorar.net/hadith/search?q=' + encodeURIComponent(t.split('،')[0]) + '" target="_blank" rel="noopener">تحقق من الدرر السنية</a></small><button type="button" class="hd-x" data-hide-hadith aria-label="أخفِ حديث اليوم" title="أخفِ">×</button>';
   }
 
   // ==================== الجاي ====================

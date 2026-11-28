@@ -16,6 +16,17 @@
   const pad = n => String(n).padStart(2, '0');
   const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
 
+  const fmtDayF = new Intl.DateTimeFormat('ar-SA-u-ca-gregory', { day: 'numeric', month: 'long', year: 'numeric' });
+  const fmtDay = v => { try { return fmtDayF.format(new Date(v + 'T00:00')); } catch (e) { return v; } };
+  const fmtTime = v => { const m = String(v || '').match(/^(\d{1,2}):(\d{2})/); if (!m) return v; let h = +m[1]; const s = h < 12 ? 'ص' : 'م'; h = h % 12 || 12; return NUM(h + ':' + m[2]) + ' ' + s; };
+  const fmtPick = (i) => i.type === 'time' ? fmtTime(i.value) : fmtDay(i.value);
+  const ICAL = '<svg class="wi" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
+  const ICLK = '<svg class="wi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+  const pickIn = (type, attrs, val, ph) => '<label class="w-date' + (val ? ' has' : '') + '">' + (type === 'time' ? ICLK : ICAL) + '<span class="w-date-t" data-ph="' + esc(ph || 'اختر') + '">' + (val ? (type === 'time' ? fmtTime(val) : fmtDay(val)) : esc(ph || 'اختر')) + '</span><input type="' + type + '" ' + attrs + ' value="' + esc(val || '') + '" aria-label="' + esc(ph || '') + '"></label>';
+  document.addEventListener('click', e => { const i = e.target.closest('.w-date input'); if (i && i.showPicker) { try { i.showPicker(); } catch (er) { } } });
+  const dateSync = e => { const i = e.target; if (!i.closest || !i.closest('.w-date')) return; const l = i.closest('.w-date'), t = l.querySelector('.w-date-t'); l.classList.toggle('has', !!i.value); t.textContent = i.value ? fmtPick(i) : t.dataset.ph; };
+  document.addEventListener('input', dateSync, true); document.addEventListener('change', dateSync, true);
+
   // ---------- السجل ----------
   const REG = {};
   const CATS = [['deen', 'أذكاري', 'crescent'], ['prod', 'إنتاجيتي', 'timer'], ['health', 'صحتي', 'leaf'], ['money', 'فلوسي', 'wallet'], ['fun', 'هواياتي', 'spark'], ['life', 'حياتي', 'cart'], ['study', 'دراستي', 'cap'], ['creator', 'صناع المحتوى', 'users'], ['basic', 'أساسي', 'note']];
@@ -37,6 +48,11 @@
       money: n => NUM((Math.round(n * 100) / 100).toLocaleString('en-US')) + ' ﷼',
       bar: (v, max, color) => '<div class="w-bar"' + (color ? ' style="--bc:' + color + '"' : '') + '><i style="width:' + Math.max(0, Math.min(100, max ? v / max * 100 : 0)) + '%"></i></div>',
       vibrate: ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) { } },
+      // حقل تاريخ: يعرض التاريخ بالعربي، والضغط عليه يفتح تقويم الجهاز
+      dateIn: (attrs, val, ph) => pickIn('date', attrs, val, ph || 'اختر التاريخ'),
+      timeIn: (attrs, val, ph) => pickIn('time', attrs, val, ph || 'الوقت'),
+      fmtTime,
+      fmtDay: v => fmtDay(v),
       toast: t => { const el = $('#toast'); if (!el) return; el.textContent = t; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 2200); }
     }
   };
@@ -140,7 +156,8 @@
     items.forEach(([k]) => { if (k !== 'home') pageGrid(k); });
     const cur = curPage();
     // أكثر من ٥؟ نعرض أول ٥ + «المزيد» (والصفحة الحالية دايماً ظاهرة)
-    const MAX = matchMedia('(max-width: 760px)').matches ? 4 : 99;
+    // كم صفحة يتسع الشريط؟ الباقي تحت «المزيد» (بالجوال وأي شاشة ضيقة)
+    const narrow = innerWidth <= 760, MAX = Math.max(3, Math.floor(Math.min(innerWidth - 32, 1100) / (narrow ? 68 : 88)) - 1);
     let more = [];
     if (!ed && items.length > MAX + 1) {
       const vis = items.slice(0, MAX); const ci = items.findIndex(x => x[0] === cur);
@@ -306,7 +323,7 @@
     }
     const add = e.target.closest('.add-blk'); if (add) { openAdd(+add.dataset.col); return; }
     const pga = e.target.closest('[data-pgadd]'); if (pga) { openAdd(2, pga.dataset.pgadd); return; }
-    if (e.target.closest('#btnEdit')) { setEditing(!editing()); return; }
+    if (e.target.closest('#btnEdit')) { if (editing() || !MW.openDesigner) setEditing(!editing()); else MW.openDesigner('secs'); return; }
     if (e.target.closest('#editDone')) { setEditing(false); return; }
     if (e.target.closest('#editLook')) { setEditing(false); $('#btnSettings').click(); setTimeout(() => { const a = $('#appearance'); if (a) { let s = a.parentElement; while (s && s.scrollHeight <= s.clientHeight + 2) s = s.parentElement; if (s) s.scrollTo({ top: s.scrollTop + a.getBoundingClientRect().top - s.getBoundingClientRect().top - 8, behavior: 'smooth' }); } }, 120); return; }
     runAct(e, 'click');
@@ -365,6 +382,7 @@
   setInterval(full, 10 * 60 * 1000);
 
   MW.refresh = full;
+  MW.setEditing = setEditing;
   // الأقسام تسجل نفسها في ملفات widgets/*.js بعد هذا الملف، ثم نرسم
   window.addEventListener('DOMContentLoaded', full);
   if (document.readyState !== 'loading') setTimeout(full, 0);

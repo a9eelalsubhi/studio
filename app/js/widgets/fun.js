@@ -6,7 +6,7 @@
   // ---------- المباريات ----------
   const LEAGUES = [['ksa.1', 'دوري روشن'], ['eng.1', 'الإنجليزي'], ['esp.1', 'الإسباني'], ['ita.1', 'الإيطالي'], ['ger.1', 'الألماني'], ['fra.1', 'الفرنسي']];
   const COMP = { 'ksa.1': 'دوري روشن', 'ksa.kings_cup': 'كأس الملك', 'afc.champions': 'آسيا للنخبة', 'afc.cup': 'آسيا ٢', 'eng.1': 'الدوري الإنجليزي', 'eng.fa': 'كأس الاتحاد', 'eng.league_cup': 'كأس الرابطة', 'uefa.champions': 'دوري الأبطال', 'uefa.europa': 'الدوري الأوروبي', 'esp.1': 'الليغا', 'ita.1': 'الدوري الإيطالي', 'ger.1': 'البوندسليغا', 'fra.1': 'الدوري الفرنسي', 'fifa.cwc': 'كأس العالم للأندية' };
-  const AR = { 'Al Hilal': 'الهلال', 'Al Nassr': 'النصر', 'Al Ittihad': 'الاتحاد', 'Al Ahli': 'الأهلي', 'Al Shabab': 'الشباب', 'Al Ettifaq': 'الاتفاق', 'Al Taawoun': 'التعاون', 'Al Fateh': 'الفتح', 'Al Fayha': 'الفيحاء', 'Damac': 'ضمك', 'Al Khaleej': 'الخليج', 'Al Riyadh': 'الرياض', 'Al Qadsiah': 'القادسية', 'Al Kholood': 'الخلود', 'Al Okhdood': 'الأخدود', 'Al Wehda': 'الوحدة', 'Al Raed': 'الرائد', 'Al Orobah': 'العروبة', 'Abha': 'أبها', 'Neom': 'نيوم', 'Al Najma': 'النجمة', 'Al Hazem': 'الحزم',
+  const AR = { 'Al Hilal': 'الهلال', 'Al Nassr': 'النصر', 'Al Ittihad': 'الاتحاد', 'Al Ahli': 'الأهلي', 'Al Shabab': 'الشباب', 'Al Ettifaq': 'الاتفاق', 'Al Taawoun': 'التعاون', 'Al Fateh': 'الفتح', 'Al Faisaly': 'الفيصلي', 'Al Faisaly FC': 'الفيصلي', 'Al Fayha': 'الفيحاء', 'Damac': 'ضمك', 'Al Khaleej': 'الخليج', 'Al Riyadh': 'الرياض', 'Al Qadsiah': 'القادسية', 'Al Kholood': 'الخلود', 'Al Okhdood': 'الأخدود', 'Al Wehda': 'الوحدة', 'Al Raed': 'الرائد', 'Al Orobah': 'العروبة', 'Abha': 'أبها', 'Neom': 'نيوم', 'Al Najma': 'النجمة', 'Al Hazem': 'الحزم',
     'Al Wasl': 'الوصل', 'Al Sadd': 'السد', 'Al Ain': 'العين', 'Shabab Al Ahli': 'شباب الأهلي', 'Sharjah': 'الشارقة', 'Al Duhail': 'الدحيل', 'Al Gharafa': 'الغرافة', 'Al Rayyan': 'الريان', 'Persepolis': 'بيرسبوليس', 'Esteghlal': 'الاستقلال', 'Al Wahda': 'الوحدة', 'Pakhtakor': 'باختاكور', 'Al Shorta': 'الشرطة',
     'Real Madrid': 'ريال مدريد', 'Barcelona': 'برشلونة', 'Atletico Madrid': 'أتلتيكو مدريد', 'Manchester City': 'مانشستر سيتي', 'Liverpool': 'ليفربول', 'Arsenal': 'أرسنال', 'Chelsea': 'تشيلسي', 'Manchester United': 'مانشستر يونايتد', 'Tottenham Hotspur': 'توتنهام', 'Newcastle United': 'نيوكاسل', 'Aston Villa': 'أستون فيلا', 'Bayern Munich': 'بايرن ميونخ', 'Borussia Dortmund': 'دورتموند', 'Paris Saint-Germain': 'باريس سان جيرمان', 'Juventus': 'يوفنتوس', 'Internazionale': 'إنتر ميلان', 'AC Milan': 'ميلان', 'Napoli': 'نابولي' };
   const ar = n => { if (!n) return ''; for (const k in AR) if (n === k || n.indexOf(k + ' ') === 0) return AR[k]; return n; };
@@ -55,12 +55,16 @@
     cat: 'fun', name: 'مباريات فريقك', icon: 'ball', hue: 'var(--c-match)', hint: 'أي فريق: الجاي والنتيجة والترتيب', title: 'فريقي', tick: 60,
     init: w => { w.league = 'ksa.1'; w.team = null; },
     render: (w, ctx) => {
-      if (!w.team) {
+      if (w.team && !w.teams) w.teams = [Object.assign({ lg: w.league }, w.team)];
+      w.teams = w.teams || [];
+      const picking = !w.teams.length || w.adding;
+      if (!picking) { const c = w.teams[Math.min(w.sel || 0, w.teams.length - 1)]; w.team = c; w.league = c.lg || w.league; }
+      if (picking) {
         const tk = 'st.' + w.league, t = cache[tk] || LS(tk);
         getJSON('https://site.api.espn.com/apis/v2/sports/soccer/' + w.league + '/standings', tk, 3 * 3600000).then(v => { if (v) ctx.rerender(); });
         const teams = t ? ((((t.v.children || [])[0] || {}).standings || {}).entries || []).map(x => x.team).sort((a, b) => ar(a.displayName).localeCompare(ar(b.displayName), 'ar')) : [];
-        return { meta: '', html: '<div class="w-sub">اختر فريقك</div><div class="w-seg" style="flex-wrap:wrap">' + LEAGUES.map(([k, n]) => '<button type="button" data-a="lg" data-v="' + k + '" class="' + (w.league === k ? 'on' : '') + '">' + n + '</button>').join('') + '</div>' +
-          '<div class="mt-teams">' + (teams.length ? teams.map(x => '<button type="button" data-a="pick" data-id="' + x.id + '" data-n="' + esc(x.displayName) + '" data-l="' + esc((x.logos && x.logos[0] && x.logos[0].href) || '') + '">' + (x.logos && x.logos[0] ? '<img src="' + esc(x.logos[0].href) + '" alt="" loading="lazy">' : '') + '<span>' + esc(ar(x.displayName)) + '</span></button>').join('') : '<div class="w-empty">' + (navigator.onLine ? 'أجيب الفرق…' : 'يحتاج نت أول مرة') + '</div>') + '</div>' };
+        return { meta: '', html: '<div class="w-row sp"><div class="w-sub">' + (w.teams.length ? 'أضف فريق ثاني' : 'اختر فريقك، وتقدر تضيف أكثر من فريق') + '</div>' + (w.teams.length ? '<button type="button" class="wb sm" data-a="back">رجوع</button>' : '') + '</div><div class="w-seg" style="flex-wrap:wrap">' + LEAGUES.map(([k, n]) => '<button type="button" data-a="lg" data-v="' + k + '" class="' + (w.league === k ? 'on' : '') + '">' + n + '</button>').join('') + '</div>' +
+          '<div class="mt-teams">' + (teams.length ? teams.map(x => '<button type="button" class="' + (w.teams.some(t => String(t.id) === String(x.id)) ? 'on' : '') + '" data-a="pick" data-id="' + x.id + '" data-n="' + esc(x.displayName) + '" data-l="' + esc((x.logos && x.logos[0] && x.logos[0].href) || '') + '">' + (x.logos && x.logos[0] ? '<img src="' + esc(x.logos[0].href) + '" alt="" loading="lazy">' : '') + '<span>' + esc(ar(x.displayName)) + '</span></button>').join('') : '<div class="w-empty">' + (navigator.onLine ? 'أجيب الفرق…' : 'يحتاج نت أول مرة') + '</div>') + '</div>' };
       }
       const sk = 'sch.' + w.team.id, s = cache[sk] || LS(sk);
       getJSON('https://site.api.espn.com/apis/site/v2/sports/soccer/all/teams/' + w.team.id + '/schedule?fixture=true', sk, 15 * 60000).then(v => { if (v) ctx.rerender(); });
@@ -84,12 +88,15 @@
       }
       return {
         meta: rank ? 'المركز ' + NUM(rank.r) + ' · ' + NUM(rank.p) + ' نقطة' : '',
-        html: main +
+        html: '<div class="mt-tabs">' + w.teams.map((t, i) => '<button type="button" data-a="sel" data-v="' + i + '" class="' + (String(t.id) === String(w.team.id) ? 'on' : '') + '">' + (t.l ? '<img src="' + esc(t.l) + '" alt="" loading="lazy">' : '') + '<span>' + esc(ar(t.n)) + '</span></button>').join('') + '<button type="button" class="mt-add" data-a="addt">+ فريق</button></div>' + main +
           (evs.length > 1 ? '<div class="mt-list">' + evs.slice(1, 5).map(e => { const me = e.cm.find(x => String(x.id) === String(w.team.id)) || e.cm[0], opp = e.cm.find(x => x !== me) || e.cm[1]; return '<div class="mt-r" style="--co:' + col(opp) + '">' + badge(opp) + '<div class="mt-rn"><b>' + (me.home ? 'ضد ' : 'عند ') + esc(ar(opp.n)) + '</b><small>' + esc(e.comp || '') + '</small></div><div class="mt-rt"><b>' + (e.tv ? tT(e.d) : '—') + '</b><small>' + fmtS.format(e.d) + '</small></div></div>'; }).join('') + '</div>' : '') +
-          '<button type="button" class="wb" data-a="change" style="align-self:flex-start">' + I('repeat') + 'غيّر الفريق</button>'
+          '<button type="button" class="wb sm ghost" data-a="rmt" style="align-self:flex-start">' + (w.teams.length > 1 ? 'شيل «' + esc(ar(w.team.n)) + '»' : I('repeat') + 'غيّر الفريق') + '</button>'
       };
     },
-    act: { lg: (w, el) => { w.league = el.dataset.v; }, pick: (w, el) => { w.team = { id: el.dataset.id, n: el.dataset.n, l: el.dataset.l }; w.title = ar(el.dataset.n); }, change: w => { w.team = null; } }
+    act: { lg: (w, el) => { w.league = el.dataset.v; }, pick: (w, el) => { w.teams = w.teams || []; const id = el.dataset.id, i = w.teams.findIndex(t => String(t.id) === String(id)); if (i >= 0) w.sel = i; else { w.teams.push({ id, n: el.dataset.n, l: el.dataset.l, lg: w.league }); w.sel = w.teams.length - 1; } w.adding = false; w.title = w.teams.length > 1 ? 'فرقي' : ar(el.dataset.n); },
+      sel: (w, el) => { w.sel = +el.dataset.v; }, addt: w => { w.adding = true; }, back: w => { w.adding = false; },
+      rmt: w => { const i = Math.min(w.sel || 0, w.teams.length - 1); w.teams.splice(i, 1); w.sel = 0; w.team = null; w.adding = false; if (w.teams.length === 1) w.title = ar(w.teams[0].n); },
+      change: w => { w.adding = true; } }
   });
 
   // ---------- عمرك بالأيام ----------
@@ -97,7 +104,7 @@
     cat: 'fun', name: 'كم عمرك بالأيام', icon: 'dots', hue: 'var(--violet)', hint: 'وكم جمعة عشت، وخريطة أسابيعك', title: 'عمري',
     init: w => { w.birth = ''; },
     render: w => {
-      if (!w.birth) return { meta: '', html: '<div class="w-sub">متى تاريخ ميلادك؟ (يبقى في جهازك)</div><input type="date" class="w-in" data-a="b">' };
+      if (!w.birth) return { meta: '', html: '<div class="w-sub">متى تاريخ ميلادك؟ (يبقى في جهازك)</div>' + MW.util.dateIn('data-a="b"', '', 'تاريخ ميلادك') };
       const b = new Date(w.birth + 'T00:00'), d = days(b, new Date()), fridays = Math.floor((d + ((b.getDay() + 1) % 7)) / 7), wk = Math.floor(d / 7), yrs = d / 365.25;
       const total = 80 * 52;
       return {
@@ -249,7 +256,7 @@
       return {
         meta: its[0] ? (days(now, its[0].n) <= 2 ? '🎉 قريب' : '') : '',
         html: '<ul class="w-list">' + its.map(x => { const dl = days(now, x.n), age = x.y ? x.n.getFullYear() - x.y : null; return '<li' + (dl <= 2 ? ' class="oc-soon"' : '') + '><span>' + esc(x.t) + (age ? ' <small>يكمل ' + NUM(age) + '</small>' : '') + '</span><small>' + (dl === 0 ? 'اليوم 🎉' : dl === 1 ? 'بكرة' : 'بعد ' + NUM(dl) + ' يوم') + '</small><button type="button" class="w-x" data-a="del" data-id="' + x.id + '">' + I('x') + '</button></li>'; }).join('') + '</ul>' +
-          '<form class="w-form" data-a="add"><input class="w-in" name="t" placeholder="ميلاد أمي، ذكرى زواجنا…"><input type="date" class="w-in" name="d" style="max-width:140px"><button class="wb ic">' + I('plus') + '</button></form>'
+          '<form class="w-form" data-a="add"><input class="w-in" name="t" placeholder="ميلاد أمي، ذكرى زواجنا…">' + MW.util.dateIn('name="d"', '', 'التاريخ') + '<button class="wb ic">' + I('plus') + '</button></form>'
       };
     },
     act: { del: MW.listAct.del, add: (w, f) => { const t = f.t.value.trim(), d = f.d.value; if (!t || !d) return false; (w.items = w.items || []).push({ id: uid(), t, d, y: /ميلاد/.test(t) ? +d.slice(0, 4) : null }); } }

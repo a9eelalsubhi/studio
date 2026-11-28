@@ -28,17 +28,31 @@
       '<form class="w-form" data-a="add"><input class="w-in" name="t" placeholder="الاسم"><input class="w-in" name="u" placeholder="الرابط" dir="ltr"><button class="wb ic" aria-label="إضافة">' + I('plus') + '</button></form>' }),
     act: { del: MW.listAct.del, add: (w, f) => { let t = f.t.value.trim(), u = f.u.value.trim(); if (!u) return false; if (!/^[a-z]+:/i.test(u)) u = 'https://' + u; if (!/^(https?|mailto|tel):/i.test(u)) return false; if (!t) { try { t = new URL(u).hostname.replace(/^www\./, ''); } catch (e) { t = u; } } (w.items = w.items || []).push({ id: uid(), t, url: u }); } } });
 
-  MW.register('countdown', { cat: 'fun', name: 'عداد لأي شي', icon: 'hourglass', hue: 'var(--c-social)', hint: 'الإجازة، العيد، زواج صديقك…', title: 'باقي على',
-    init: w => { w.date = ''; w.mode = 'to'; },
+  // أقرب تاريخ ميلادي لشهر ويوم هجري
+  function nextHijri(m, d) { const t = new Date(); t.setHours(0, 0, 0, 0); for (let i = 0; i < 400; i++) { const x = new Date(t); x.setDate(t.getDate() + i); const h = MW.util.hijri(x); if (h && h.m === m && h.d === d) return MW.util.ymd(x); } return ''; }
+  MW.register('countdown', { cat: 'fun', name: 'عداد لأي شي', icon: 'hourglass', hue: 'var(--c-social)', hint: 'الإجازة، العيد، رمضان، زواج صديقك…', title: 'باقي على',
+    init: w => { w.date = ''; w.mode = 'to'; w.label = ''; },
     render: w => {
-      const d = w.date ? days(new Date(), w.date + 'T00:00') : null, since = w.mode === 'since';
-      const n = d == null ? null : since ? -d : d;
-      const big = n == null ? '—' : NUM(Math.abs(n));
-      return { meta: '', html: '<div class="w-seg"><button type="button" data-a="mode" data-v="to" class="' + (!since ? 'on' : '') + '">باقي على</button><button type="button" data-a="mode" data-v="since" class="' + (since ? 'on' : '') + '">صار لي</button></div>' +
-        '<div class="w-big">' + big + '<small>' + (n == null ? 'اختر التاريخ' : n === 0 ? 'اليوم!' : 'يوم') + '</small></div>' +
-        '<label class="w-row w-sub">' + (since ? 'من تاريخ' : 'التاريخ') + '<input type="date" class="w-in" data-a="date" value="' + esc(w.date || '') + '"></label>' };
+      const since = w.mode === 'since';
+      const seg = '<div class="w-seg"><button type="button" data-a="mode" data-v="to" class="' + (!since ? 'on' : '') + '">باقي على</button><button type="button" data-a="mode" data-v="since" class="' + (since ? 'on' : '') + '">صار لي</button></div>';
+      if (!w.date) {
+        const y = new Date().getFullYear();
+        const Q = since ? [] : [['رمضان', () => nextHijri(9, 1)], ['عيد الفطر', () => nextHijri(10, 1)], ['عيد الأضحى', () => nextHijri(12, 10)], ['نهاية السنة', () => y + '-12-31']];
+        return { meta: '', html: seg + '<div class="cd-empty"><b>' + (since ? 'من متى؟' : 'على وش تعد؟') + '</b>' +
+          (Q.length ? '<div class="w-row cd-q">' + Q.map(([n, f]) => '<button type="button" class="wb sm" data-a="q" data-n="' + n + '" data-d="' + f() + '">' + n + '</button>').join('') + '</div><small class="w-sub">أو اختر بنفسك:</small>' : '') +
+          '<input class="w-in" data-a="lbl" data-on="input" maxlength="30" placeholder="' + (since ? 'مثلاً: بديت النادي' : 'مثلاً: الإجازة') + '" value="' + esc(w.label || '') + '">' +
+          MW.util.dateIn('data-a="date"', '', since ? 'من أي تاريخ؟' : 'اختر التاريخ') + '</div>' };
+      }
+      const d = days(new Date(), w.date + 'T00:00'), passed = !since && d < 0, n = since ? -d : d;
+      const lab = n === 0 ? 'اليوم! 🎉' : since || passed ? 'يوم' + (w.label ? ' من ' + esc(w.label) : '') : 'يوم' + (w.label ? ' على ' + esc(w.label) : '');
+      return { meta: passed ? 'خلص' : '', html: seg +
+        '<div class="w-big cd-big">' + (n === 0 ? '' : NUM(Math.abs(n))) + '<small>' + (passed ? 'صار له ' : '') + lab + '</small></div>' +
+        (!since && n > 0 && n <= 60 ? MW.util.bar(60 - n, 60, 'var(--wc)') : '') +
+        '<div class="w-row sp">' + MW.util.dateIn('data-a="date"', w.date, 'التاريخ') + '<button type="button" class="wb sm ghost" data-a="reset">عداد جديد</button></div>' };
     },
-    act: { date: (w, el) => { w.date = el.value; }, mode: (w, el) => { w.mode = el.dataset.v; } } });
+    act: { date: (w, el) => { w.date = el.value; }, mode: (w, el) => { w.mode = el.dataset.v; }, lbl: (w, el) => { w.label = el.value; return 'quiet'; },
+      q: (w, el) => { if (!el.dataset.d) return false; w.date = el.dataset.d; w.label = el.dataset.n; if (w.title === 'باقي على') w.title = 'باقي على ' + el.dataset.n; },
+      reset: w => { w.date = ''; w.label = ''; } } });
 
   MW.register('counter', { cat: 'basic', name: 'عدّاد', icon: 'plus', hue: 'var(--violet)', hint: 'رقم تزيده وتنقصه', title: 'عدّاد', init: w => { w.n = 0; w.target = 0; },
     render: w => ({ meta: w.target ? NUM(Math.round(w.n / w.target * 100)) + '٪' : '', html: '<div class="w-row sp"><button type="button" class="wb ic" data-a="dec" aria-label="نقص">' + I('minus') + '</button><div class="w-big">' + NUM(w.n) + (w.target ? '<small>من ' + NUM(w.target) + '</small>' : '') + '</div><button type="button" class="wb ic" data-a="inc" aria-label="زيد">' + I('plus') + '</button></div>' +

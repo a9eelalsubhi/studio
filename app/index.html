@@ -15,13 +15,14 @@
   <link rel="apple-touch-icon" href="assets/img/icon-180.png">
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Almarai:wght@300;400;700;800&family=Amiri&family=Amiri+Quran&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=4">
-  <link rel="stylesheet" href="css/layout.css?v=4">
-  <link rel="stylesheet" href="css/sky.css?v=4">
-  <link rel="stylesheet" href="css/calendar.css?v=4">
-  <link rel="stylesheet" href="css/theme.css?v=4">
-  <link rel="stylesheet" href="css/widgets.css?v=4">
-  <link rel="stylesheet" href="css/scenes.css?v=4">
+  <link rel="stylesheet" href="css/style.css?v=5">
+  <link rel="stylesheet" href="css/layout.css?v=5">
+  <link rel="stylesheet" href="css/sky.css?v=5">
+  <link rel="stylesheet" href="css/calendar.css?v=5">
+  <link rel="stylesheet" href="css/theme.css?v=5">
+  <link rel="stylesheet" href="css/widgets.css?v=5">
+  <link rel="stylesheet" href="css/scenes.css?v=5">
+  <link rel="stylesheet" href="css/designer.css?v=5">
 </head>
 <body>
   <div class="sky" aria-hidden="true">
@@ -237,10 +238,7 @@
         <div><b>المزامنة بين أجهزتك</b><p class="muted" id="syncInfo"></p></div>
         <div class="btns"><button type="button" class="btn sm" id="btnSyncAccount"></button></div>
       </div>
-      <div class="setting col">
-        <div><b>المظهر</b><p class="muted">غيّر الخلفية والألوان وشكل البطاقات. كل شي ينحفظ ويتزامن مع أجهزتك.</p></div>
-        <div class="appear" id="appearance"></div>
-      </div>
+      
       <div class="setting">
         <div><b>مدينتك</b><p class="muted" id="cityInfo">لمواقيت الصلاة. الحساب بطريقة أم القرى الرسمية.</p></div>
         <div class="btns" id="cityForm"><input id="cityInput" class="mini-input" placeholder="مكة، جدة، الرياض…" style="width:150px" enterkeyhint="done"><button type="button" class="btn sm" id="citySave">حفظ</button></div>
@@ -266,8 +264,7 @@
   </dialog>
 
   <div class="edit-bar glass" id="editBar" hidden>
-    <span><b>وضع التخصيص</b> <span class="muted">حرّك الأقسام بالأسهم، غيّر أسماءها، أخفِها، أو أضف قسم جديد من «+ قسم» تحت كل عمود</span></span>
-    <button type="button" class="btn ghost sm" id="editLook">الألوان والخلفية</button>
+    <span><b>ترتيب الأقسام</b> <span class="muted">حرّك بالأسهم، غيّر الأسماء، أو انقل القسم لصفحة ثانية</span></span>
     <button type="button" class="btn sm" id="editDone">تم</button>
   </div>
 
@@ -340,28 +337,30 @@
   </svg>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
-  <script src="js/sky.js?v=4"></script>
-  <script src="js/parser.js?v=4"></script>
-  <script src="js/prayer.js?v=4"></script>
-  <script src="js/store.js?v=4"></script>
-  <script src="../engine/agent/nlu.js?v=4"></script>
-  <script src="../engine/agent/crew.js?v=4"></script>
-  <script src="../engine/agent/agent.js?v=4"></script>
-  <script src="js/sync.js?v=4"></script>
-  <script src="js/prayloc.js?v=4"></script>
-  <script src="js/brain.js?v=4"></script>
-  <script src="js/app.js?v=4"></script>
-  <script src="js/theme.js?v=4"></script>
-  <script src="js/brand.js?v=4"></script>
-  <script src="js/widgets/icons.js?v=4"></script>
-  <script src="js/custom.js?v=4"></script>
-  <script src="js/widgets/basic.js?v=4"></script>
-  <script src="js/widgets/deen.js?v=4"></script>
-  <script src="js/widgets/prod.js?v=4"></script>
-  <script src="js/widgets/health.js?v=4"></script>
-  <script src="js/widgets/money.js?v=4"></script>
-  <script src="js/widgets/fun.js?v=4"></script>
-  <script src="js/widgets/life.js?v=4"></script>
-  <script src="js/widgets/creator.js?v=4"></script>
+  <script src="js/sky.js?v=5"></script>
+  <script src="js/parser.js?v=5"></script>
+  <script src="js/prayer.js?v=5"></script>
+  <script src="js/store.js?v=5"></script>
+  <script src="../engine/agent/nlu.js?v=5"></script>
+  <script src="../engine/agent/crew.js?v=5"></script>
+  <script src="../engine/agent/agent.js?v=5"></script>
+  <script src="js/sync.js?v=5"></script>
+  <script src="js/prayloc.js?v=5"></script>
+  <script src="js/brain.js?v=5"></script>
+  <script src="js/app.js?v=5"></script>
+  <script src="js/theme.js?v=5"></script>
+  <script src="js/brand.js?v=5"></script>
+  <script src="js/widgets/icons.js?v=5"></script>
+  <script src="js/custom.js?v=5"></script>
+  <script src="js/widgets/basic.js?v=5"></script>
+  <script src="js/widgets/deen.js?v=5"></script>
+  <script src="js/widgets/prod.js?v=5"></script>
+  <script src="js/widgets/health.js?v=5"></script>
+  <script src="js/widgets/money.js?v=5"></script>
+  <script src="js/widgets/fun.js?v=5"></script>
+  <script src="js/widgets/life.js?v=5"></script>
+  <script src="js/widgets/creator.js?v=5"></script>
+  <script src="js/designer.js?v=5"></script>
+  <script src="js/dz-app.js?v=5"></script>
 </body>
 </html>

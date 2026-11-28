@@ -25,7 +25,7 @@
         return {
           meta: soon ? NUM(soon) + ' قرب موعدها' : '',
           html: '<ul class="w-list ex-l">' + its.map(x => '<li class="' + (x.dl < 0 ? 'late' : x.dl <= 30 ? 'soon' : '') + '"><span>' + esc(x.t) + '</span><small>' + (x.dl < 0 ? 'منتهي من ' + NUM(-x.dl) + ' يوم' : x.dl === 0 ? 'اليوم' : 'بعد ' + NUM(x.dl) + ' يوم') + '</small><button type="button" class="w-x" data-a="del" data-id="' + x.id + '">' + I('x') + '</button></li>').join('') + '</ul>' +
-            '<form class="w-form" data-a="add"><input class="w-in" name="t" list="dl' + w.id + '" placeholder="' + def.ph + '"><datalist id="dl' + w.id + '">' + presets.map(p => '<option value="' + p + '">').join('') + '</datalist><input type="date" class="w-in" name="d" style="max-width:140px"><button class="wb ic">' + I('plus') + '</button></form>'
+            '<form class="w-form" data-a="add"><input class="w-in" name="t" list="dl' + w.id + '" placeholder="' + def.ph + '"><datalist id="dl' + w.id + '">' + presets.map(p => '<option value="' + p + '">').join('') + '</datalist>' + MW.util.dateIn('name="d"', '', 'الانتهاء') + '<button class="wb ic">' + I('plus') + '</button></form>'
         };
       },
       act: { del: MW.listAct.del, add: (w, f) => { const t = f.t.value.trim(), d = f.d.value; if (!t || !d) return false; (w.items = w.items || []).push({ id: uid(), t, d }); } }
@@ -99,7 +99,7 @@
     cat: 'study', name: 'العد التنازلي للاختبار', icon: 'exam', hue: 'var(--c-exam)', hint: 'كم باقي، وكم تذاكر باليوم', title: 'الاختبار',
     init: w => { w.date = ''; w.name = ''; w.left = 0; },
     render: w => {
-      if (!w.date) return { meta: '', html: '<form class="w-form" data-a="set" style="flex-wrap:wrap"><input class="w-in" name="n" placeholder="اسم الاختبار"><input type="date" class="w-in" name="d"><input type="number" class="w-in" name="l" placeholder="كم محاضرة باقية؟" style="max-width:130px"><button class="wb pri">ابدأ</button></form>' };
+      if (!w.date) return { meta: '', html: '<form class="w-form" data-a="set" style="flex-wrap:wrap"><input class="w-in" name="n" placeholder="اسم الاختبار">' + MW.util.dateIn('name="d"', '', 'تاريخ الاختبار') + '<input type="number" class="w-in" name="l" placeholder="كم محاضرة باقية؟" style="max-width:130px"><button class="wb pri">ابدأ</button></form>' };
       const dl = days(new Date(), w.date + 'T00:00');
       return {
         meta: esc(w.name || ''),
@@ -122,7 +122,7 @@
       return {
         meta: next ? 'الجاي ' + esc(next.t) + ' ' + NUM(next.time) : tdy.length ? 'خلصت محاضرات اليوم' : '',
         html: '<div class="cl">' + DN.map((n, d) => { const ds = its.filter(x => x.day === d); return '<div class="cl-d' + (d === dow ? ' now' : '') + '"><b>' + n + '</b>' + (ds.length ? ds.map(x => '<span class="' + (x === next ? 'nx' : '') + '">' + NUM(x.time) + ' ' + esc(x.t) + '<button type="button" class="w-x" data-a="del" data-id="' + x.id + '">' + I('x') + '</button></span>').join('') : '<small>—</small>') + '</div>'; }).join('') + '</div>' +
-          '<form class="w-form" data-a="add" style="flex-wrap:wrap"><input class="w-in" name="t" placeholder="المادة"><select class="w-in" name="d">' + DN.map((n, i) => '<option value="' + i + '"' + (i === Math.min(dow, 4) ? ' selected' : '') + '>' + n + '</option>').join('') + '</select><input type="time" class="w-in" name="h" value="08:00"><button class="wb ic">' + I('plus') + '</button></form>'
+          '<form class="w-form" data-a="add" style="flex-wrap:wrap"><input class="w-in" name="t" placeholder="المادة"><select class="w-in" name="d">' + DN.map((n, i) => '<option value="' + i + '"' + (i === Math.min(dow, 4) ? ' selected' : '') + '>' + n + '</option>').join('') + '</select>' + MW.util.timeIn('name="h"', '08:00', 'الوقت') + '<button class="wb ic">' + I('plus') + '</button></form>'
       };
     },
     act: { del: MW.listAct.del, add: (w, f) => { const t = f.t.value.trim(); if (!t) return false; (w.items = w.items || []).push({ id: uid(), t, day: +f.d.value, time: f.h.value || '08:00' }); } }

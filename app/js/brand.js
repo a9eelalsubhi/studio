@@ -87,7 +87,7 @@
     drop: 'M100 6c0 0 86 72 86 124a86 66 0 0 1-172 0C14 78 100 6 100 6z',
     leaf: 'M30 170C30 80 80 30 170 30c0 90-50 140-140 140z'
   };
-  const BRAND_DEF = { style: 'word', text: '', sub: '', font: 'Aref Ruqaa', shape: 'squircle', c1: '#ffffff', c2: '#7fb8ff', fg: '#ffffff', grad: false, weight: 700 };
+  const BRAND_DEF = { style: 'word', text: '', sub: '', font: 'Aref Ruqaa', shape: 'squircle', c1: '#ffffff', c2: '#7fb8ff', fg: '#ffffff', grad: false, weight: 700, imode: 'word', ib1: '#1b1f3a', ib2: '#3a2f7a', igrad: true, ifg: '#ffffff' };
   // النص الافتراضي = الاسم كامل (للتوقيع) أو أول حرف (للعلامة)
   const brand = () => { const s = Object.assign({}, BRAND_DEF, D().brand || {}); const nm = (D().name || 'مدار').trim(); if (!s.text) s.text = s.style === 'word' ? nm : [...nm.replace(/\s+/g, '')][0]; return s; };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -115,14 +115,27 @@
   async function iconPNG(size, b) {
     b = Object.assign(brand(), b || {}); await loadFont(b.font);
     try { await document.fonts.load(b.weight + ' 100px "' + b.font + '"'); } catch (e) { }
-    const cv = document.createElement('canvas'); cv.width = cv.height = size; const x = cv.getContext('2d'), k = size / 200;
-    const g = x.createLinearGradient(0, 0, size, size); g.addColorStop(0, b.c1); g.addColorStop(1, b.grad ? b.c2 : b.c1);
-    x.fillStyle = g; x.fillRect(0, 0, size, size); // أيقونة التطبيق مربعة والجوال يدورها
-    const t = b.style === 'word' ? [...(b.text || 'م').replace(/\s+/g, '')][0] : (b.text || 'م').trim(), len = [...t].length, fs = Math.min(118, 220 / Math.max(1.4, len * .9)) * k * 1.05;
-    if (b.style === 'word') { const g2 = x.createLinearGradient(0, 0, size, size); g2.addColorStop(0, b.grad ? b.c1 : '#1b1f3a'); g2.addColorStop(1, b.grad ? b.c2 : '#0b0d1e'); x.fillStyle = g2; x.fillRect(0, 0, size, size); }
-    x.fillStyle = b.style === 'word' ? (b.grad ? '#ffffff' : b.c1) : b.fg; x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'rtl';
-    x.font = b.weight + ' ' + fs + 'px "' + b.font + '", Almarai, sans-serif';
-    x.fillText(t, size / 2, size / 2 + fs * .06);
+    const cv = document.createElement('canvas'); cv.width = cv.height = size; const x = cv.getContext('2d');
+    // الخلفية (أيقونة التطبيق مربعة والجوال يدورها)
+    const g = x.createLinearGradient(0, 0, size, size); g.addColorStop(0, b.ib1); g.addColorStop(1, b.igrad ? b.ib2 : b.ib1);
+    x.fillStyle = g; x.fillRect(0, 0, size, size);
+    // النص: اسمه كامل (أو أول حرف لو اختار)
+    const nm = (D().name || '').trim() || 'مدار', full = (b.style === 'word' ? (b.text || nm) : nm).trim();
+    x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'rtl'; x.fillStyle = b.ifg;
+    const setF = f => { x.font = b.weight + ' ' + f + 'px "' + b.font + '", Almarai, sans-serif'; };
+    const max = size * .8;
+    if (b.imode === 'letter') {
+      const t = [...full.replace(/\s+/g, '')][0] || 'م'; setF(size * .56); x.fillText(t, size / 2, size / 2 + size * .04);
+      return cv.toDataURL('image/png');
+    }
+    let fs = size * .36; setF(fs); const w1 = x.measureText(full).width; if (w1 > max) fs = fs * max / w1;
+    const parts = full.split(/\s+/);
+    if (fs < size * .23 && parts.length > 1) {
+      // اسم طويل: سطرين
+      const l1 = parts[0], l2 = parts.slice(1).join(' ');
+      let f2 = size * .3; setF(f2); const w = Math.max(x.measureText(l1).width, x.measureText(l2).width); if (w > max) f2 = f2 * max / w; setF(f2);
+      x.fillText(l1, size / 2, size / 2 - f2 * .52); x.fillText(l2, size / 2, size / 2 + f2 * .62);
+    } else { setF(fs); x.fillText(full, size / 2, size / 2 + fs * .08); }
     return cv.toDataURL('image/png');
   }
   let iconSig = '';
