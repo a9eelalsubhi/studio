@@ -27,11 +27,13 @@
         html: (!L.length ? MW.util.empty('وين تروح فلوسك؟', 'سجّل مصروفك هنا، أو قل للمساعد: «صرفت 25 على قهوة»') : '<div class="w-big">' + money(total) + '<small>هالشهر</small></div>') +
           (cats.length ? '<div class="ex-bar">' + cats.map(([n, o]) => '<i style="flex:' + o.v + ';background:' + o.c + '" title="' + n + '"></i>').join('') + '</div><div class="ex-leg">' + cats.map(([n, o]) => '<span><i style="background:' + o.c + '"></i>' + n + ' ' + NUM(Math.round(o.v / total * 100)) + '%</span>').join('') + '</div>' : '') +
           '<ul class="w-list">' + L.slice(-5).reverse().map(x => '<li><span>' + esc(x.title || 'مصروف') + '</span><small>' + money(+x.amount) + '</small><button type="button" class="w-x" data-a="del" data-id="' + x.id + '">' + I('x') + '</button></li>').join('') + '</ul>' +
+          '<div class="ex-q">' + [['☕', 'قهوة'], ['🍔', 'أكل'], ['⛽', 'بنزين'], ['🛒', 'مقاضي'], ['🛍️', 'تسوق'], ['🧾', 'فاتورة'], ['🚕', 'مواصلات'], ['🎁', 'هدية']].map(([ic, n]) => '<button type="button" data-a="qc" data-v="' + n + '">' + ic + ' ' + n + '</button>').join('') + '</div>' +
           '<form class="w-form" data-a="add"><input type="number" step="0.01" inputmode="decimal" class="w-in" name="a" placeholder="المبلغ" style="max-width:90px"><input class="w-in" name="t" placeholder="على وش؟ قهوة، بنزين…"><button class="wb ic">' + I('plus') + '</button></form>'
       };
     },
     act: {
       del: (w, el, ctx) => { ctx.D.expenses = exps(ctx.D).filter(x => x.id !== el.dataset.id); },
+      qc: (w, el) => { const f = el.closest('.wdg').querySelector('form[data-a="add"]'); if (!f) return false; f.t.value = el.dataset.v; el.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === el)); f.a.focus(); return false; },
       add: (w, f, ctx) => { const a = +f.a.value; if (!a) return false; exps(ctx.D).push({ id: uid(), amount: a, title: f.t.value.trim() || 'مصروف', at: new Date().toISOString() }); vibrate(15); }
     }
   });
@@ -80,12 +82,15 @@
       const its = (w.items || []).map(x => Object.assign({ n: nextOf(x) }, x)).sort((a, b) => a.n - b.n);
       const yearly = its.reduce((s, x) => s + (x.cyc === 'y' ? +x.p : +x.p * 12), 0);
       return {
-        meta: its.length ? money(yearly) + ' بالسنة' : '',
-        html: '<ul class="w-list">' + its.map(x => { const dl = days(now, x.n); const [bc, bl] = brandOf(x.t); return '<li class="sb-i' + (dl <= 3 ? ' soon' : '') + '"><span class="sb-b" style="background:' + bc + '">' + esc(bl) + '</span><span>' + esc(x.t) + ' <small>' + money(+x.p) + (x.cyc === 'y' ? '/سنة' : '/شهر') + '</small></span><small' + (dl <= 3 ? ' style="color:var(--wc)"' : '') + '>' + (dl === 0 ? 'يتجدد اليوم' : dl === 1 ? 'بكرة' : 'بعد ' + NUM(dl) + ' يوم') + '</small><button type="button" class="w-x" data-a="del" data-id="' + x.id + '">' + I('x') + '</button></li>'; }).join('') + '</ul>' +
+        meta: its.length ? its.length + ' اشتراكات' : '',
+        html: (its.length ? (() => { const per = w.per === 'y' ? 'y' : 'm', tot = per === 'y' ? yearly : yearly / 12, nx = its[0], dl0 = days(now, nx.n), [bc0] = brandOf(nx.t);
+          return '<div class="sb-top"><button type="button" class="sb-tot" data-a="per" title="بدّل شهري/سنوي"><small>تدفع ' + (per === 'y' ? 'بالسنة' : 'بالشهر') + ' ⇅</small><b>' + money(tot) + '</b></button>' +
+            '<div class="sb-nx" style="--bc:' + bc0 + '"><small>أقرب تجديد</small><b>' + esc(nx.t) + '</b><span>' + (dl0 === 0 ? 'اليوم' : dl0 === 1 ? 'بكرة' : 'بعد ' + dl0 + ' يوم') + ' · ' + money(+nx.p) + '</span></div></div>'; })() : '') +
+          '<ul class="w-list">' + its.map(x => { const dl = days(now, x.n); const [bc, bl] = brandOf(x.t); return '<li class="sb-i' + (dl <= 3 ? ' soon' : '') + '"><span class="sb-b" style="background:' + bc + '">' + esc(bl) + '</span><span>' + esc(x.t) + ' <small>' + money(+x.p) + (x.cyc === 'y' ? '/سنة' : '/شهر') + '</small></span><small' + (dl <= 3 ? ' style="color:var(--wc)"' : '') + '>' + (dl === 0 ? 'يتجدد اليوم' : dl === 1 ? 'بكرة' : 'بعد ' + NUM(dl) + ' يوم') + '</small><button type="button" class="w-x" data-a="del" data-id="' + x.id + '">' + I('x') + '</button></li>'; }).join('') + '</ul>' +
           '<form class="w-form sub-f" data-a="add"><input class="w-in" name="t" placeholder="نتفلكس"><input type="number" class="w-in" name="p" placeholder="السعر" style="max-width:70px"><select class="w-in" name="c"><option value="m">شهري</option><option value="y">سنوي</option></select>' + MW.util.dateIn('name="d"', today(), 'التاريخ') + '<button class="wb ic">' + I('plus') + '</button></form>'
       };
     },
-    act: { del: MW.listAct.del, add: (w, f) => { const t = f.t.value.trim(), p = +f.p.value; if (!t || !p) return false; (w.items = w.items || []).push({ id: uid(), t, p, cyc: f.c.value, d: f.d.value || today() }); } }
+    act: { per: w => { w.per = w.per === 'y' ? 'm' : 'y'; }, del: MW.listAct.del, add: (w, f) => { const t = f.t.value.trim(), p = +f.p.value; if (!t || !p) return false; (w.items = w.items || []).push({ id: uid(), t, p, cyc: f.c.value, d: f.d.value || today() }); } }
   });
 
   MW.register('savings', {

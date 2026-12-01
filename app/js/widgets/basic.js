@@ -1,6 +1,6 @@
 /* أقسام أساسية: قائمة، ملاحظة، روابط، عد تنازلي، عدّاد */
 (function () {
-  const { esc, NUM, uid, days } = MW.util;
+  const { esc, NUM, uid, days } = MW.util; const vibrate = MW.util.vibrate;
   const I = window.MWI;
   const tickBtn = (on, a, id) => '<button type="button" class="w-tick' + (on ? ' on' : '') + '" data-a="' + a + '" data-id="' + id + '" aria-label="تم">' + I('check') + '</button>';
   const xBtn = (a, id) => '<button type="button" class="w-x" data-a="' + a + '" data-id="' + id + '" aria-label="حذف">' + I('x') + '</button>';
@@ -30,29 +30,79 @@
 
   // أقرب تاريخ ميلادي لشهر ويوم هجري
   function nextHijri(m, d) { const t = new Date(); t.setHours(0, 0, 0, 0); for (let i = 0; i < 400; i++) { const x = new Date(t); x.setDate(t.getDate() + i); const h = MW.util.hijri(x); if (h && h.m === m && h.d === d) return MW.util.ymd(x); } return ''; }
-  MW.register('countdown', { cat: 'fun', name: 'عداد لأي شي', icon: 'hourglass', hue: 'var(--c-social)', hint: 'الإجازة، العيد، رمضان، زواج صديقك…', title: 'باقي على',
-    init: w => { w.date = ''; w.mode = 'to'; w.label = ''; },
+  // ================= عداداتي: كل مناسبة بلونها وأيقونتها، والجاية واللي مضت =================
+  const CDC = ['#e8445a', '#f08a3c', '#e9b949', '#3fb27f', '#24a9a6', '#3b82f6', '#5b5bd6', '#8e4ec6', '#d9468f', '#9a6b4b'];
+  const CDI = ['⏳', '🎂', '🎉', '✈️', '🏖️', '🎓', '💍', '🕋', '🌙', '🐑', '🇸🇦', '📚', '💼', '🏆', '🎁', '❤️', '🏠', '🚗', '⚽', '👶'];
+  const CDT = [['رمضان', '🌙', () => nextHijri(9, 1), 0], ['عيد الفطر', '🎉', () => nextHijri(10, 1), 1], ['عيد الأضحى', '🐑', () => nextHijri(12, 10), 2], ['اليوم الوطني', '🇸🇦', () => { const n = new Date(), y = n.getMonth() > 8 || (n.getMonth() === 8 && n.getDate() > 23) ? n.getFullYear() + 1 : n.getFullYear(); return y + '-09-23'; }, 3],
+    ['يوم التأسيس', '🏛️', () => { const n = new Date(), y = n.getMonth() > 1 || (n.getMonth() === 1 && n.getDate() > 22) ? n.getFullYear() + 1 : n.getFullYear(); return y + '-02-22'; }, 9], ['نهاية السنة', '🎆', () => new Date().getFullYear() + '-12-31', 6]];
+  const fmtCD = new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  // التاريخ الفعلي (لو يتكرر كل سنة نجيب أقرب مرة جاية)
+  function cdWhen(x) {
+    const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+    let d = new Date(x.d + 'T00:00');
+    if (x.rep === 'y' && !x.since) { d.setFullYear(t0.getFullYear()); if (d < t0) d.setFullYear(t0.getFullYear() + 1); }
+    if (x.time) { const [h, mi] = x.time.split(':').map(Number); d.setHours(h, mi); }
+    return d;
+  }
+  function cdCount(x) {
+    const d = cdWhen(x), now = new Date(), t0 = new Date(now); t0.setHours(0, 0, 0, 0);
+    const dd = Math.round((new Date(d).setHours(0, 0, 0, 0) - t0) / 864e5);
+    const ms = d - now, unit = x.unit || 'd', a = Math.abs(dd);
+    if (dd === 0 && x.time && ms > 0) { const h = Math.floor(ms / 36e5), m = Math.floor(ms / 6e4) % 60; return { n: h ? h + ':' + String(m).padStart(2, '0') : m, u: h ? 'ساعة' : 'دقيقة', dd, d }; }
+    if (dd === 0) return { n: '🎉', u: 'اليوم', dd, d };
+    if (unit === 'w' && a >= 7) return { n: Math.floor(a / 7), u: a % 7 ? 'أسبوع و' + (a % 7) + ' يوم' : 'أسبوع', dd, d };
+    if (unit === 'm' && a >= 30) { const mo = Math.floor(a / 30.44); return { n: mo, u: mo > 2 && mo < 11 ? 'أشهر' : 'شهر', dd, d }; }
+    return { n: a, u: a === 1 ? 'يوم' : a === 2 ? 'يومين' : a <= 10 ? 'أيام' : 'يوم', dd, d };
+  }
+  const cdEsc = s => esc(s);
+  MW.register('countdown', {
+    cat: 'fun', name: 'عداداتي', icon: 'hourglass', hue: 'var(--c-social)', hint: 'كل مناساتك الجاية بألوان: رمضان، العيد، الإجازة، ميلادك…', title: 'عداداتي', tick: 60,
+    init: w => { w.items = []; w.view = 'f'; },
     render: w => {
-      const since = w.mode === 'since';
-      const seg = '<div class="w-seg"><button type="button" data-a="mode" data-v="to" class="' + (!since ? 'on' : '') + '">باقي على</button><button type="button" data-a="mode" data-v="since" class="' + (since ? 'on' : '') + '">صار لي</button></div>';
-      if (!w.date) {
-        const y = new Date().getFullYear();
-        const Q = since ? [] : [['رمضان', () => nextHijri(9, 1)], ['عيد الفطر', () => nextHijri(10, 1)], ['عيد الأضحى', () => nextHijri(12, 10)], ['نهاية السنة', () => y + '-12-31']];
-        return { meta: '', html: seg + '<div class="cd-empty"><b>' + (since ? 'من متى؟' : 'على وش تعد؟') + '</b>' +
-          (Q.length ? '<div class="w-row cd-q">' + Q.map(([n, f]) => '<button type="button" class="wb sm" data-a="q" data-n="' + n + '" data-d="' + f() + '">' + n + '</button>').join('') + '</div><small class="w-sub">أو اختر بنفسك:</small>' : '') +
-          '<input class="w-in" data-a="lbl" data-on="input" maxlength="30" placeholder="' + (since ? 'مثلاً: بديت النادي' : 'مثلاً: الإجازة') + '" value="' + esc(w.label || '') + '">' +
-          MW.util.dateIn('data-a="date"', '', since ? 'من أي تاريخ؟' : 'اختر التاريخ') + '</div>' };
-      }
-      const d = days(new Date(), w.date + 'T00:00'), passed = !since && d < 0, n = since ? -d : d;
-      const lab = n === 0 ? 'اليوم! 🎉' : since || passed ? 'يوم' + (w.label ? ' من ' + esc(w.label) : '') : 'يوم' + (w.label ? ' على ' + esc(w.label) : '');
-      return { meta: passed ? 'خلص' : '', html: seg +
-        '<div class="w-big cd-big">' + (n === 0 ? '' : NUM(Math.abs(n))) + '<small>' + (passed ? 'صار له ' : '') + lab + '</small></div>' +
-        (!since && n > 0 && n <= 60 ? MW.util.bar(60 - n, 60, 'var(--wc)') : '') +
-        '<div class="w-row sp">' + MW.util.dateIn('data-a="date"', w.date, 'التاريخ') + '<button type="button" class="wb sm ghost" data-a="reset">عداد جديد</button></div>' };
+      // نقل العداد القديم (عداد واحد) للشكل الجديد
+      if (!w.items) { w.items = w.date ? [{ id: uid(), t: w.label || 'مناسبة', d: w.date, c: CDC[0], ic: '⏳', since: w.mode === 'since' }] : []; delete w.date; }
+      const its = w.items.map(x => Object.assign({ k: cdCount(x) }, x));
+      const fut = its.filter(x => x.since ? false : x.k.dd >= 0).sort((a, b) => a.k.d - b.k.d);
+      const past = its.filter(x => x.since || x.k.dd < 0).sort((a, b) => b.k.d - a.k.d);
+      const v = w.view === 'p' ? 'p' : 'f', list = v === 'p' ? past : fut;
+      const row = x => '<div class="cd-r" style="--cc:' + (x.c || CDC[0]) + '">' +
+        '<span class="cd-ic">' + (x.ic || '⏳') + '</span>' +
+        '<button type="button" class="cd-tx" data-a="edit" data-id="' + x.id + '"><b>' + cdEsc(x.t) + '</b><small>📅 ' + fmtCD.format(x.k.d) + (x.time ? ' · ' + x.time : '') + (x.rep === 'y' ? ' · 🔁 كل سنة' : '') + '</small></button>' +
+        '<button type="button" class="cd-n" data-a="unit" data-id="' + x.id + '" title="غيّر الوحدة"><b>' + x.k.n + '</b><small>' + ((x.since || x.k.dd < 0) && x.k.dd !== 0 ? 'مضى ' : '') + x.k.u + '</small></button></div>';
+      const ed = w.editing && w.items.find(x => x.id === w.editing), adding = w.adding || ed;
+      const form = !adding ? '' : '<form class="cd-f" data-a="save" style="--cc:' + ((ed && ed.c) || w.pickC || CDC[w.items.length % CDC.length]) + '">' +
+        '<div class="cd-fh"><b>' + (ed ? 'تعديل العداد' : 'عداد جديد') + '</b><button type="button" class="w-x" data-a="close" aria-label="إغلاق">' + I('x') + '</button></div>' +
+        (!ed ? '<div class="cd-tpl">' + CDT.map(([n, ic]) => '<button type="button" class="wb sm" data-a="tpl" data-n="' + n + '">' + ic + ' ' + n + '</button>').join('') + '</div>' : '') +
+        '<input class="w-in" name="t" maxlength="40" placeholder="وش المناسبة؟ (إجازة، زواج أخوي…)" value="' + cdEsc(ed ? ed.t : '') + '" required>' +
+        '<div class="w-row">' + MW.util.dateIn('name="d"', ed ? ed.d : '', 'التاريخ') + MW.util.timeIn('name="time"', ed ? ed.time || '' : '', 'وقت (اختياري)') + '</div>' +
+        '<div class="cd-sw">' + CDC.map(c => '<label><input type="radio" name="c" value="' + c + '"' + (((ed && ed.c) || w.pickC || CDC[w.items.length % CDC.length]) === c ? ' checked' : '') + '><i style="background:' + c + '"></i></label>').join('') + '</div>' +
+        '<div class="cd-icons">' + CDI.map(ic => '<label><input type="radio" name="ic" value="' + ic + '"' + (((ed && ed.ic) || '⏳') === ic ? ' checked' : '') + '><span>' + ic + '</span></label>').join('') + '</div>' +
+        '<div class="w-row sp"><span class="w-row"><label class="cd-chk"><input type="checkbox" name="rep"' + (ed && ed.rep === 'y' ? ' checked' : '') + '> يتكرر كل سنة</label><label class="cd-chk"><input type="checkbox" name="since"' + (ed && ed.since ? ' checked' : '') + '> أعد من بعده (صار لي)</label></span></div>' +
+        '<div class="w-row sp">' + (ed ? '<button type="button" class="wb sm ghost" data-a="del" data-id="' + ed.id + '">احذف</button>' : '<span></span>') + '<button class="wb pri">' + (ed ? 'حفظ' : 'أضف العداد') + '</button></div></form>';
+      return {
+        meta: fut.length ? fut.length + ' جاية' : '',
+        html: (w.items.length ? '<div class="cd-list">' + (list.length ? list.map(row).join('') : '<div class="w-empty">' + (v === 'p' ? 'ما فيه عدادات مضت' : 'كل العدادات مضت، أضف جديد') + '</div>') + '</div>' : (adding ? '' : MW.util.empty('عدّاد لكل شي تنتظره', 'رمضان، العيد، الإجازة، زواج أخوك، ميلادك… كل واحد بلونه'))) + form +
+          '<div class="cd-bar">' + (w.items.length ? '<div class="w-seg"><button type="button" data-a="view" data-v="f" class="' + (v === 'f' ? 'on' : '') + '">الجاية ' + fut.length + '</button><button type="button" data-a="view" data-v="p" class="' + (v === 'p' ? 'on' : '') + '">اللي مضت ' + past.length + '</button></div>' : '<span></span>') +
+          (adding ? '' : '<button type="button" class="wb pri cd-add" data-a="add">' + I('plus') + 'عداد</button>') + '</div>'
+      };
     },
-    act: { date: (w, el) => { w.date = el.value; }, mode: (w, el) => { w.mode = el.dataset.v; }, lbl: (w, el) => { w.label = el.value; return 'quiet'; },
-      q: (w, el) => { if (!el.dataset.d) return false; w.date = el.dataset.d; w.label = el.dataset.n; if (w.title === 'باقي على') w.title = 'باقي على ' + el.dataset.n; },
-      reset: w => { w.date = ''; w.label = ''; } } });
+    act: {
+      view: (w, el) => { w.view = el.dataset.v; },
+      add: w => { w.adding = true; w.editing = null; },
+      close: w => { w.adding = false; w.editing = null; },
+      edit: (w, el) => { w.editing = el.dataset.id; w.adding = false; },
+      unit: (w, el) => { const x = w.items.find(i => i.id === el.dataset.id); if (x) x.unit = { d: 'w', w: 'm', m: 'd' }[x.unit || 'd']; },
+      tpl: (w, el) => { const t = CDT.find(z => z[0] === el.dataset.n); if (!t) return false; const d = t[2](); if (!d) return false; (w.items = w.items || []).push({ id: uid(), t: t[0], ic: t[1], d, c: CDC[t[3]], rep: /الوطني|التأسيس|نهاية/.test(t[0]) ? 'y' : '' }); w.adding = false; w.view = 'f'; vibrate(15); },
+      del: (w, el) => { if (!confirm('تحذف العداد؟')) return false; w.items = w.items.filter(x => x.id !== el.dataset.id); w.editing = null; },
+      save: (w, f) => {
+        const t = f.t.value.trim(), d = f.d.value; if (!t || !d) { MW.util.toast('اكتب الاسم والتاريخ'); return false; }
+        const o = { t, d, time: f.time.value || '', c: (f.querySelector('[name=c]:checked') || {}).value || CDC[0], ic: (f.querySelector('[name=ic]:checked') || {}).value || '⏳', rep: f.rep.checked ? 'y' : '', since: f.since.checked };
+        const ex = w.editing && w.items.find(x => x.id === w.editing);
+        if (ex) Object.assign(ex, o); else (w.items = w.items || []).push(Object.assign({ id: uid() }, o));
+        w.adding = false; w.editing = null; w.view = o.since ? 'p' : 'f'; vibrate(15);
+      }
+    }
+  });
 
   MW.register('counter', { cat: 'basic', name: 'عدّاد', icon: 'plus', hue: 'var(--violet)', hint: 'رقم تزيده وتنقصه', title: 'عدّاد', init: w => { w.n = 0; w.target = 0; },
     render: w => ({ meta: w.target ? NUM(Math.round(w.n / w.target * 100)) + '%' : '', html: '<div class="w-row sp"><button type="button" class="wb ic" data-a="dec" aria-label="نقص">' + I('minus') + '</button><div class="w-big">' + NUM(w.n) + (w.target ? '<small>من ' + NUM(w.target) + '</small>' : '') + '</div><button type="button" class="wb ic" data-a="inc" aria-label="زيد">' + I('plus') + '</button></div>' +

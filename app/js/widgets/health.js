@@ -10,21 +10,30 @@
   function waterGet(D) { const h = (D.habits || []).find(x => x.id === 'water'); const k = today(); return { n: ((D.habitLog || {})[k] || {}).water || 0, target: (h && h.target) || 8 }; }
   function waterSet(D, n) { D.habitLog = D.habitLog || {}; const k = today(); D.habitLog[k] = D.habitLog[k] || {}; D.habitLog[k].water = Math.max(0, n); }
   MW.register('water', {
-    cat: 'health', name: 'الماء', icon: 'glass', hue: CYAN, hint: 'كاسات تتعبى قدامك', title: 'الماء',
+    cat: 'health', name: 'الماء', icon: 'glass', hue: CYAN, hint: 'حلقة تتعبى، كاس وقارورة، وهدف على وزنك', title: 'الماء',
     render: (w, ctx) => {
-      const s = waterGet(ctx.D);
-      const glass = i => '<button type="button" class="wt-g' + (i < s.n ? ' full' : '') + '" data-a="set" data-v="' + (i < s.n ? i : i + 1) + '" aria-label="كاس ' + (i + 1) + '"><svg viewBox="0 0 24 32"><defs><clipPath id="wc' + w.id + i + '"><path d="M3 2h18l-2.2 26a2 2 0 0 1-2 1.8H7.2a2 2 0 0 1-2-1.8z"/></clipPath></defs>' +
-        '<g clip-path="url(#wc' + w.id + i + ')"><rect class="wt-w" x="0" y="' + (i < s.n ? 9 : 32) + '" width="24" height="24"/></g><path class="wt-o" d="M3 2h18l-2.2 26a2 2 0 0 1-2 1.8H7.2a2 2 0 0 1-2-1.8z"/></svg></button>';
+      const s = waterGet(ctx.D), pct = Math.min(1, s.n / s.target), R = 34, C = 2 * Math.PI * R;
+      const wk = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); const k = ymd(d); return { n: (((ctx.D.habitLog || {})[k]) || {}).water || 0, l: 'حنثرخجس'[d.getDay()], t: i === 6 }; });
+      let streak = 0; for (let i = 1; i < 60; i++) { const d = new Date(); d.setDate(d.getDate() - i); if (((((ctx.D.habitLog || {})[ymd(d)]) || {}).water || 0) >= s.target) streak++; else break; }
+      if (s.n >= s.target) streak++;
+      const ml = s.n * 250, goalMl = s.target * 250;
       return {
-        meta: NUM(s.n) + '/' + NUM(s.target),
-        html: '<div class="wt">' + [...Array(s.target)].map((_, i) => glass(i)).join('') + '</div>' +
-          '<div class="w-row sp"><span class="w-sub">' + (s.n >= s.target ? 'خلصت هدفك اليوم 💧' : 'باقي ' + NUM(s.target - s.n) + ' كاسات · ' + NUM((s.target - s.n) * 250) + ' مل') + '</span><span class="w-row"><button type="button" class="wb ic" data-a="dec" aria-label="نقص">' + I('minus') + '</button><button type="button" class="wb pri" data-a="inc">' + I('plus') + 'كاس</button></span></div>'
+        meta: streak > 1 ? '🔥 ' + streak + ' أيام' : '',
+        html: '<div class="wt2"><div class="wt2-ring"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="' + R + '" class="bg"/><circle cx="40" cy="40" r="' + R + '" class="fg" style="stroke-dasharray:' + C.toFixed(1) + ';stroke-dashoffset:' + (C * (1 - pct)).toFixed(1) + '"/></svg>' +
+          '<div class="wt2-c"><b>' + Math.round(pct * 100) + '%</b><small>' + (ml >= 1000 ? (ml / 1000).toFixed(ml % 1000 ? 2 : 0) + ' لتر' : ml + ' مل') + '</small></div></div>' +
+          '<div class="wt2-side"><div class="wt2-btns"><button type="button" class="wt2-b" data-a="add" data-v="1"><span>🥛</span><b>كاس</b><small>250 مل</small></button><button type="button" class="wt2-b" data-a="add" data-v="2"><span>🧴</span><b>قارورة</b><small>500 مل</small></button></div>' +
+          '<div class="w-row sp w-sub"><span>' + (s.n >= s.target ? 'خلّصت هدفك 💧 كفو' : 'باقي ' + (goalMl - ml >= 1000 ? ((goalMl - ml) / 1000).toFixed(2) + ' لتر' : (goalMl - ml) + ' مل')) + '</span><button type="button" class="wb sm ghost" data-a="add" data-v="-1" aria-label="تراجع">' + I('minus') + '</button></span></div></div></div>' +
+          '<div class="wt2-wk">' + wk.map(x => '<div class="' + (x.t ? 'now' : '') + '"><i style="--h:' + Math.min(100, x.n / s.target * 100) + '%" class="' + (x.n >= s.target ? 'ok' : '') + '"></i><small>' + x.l + '</small></div>').join('') + '</div>' +
+          (w.setGoal ? '<form class="w-form w-stack" data-a="goal"><label class="w-fl">وزنك (كيلو)<input type="number" inputmode="numeric" class="w-in" name="kg" placeholder="70"></label><label class="w-fl">أو الهدف بالكاسات<input type="number" class="w-in" name="g" value="' + s.target + '"></label><button class="wb pri">احفظ</button></form>'
+            : '<button type="button" class="wb sm ghost" data-a="sg" style="align-self:flex-start">🎯 هدفي ' + s.target + ' كاسات (' + (goalMl / 1000).toFixed(1) + ' لتر)</button>')
       };
     },
     act: {
-      inc: (w, el, ctx) => { const s = waterGet(ctx.D); waterSet(ctx.D, s.n + 1); vibrate(15); },
-      dec: (w, el, ctx) => { waterSet(ctx.D, waterGet(ctx.D).n - 1); },
-      set: (w, el, ctx) => { waterSet(ctx.D, +el.dataset.v); vibrate(10); }
+      add: (w, el, ctx) => { const s = waterGet(ctx.D); waterSet(ctx.D, s.n + +el.dataset.v); vibrate(15); if (s.n < s.target && s.n + +el.dataset.v >= s.target) MW.util.toast('خلّصت هدف الماء اليوم 💧'); },
+      sg: w => { w.setGoal = true; },
+      goal: (w, f, ctx) => { const kg = +f.kg.value, g = kg ? Math.round(kg * 35 / 250) : +f.g.value; if (!g) return false; const h = (ctx.D.habits || []).find(x => x.id === 'water'); if (h) h.target = Math.min(20, Math.max(4, g)); w.setGoal = false; MW.util.toast('هدفك ' + Math.min(20, Math.max(4, g)) + ' كاسات باليوم'); },
+      // توافق مع الأزرار القديمة
+      inc: (w, el, ctx) => { waterSet(ctx.D, waterGet(ctx.D).n + 1); }, dec: (w, el, ctx) => { waterSet(ctx.D, waterGet(ctx.D).n - 1); }, set: (w, el, ctx) => { waterSet(ctx.D, +el.dataset.v); }
     }
   });
 
@@ -91,21 +100,35 @@
 
   // ---------- المزاج ----------
   const MOODS = [['😄', 'رايق', '#7be0a6'], ['🙂', 'زين', '#9fd3ff'], ['😐', 'عادي', '#d8c3a5'], ['😔', 'متضايق', '#b4a0e6'], ['😣', 'تعبان', '#ff8a8a']];
+  const ACTS = [['رياضة', '🏃'], ['عائلة', '👨‍👩‍👧'], ['ربع', '🧑‍🤝‍🧑'], ['نوم زين', '😴'], ['شغل', '💼'], ['دراسة', '📚'], ['صلاة بوقتها', '🕌'], ['قهوة', '☕'], ['طلعة', '🚗'], ['جوال كثير', '📱'], ['أكل صحي', '🥗'], ['قراءة', '📖']];
   MW.register('mood', {
-    cat: 'health', name: 'المزاج', icon: 'smile', hue: 'var(--c-social)', hint: 'إيموجي يومي، وشهرك ملون', title: 'مزاجي',
-    init: w => { w.log = {}; },
+    cat: 'health', name: 'المزاج', icon: 'smile', hue: 'var(--c-social)', hint: 'مزاجك ونشاطاتك، ونكتشف وش يسعدك', title: 'مزاجي',
+    init: w => { w.log = {}; w.acts = {}; },
     render: w => {
-      const L = w.log || {}, now = new Date(), y = now.getFullYear(), m = now.getMonth(), dim = new Date(y, m + 1, 0).getDate(), first = new Date(y, m, 1).getDay();
-      const cur = L[today()];
-      const counts = MOODS.map((_, i) => Object.entries(L).filter(([k, v]) => k.startsWith(y + '-' + String(m + 1).padStart(2, '0')) && v === i).length);
-      const top = counts.indexOf(Math.max(...counts));
+      const L = w.log || {}, A = w.acts || {}, now = new Date(), y = now.getFullYear(), m = now.getMonth(), dim = new Date(y, m + 1, 0).getDate(), first = new Date(y, m, 1).getDay();
+      const k0 = today(), cur = L[k0], view = w.view || 'm';
+      // الاكتشاف: وش النشاط اللي يجي مع أحسن أيامك؟
+      const days = Object.keys(L), avg = days.length ? days.reduce((s, k) => s + (4 - L[k]), 0) / days.length : 0;
+      const by = {}; days.forEach(k => (A[k] || []).forEach(a => { by[a] = by[a] || [0, 0]; by[a][0] += 4 - L[k]; by[a][1]++; }));
+      const best = Object.entries(by).filter(([, v]) => v[1] >= 3).map(([a, v]) => [a, v[0] / v[1]]).sort((p, q) => q[1] - p[1])[0];
+      const insight = best && best[1] > avg + .3 ? 'أيامك أحلى لما: ' + (ACTS.find(x => x[0] === best[0]) || ['', ''])[1] + ' ' + best[0] : '';
+      const cell = (k, label) => { const v = L[k]; return '<i' + (v != null ? ' style="--mc:' + MOODS[v][2] + '" class="on"' : k === k0 ? ' class="now"' : '') + ' title="' + label + (v != null ? ' · ' + MOODS[v][1] : '') + '"></i>'; };
+      const month = '<div class="md-cal">' + [...Array(first)].map(() => '<i class="pad"></i>').join('') + [...Array(dim)].map((_, i) => cell(y + '-' + String(m + 1).padStart(2, '0') + '-' + String(i + 1).padStart(2, '0'), String(i + 1))).join('') + '</div>';
+      const year = '<div class="md-yr">' + [...Array(12)].map((_, mo) => '<div><small>' + 'يفمأمييأسأند'[mo] + '</small>' + [...Array(new Date(y, mo + 1, 0).getDate())].map((_, d) => cell(y + '-' + String(mo + 1).padStart(2, '0') + '-' + String(d + 1).padStart(2, '0'), (d + 1) + '/' + (mo + 1))).join('') + '</div>').join('') + '</div>';
       return {
-        meta: Math.max(...counts) ? 'أغلب شهرك ' + MOODS[top][1] : '',
+        meta: days.length ? 'معدلك ' + MOODS[Math.max(0, Math.min(4, Math.round(4 - avg)))][0] : '',
         html: '<div class="md-pick">' + MOODS.map((x, i) => '<button type="button" data-a="set" data-v="' + i + '" class="' + (cur === i ? 'on' : '') + '" style="--mc:' + x[2] + '" aria-label="' + x[1] + '"><span>' + x[0] + '</span><small>' + x[1] + '</small></button>').join('') + '</div>' +
-          '<div class="md-cal">' + [...Array(first)].map(() => '<i class="pad"></i>').join('') + [...Array(dim)].map((_, i) => { const k = y + '-' + String(m + 1).padStart(2, '0') + '-' + String(i + 1).padStart(2, '0'), v = L[k]; return '<i' + (v != null ? ' style="--mc:' + MOODS[v][2] + '" class="on"' : (i + 1 === now.getDate() ? ' class="now"' : '')) + ' title="' + (i + 1) + '"></i>'; }).join('') + '</div>'
+          (cur != null ? '<div class="md-acts"><small class="w-sub">وش سويت اليوم؟</small><div>' + ACTS.map(([a, ic]) => '<button type="button" data-a="act" data-v="' + a + '" class="' + ((A[k0] || []).includes(a) ? 'on' : '') + '">' + ic + ' ' + a + '</button>').join('') + '</div></div>' : '') +
+          (insight ? '<div class="md-ins">💡 ' + esc(insight) + '</div>' : '') +
+          '<div class="w-seg md-tabs"><button type="button" data-a="view" data-v="m" class="' + (view === 'm' ? 'on' : '') + '">الشهر</button><button type="button" data-a="view" data-v="y" class="' + (view === 'y' ? 'on' : '') + '">السنة بالبكسل</button></div>' +
+          (view === 'y' ? year : month)
       };
     },
-    act: { set: (w, el) => { (w.log = w.log || {})[today()] = +el.dataset.v; vibrate(15); } }
+    act: {
+      set: (w, el) => { (w.log = w.log || {})[today()] = +el.dataset.v; vibrate(15); },
+      act: (w, el) => { w.acts = w.acts || {}; const a = w.acts[today()] = w.acts[today()] || [], v = el.dataset.v, i = a.indexOf(v); if (i >= 0) a.splice(i, 1); else a.push(v); },
+      view: (w, el) => { w.view = el.dataset.v; }
+    }
   });
 
   // ---------- الوزن ----------
