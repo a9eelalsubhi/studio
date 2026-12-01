@@ -46,14 +46,23 @@
       const L = w.log || {}, ds = lastDays(7), vals = ds.map(d => L[ymd(d)] ? hrs(L[ymd(d)].a, L[ymd(d)].b) : 0);
       const got = vals.filter(Boolean), avg = got.length ? got.reduce((a, b) => a + b, 0) / got.length : 0;
       const t = L[today()] || { a: '23:30', b: '06:30' };
-      const fh = h => NUM(Math.floor(h)) + (h % 1 >= .25 ? (h % 1 >= .75 ? '¾' : '½') : '');
+      const fh = h => { const r = Math.round(h * 4) / 4; return String(Number.isInteger(r) ? r : r.toFixed(r * 4 % 2 ? 2 : 1)); };
+      const goal = w.goal || 7.5, debt = got.reduce((s, v) => s + Math.max(0, goal - v), 0);
+      const beds = ds.map(d => L[ymd(d)]).filter(Boolean).map(x => { const [h, m] = x.a.split(':').map(Number); let v = h * 60 + m; if (v < 12 * 60) v += 1440; return v; });
+      const mb = beds.length ? beds.reduce((a, b) => a + b, 0) / beds.length : 0, cons = beds.length ? Math.round(beds.filter(v => Math.abs(v - mb) <= 30).length / beds.length * 100) : 0;
+      const score = got.length ? Math.round(Math.min(100, avg / goal * 70 + cons * .3)) : 0;
+      // متى أنام؟ دورات 90 دقيقة + 15 دقيقة لين تغفى (تقديري)
+      const wake = w.wake || '06:30', [wh, wm] = wake.split(':').map(Number), wmin = wh * 60 + wm;
+      const bedFor = c => { let v = wmin - c * 90 - 15; while (v < 0) v += 1440; return String(Math.floor(v / 60) % 24).padStart(2, '0') + ':' + String(v % 60).padStart(2, '0'); };
       return {
         meta: avg ? 'المعدل ' + fh(avg) + ' ساعة' : '',
-        html: '<div class="sl">' + ds.map((d, i) => '<div class="sl-c' + (i === 6 ? ' now' : '') + '"><i style="--h:' + Math.min(100, vals[i] / 10 * 100) + '%" class="' + (vals[i] && vals[i] < (w.goal || 7) - 1 ? 'low' : '') + '"></i><small>' + DN[d.getDay()].slice(0, 2) + '</small></div>').join('') + '<span class="sl-goal" style="--g:' + ((w.goal || 7.5) / 10 * 100) + '%"></span></div>' +
+        html: (got.length ? '<div class="sl-top"><div class="sl-sc" style="--s:' + score + '"><b>' + score + '</b><small>تقييم نومك</small></div><div class="sl-kp"><span><small>دين النوم هالأسبوع</small><b class="' + (debt > 3 ? 'late' : '') + '">' + (debt ? fh(debt) + ' ساعة' : 'ما عليك شي 👌') + '</b></span><span><small>انتظام وقت النوم</small><b>' + cons + '%</b></span></div></div>' : '') +
+          '<div class="sl">' + ds.map((d, i) => '<div class="sl-c' + (i === 6 ? ' now' : '') + '"><i style="--h:' + Math.min(100, vals[i] / 10 * 100) + '%" class="' + (vals[i] && vals[i] < (w.goal || 7) - 1 ? 'low' : '') + '"></i><small>' + DN[d.getDay()].slice(0, 2) + '</small></div>').join('') + '<span class="sl-goal" style="--g:' + ((w.goal || 7.5) / 10 * 100) + '%"></span></div>' +
+          '<div class="sl-cyc"><small>تبي تصحى ' + MW.util.timeIn('data-a="wake" data-on="change"', wake, 'وقت الصحيان') + ' مرتاح؟ نام الساعة:</small><div>' + [6, 5, 4].map(c => '<span' + (c === 5 ? ' class="best"' : '') + '><b>' + MW.util.fmtTime(bedFor(c)) + '</b><small>' + c + ' دورات · ' + (c * 1.5) + ' س</small></span>').join('') + '</div><small class="w-src">تقدير بدورات 90 دقيقة، والنوم يختلف من شخص لشخص.</small></div>' +
           '<form class="w-row sl-f" data-a="log"><span class="w-sub w-row">نمت ' + MW.util.timeIn('name="a"', t.a, 'نمت') + '</span><span class="w-sub w-row">صحيت ' + MW.util.timeIn('name="b"', t.b, 'صحيت') + '</span><button class="wb pri">سجّل</button></form>'
       };
     },
-    act: { log: (w, f) => { (w.log = w.log || {})[today()] = { a: f.a.value, b: f.b.value }; vibrate(20); } }
+    act: { wake: (w, el) => { if (el.value) w.wake = el.value; }, log: (w, f) => { (w.log = w.log || {})[today()] = { a: f.a.value, b: f.b.value }; vibrate(20); } }
   });
 
   // ---------- الخطوات ----------
@@ -95,39 +104,6 @@
       take: (w, el) => { w.taken = w.taken || {}; const d = w.taken[today()] = w.taken[today()] || {}; d[el.dataset.id] = !d[el.dataset.id]; for (const k of Object.keys(w.taken)) if (k < ymd(new Date(Date.now() - 7 * 864e5))) delete w.taken[k]; },
       del: MW.listAct.del,
       add: (w, f) => { const t = f.t.value.trim(); if (!t) return false; (w.items = w.items || []).push({ id: uid(), t, time: f.time.value || '09:00' }); if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); }
-    }
-  });
-
-  // ---------- المزاج ----------
-  const MOODS = [['😄', 'رايق', '#7be0a6'], ['🙂', 'زين', '#9fd3ff'], ['😐', 'عادي', '#d8c3a5'], ['😔', 'متضايق', '#b4a0e6'], ['😣', 'تعبان', '#ff8a8a']];
-  const ACTS = [['رياضة', '🏃'], ['عائلة', '👨‍👩‍👧'], ['ربع', '🧑‍🤝‍🧑'], ['نوم زين', '😴'], ['شغل', '💼'], ['دراسة', '📚'], ['صلاة بوقتها', '🕌'], ['قهوة', '☕'], ['طلعة', '🚗'], ['جوال كثير', '📱'], ['أكل صحي', '🥗'], ['قراءة', '📖']];
-  MW.register('mood', {
-    cat: 'health', name: 'المزاج', icon: 'smile', hue: 'var(--c-social)', hint: 'مزاجك ونشاطاتك، ونكتشف وش يسعدك', title: 'مزاجي',
-    init: w => { w.log = {}; w.acts = {}; },
-    render: w => {
-      const L = w.log || {}, A = w.acts || {}, now = new Date(), y = now.getFullYear(), m = now.getMonth(), dim = new Date(y, m + 1, 0).getDate(), first = new Date(y, m, 1).getDay();
-      const k0 = today(), cur = L[k0], view = w.view || 'm';
-      // الاكتشاف: وش النشاط اللي يجي مع أحسن أيامك؟
-      const days = Object.keys(L), avg = days.length ? days.reduce((s, k) => s + (4 - L[k]), 0) / days.length : 0;
-      const by = {}; days.forEach(k => (A[k] || []).forEach(a => { by[a] = by[a] || [0, 0]; by[a][0] += 4 - L[k]; by[a][1]++; }));
-      const best = Object.entries(by).filter(([, v]) => v[1] >= 3).map(([a, v]) => [a, v[0] / v[1]]).sort((p, q) => q[1] - p[1])[0];
-      const insight = best && best[1] > avg + .3 ? 'أيامك أحلى لما: ' + (ACTS.find(x => x[0] === best[0]) || ['', ''])[1] + ' ' + best[0] : '';
-      const cell = (k, label) => { const v = L[k]; return '<i' + (v != null ? ' style="--mc:' + MOODS[v][2] + '" class="on"' : k === k0 ? ' class="now"' : '') + ' title="' + label + (v != null ? ' · ' + MOODS[v][1] : '') + '"></i>'; };
-      const month = '<div class="md-cal">' + [...Array(first)].map(() => '<i class="pad"></i>').join('') + [...Array(dim)].map((_, i) => cell(y + '-' + String(m + 1).padStart(2, '0') + '-' + String(i + 1).padStart(2, '0'), String(i + 1))).join('') + '</div>';
-      const year = '<div class="md-yr">' + [...Array(12)].map((_, mo) => '<div><small>' + 'يفمأمييأسأند'[mo] + '</small>' + [...Array(new Date(y, mo + 1, 0).getDate())].map((_, d) => cell(y + '-' + String(mo + 1).padStart(2, '0') + '-' + String(d + 1).padStart(2, '0'), (d + 1) + '/' + (mo + 1))).join('') + '</div>').join('') + '</div>';
-      return {
-        meta: days.length ? 'معدلك ' + MOODS[Math.max(0, Math.min(4, Math.round(4 - avg)))][0] : '',
-        html: '<div class="md-pick">' + MOODS.map((x, i) => '<button type="button" data-a="set" data-v="' + i + '" class="' + (cur === i ? 'on' : '') + '" style="--mc:' + x[2] + '" aria-label="' + x[1] + '"><span>' + x[0] + '</span><small>' + x[1] + '</small></button>').join('') + '</div>' +
-          (cur != null ? '<div class="md-acts"><small class="w-sub">وش سويت اليوم؟</small><div>' + ACTS.map(([a, ic]) => '<button type="button" data-a="act" data-v="' + a + '" class="' + ((A[k0] || []).includes(a) ? 'on' : '') + '">' + ic + ' ' + a + '</button>').join('') + '</div></div>' : '') +
-          (insight ? '<div class="md-ins">💡 ' + esc(insight) + '</div>' : '') +
-          '<div class="w-seg md-tabs"><button type="button" data-a="view" data-v="m" class="' + (view === 'm' ? 'on' : '') + '">الشهر</button><button type="button" data-a="view" data-v="y" class="' + (view === 'y' ? 'on' : '') + '">السنة بالبكسل</button></div>' +
-          (view === 'y' ? year : month)
-      };
-    },
-    act: {
-      set: (w, el) => { (w.log = w.log || {})[today()] = +el.dataset.v; vibrate(15); },
-      act: (w, el) => { w.acts = w.acts || {}; const a = w.acts[today()] = w.acts[today()] || [], v = el.dataset.v, i = a.indexOf(v); if (i >= 0) a.splice(i, 1); else a.push(v); },
-      view: (w, el) => { w.view = el.dataset.v; }
     }
   });
 

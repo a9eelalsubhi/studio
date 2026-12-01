@@ -158,17 +158,6 @@ html[data-tone="light"] .mt-blk { color: #fff; }
 .wt2-wk div { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; }
 .wt2-wk i { width: 100%; max-width: 22px; height: var(--h); min-height: 3px; border-radius: 6px 6px 3px 3px; background: color-mix(in srgb, var(--wc) 45%, transparent); }
 .wt2-wk i.ok { background: var(--wc); } .wt2-wk small { font-size: 10.5px; color: var(--ink-3); } .wt2-wk .now small { color: var(--wc); font-weight: 800; }
-/* ===== المزاج: نشاطات واكتشاف وسنة بالبكسل ===== */
-.md-acts > div { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
-.md-acts button { border: 1px solid var(--line-2); background: transparent; color: var(--ink-2); border-radius: 99px; padding: 5px 10px; font: inherit; font-size: 12.5px; cursor: pointer; }
-.md-acts button.on { background: color-mix(in srgb, var(--wc) 22%, transparent); border-color: var(--wc); color: var(--ink); }
-.md-ins { padding: 8px 12px; border-radius: 12px; background: linear-gradient(90deg, color-mix(in srgb, var(--wc) 20%, transparent), transparent); font-size: 13.5px; }
-.md-tabs { align-self: flex-start; }
-.md-yr { display: flex; flex-direction: column; gap: 2px; }
-.md-yr > div { display: grid; grid-template-columns: 14px repeat(31, 1fr); gap: 2px; align-items: center; }
-.md-yr small { font-size: 9.5px; color: var(--ink-3); }
-.md-yr i { aspect-ratio: 1; border-radius: 2px; background: rgba(var(--tint-rgb), .07); }
-.md-yr i.on { background: var(--mc); } .md-yr i.now { box-shadow: inset 0 0 0 1px var(--ink); }
 /* ===== سلاسلي: خريطة حرارية لكل عادة ===== */
 .hb-list { display: flex; flex-direction: column; gap: 10px; }
 .hb { position: relative; padding: 10px; border-radius: 16px; background: linear-gradient(160deg, color-mix(in srgb, var(--hc) 16%, transparent), rgba(var(--tint-rgb), .03)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hc) 28%, transparent); }
@@ -202,3 +191,54 @@ html[data-tone="light"] .mt-blk { color: #fff; }
 .ex-q { display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
 .ex-q button { flex-shrink: 0; border: 1px solid var(--line-2); background: rgba(var(--tint-rgb), .04); color: var(--ink-2); border-radius: 99px; padding: 6px 11px; font: inherit; font-size: 12.5px; cursor: pointer; }
 .ex-q button.on { background: color-mix(in srgb, var(--wc) 22%, transparent); border-color: var(--wc); color: var(--ink); }
+
+/* ===== التركيز: شجرة وغابة وأسبوع ===== */
+.fc-in { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 0; }
+.fc-in b { font-size: 30px !important; line-height: 1; }
+.fc-pl { width: 58px; height: 58px; margin-bottom: 2px; transition: filter .4s; }
+.fc-pl.dead { filter: grayscale(.6); transform: rotate(-4deg); }
+.fc-cup { font-size: 34px; line-height: 1.4; }
+.fc-forest { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border-radius: 12px; background: linear-gradient(90deg, rgba(95, 208, 143, .14), transparent); }
+.fc-forest > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; } .fc-forest small { font-size: 11.5px; color: var(--ink-2); }
+.fc-forest span { font-size: 18px; letter-spacing: 1px; white-space: nowrap; overflow: hidden; } .fc-forest i { font-style: normal; font-size: 12.5px; color: var(--ink-2); letter-spacing: 0; }
+.fc-forest b { font-size: 20px; font-weight: 800; color: #5fd08f; white-space: nowrap; }
+.fc-wk { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; height: 54px; }
+.fc-wk div { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; }
+.fc-wk i { width: 100%; max-width: 20px; height: var(--h); min-height: 3px; border-radius: 6px 6px 3px 3px; background: color-mix(in srgb, var(--wc) 55%, transparent); }
+.fc-wk .now i { background: var(--wc); } .fc-wk small { font-size: 10.5px; color: var(--ink-3); }
+/* ===== الأهداف: خط الوتيرة ===== */
+.gl2 { display: flex; flex-direction: column; gap: 10px; }
+.gl2-i { padding: 10px 12px; border-radius: 14px; background: rgba(var(--tint-rgb), .045); display: flex; flex-direction: column; gap: 7px; --gc: #7be0a6; }
+.gl2-i.late { --gc: #ff8a7a; } .gl2-i.done { --gc: #ffd28a; }
+.gl2-i b { font-size: 14.5px; }
+.gl2-st { font-size: 11.5px; font-weight: 700; padding: 3px 9px; border-radius: 99px; color: #0d1326; background: var(--gc); white-space: nowrap; }
+.gl2-bar { position: relative; height: 10px; border-radius: 99px; background: rgba(var(--tint-rgb), .1); }
+.gl2-bar i { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: inherit; background: var(--gc); transition: width .6s cubic-bezier(.16, 1, .3, 1); }
+.gl2-bar em { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-inline-start: -1px; background: var(--ink); border-radius: 2px; box-shadow: 0 0 0 2px rgba(0, 0, 0, .25); }
+.gl2-n { font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.gl2-a { gap: 5px; } .gl2-a .w-x { margin-inline-start: auto; }
+/* ===== القراءة: التحدي ورف الكتب ===== */
+.rd-ch { padding: 10px 12px; border-radius: 14px; background: linear-gradient(135deg, color-mix(in srgb, var(--wc) 22%, transparent), rgba(var(--tint-rgb), .03)); display: flex; flex-direction: column; gap: 7px; }
+.rd-ch > div { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.rd-ch small { font-size: 12px; color: var(--ink-2); } .rd-ch b { font-size: 22px; font-weight: 800; }
+.rd-ch span { font-size: 12.5px; font-weight: 700; margin-inline-start: auto; } .rd-ch span.ok { color: #7be0a6; } .rd-ch span.late { color: #ff9b8a; }
+.rd-shelf { display: flex; align-items: flex-end; gap: 3px; height: 70px; padding: 0 6px; border-bottom: 4px solid #6b4a2f; border-radius: 0 0 4px 4px; overflow: hidden; }
+.rd-shelf i { flex: 0 0 18px; height: var(--hh); border-radius: 3px 3px 0 0; background: linear-gradient(90deg, color-mix(in srgb, var(--sp) 80%, #000), var(--sp) 40%, color-mix(in srgb, var(--sp) 85%, #000)); position: relative; overflow: hidden; }
+.rd-shelf i span { position: absolute; inset: 4px 0; writing-mode: vertical-rl; font-size: 9px; color: rgba(255, 255, 255, .9); white-space: nowrap; overflow: hidden; text-align: center; font-style: normal; }
+/* ===== النوم: التقييم ودين النوم ومتى تنام ===== */
+.sl-top { display: flex; align-items: center; gap: 12px; }
+.sl-sc { width: 84px; height: 84px; flex-shrink: 0; border-radius: 50%; display: grid; place-content: center; text-align: center; background: radial-gradient(closest-side, var(--panel-solid, #141a33) 78%, transparent 80% 100%), conic-gradient(var(--wc) calc(var(--s) * 1%), rgba(var(--tint-rgb), .1) 0); }
+.sl-sc b { font-size: 26px; font-weight: 800; line-height: 1; } .sl-sc small { font-size: 9.5px; color: var(--ink-2); }
+.sl-kp { flex: 1; display: grid; gap: 6px; } .sl-kp span { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 10px; border-radius: 10px; background: rgba(var(--tint-rgb), .05); }
+.sl-kp small { font-size: 11.5px; color: var(--ink-2); } .sl-kp b { font-size: 14px; } .sl-kp b.late { color: #ff9b8a; }
+.sl-cyc { padding: 10px; border-radius: 14px; background: linear-gradient(160deg, color-mix(in srgb, var(--wc) 16%, transparent), transparent); display: flex; flex-direction: column; gap: 7px; }
+.sl-cyc > small { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12.5px; color: var(--ink-2); }
+.sl-cyc > div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.sl-cyc span { display: flex; flex-direction: column; align-items: center; padding: 7px 4px; border-radius: 12px; background: rgba(var(--tint-rgb), .06); }
+.sl-cyc span.best { background: color-mix(in srgb, var(--wc) 30%, transparent); box-shadow: inset 0 0 0 1.5px var(--wc); }
+.sl-cyc span b { font-size: 15px; } .sl-cyc span small { font-size: 10px; color: var(--ink-2); }
+.sl-sc { position: relative; background: none; }
+.sl-sc::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(var(--wc) calc(var(--s) * 1%), rgba(var(--tint-rgb), .1) 0); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 8px), #000 calc(100% - 7px)); mask: radial-gradient(farthest-side, transparent calc(100% - 8px), #000 calc(100% - 7px)); }
+.fc-dial .fc-in svg.fc-pl { position: static; inset: auto; transform: none; width: 56px; height: 56px; }
+.fc-dial .fc-in svg.fc-pl.dead { transform: rotate(-4deg); }
+.fc-dial { width: 170px; height: 170px; }

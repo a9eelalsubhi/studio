@@ -206,15 +206,20 @@
     init: w => { w.items = []; },
     render: w => {
       const its = w.items || [], cur = its.filter(x => x.p < x.total), done = its.filter(x => x.p >= x.total);
+      const y = new Date().getFullYear(), doneY = done.filter(x => (x.fin || '').startsWith(String(y)) || !x.fin).length, goal = w.goal || 0;
+      const yp = (Date.now() - new Date(y, 0, 1)) / (new Date(y + 1, 0, 1) - new Date(y, 0, 1)), exp = goal * yp, diff = Math.round(doneY - exp);
+      const SP = ['#c9874a', '#5e8fd6', '#6fb38a', '#b4a0e6', '#e58fb3', '#d9c76a'];
       return {
-        meta: done.length ? NUM(done.length) + ' خلصتها' : '',
-        html: '<div class="rd">' + cur.map(x => '<div class="rd-b"><div class="w-row sp"><b>' + esc(x.t) + '</b><button type="button" class="w-x" data-a="del" data-id="' + x.id + '">' + I('x') + '</button></div>' + bar(x.p, x.total) +
-          '<div class="w-row sp w-sub"><span>صفحة ' + NUM(x.p) + ' من ' + NUM(x.total) + '</span><span class="w-row"><button type="button" class="wb" data-a="pg" data-id="' + x.id + '" data-v="10">+10</button><button type="button" class="wb" data-a="pg" data-id="' + x.id + '" data-v="25">+25</button></span></div></div>').join('') + '</div>' +
-          (done.length ? '<div class="w-row">' + done.slice(-6).map(x => '<span class="w-chip">' + I('check') + esc(x.t) + '</span>').join('') + '</div>' : '') +
+        meta: doneY ? doneY + ' كتاب هالسنة' : '',
+        html: (goal ? '<div class="rd-ch"><div><small>تحدي ' + y + '</small><b>' + doneY + ' / ' + goal + '</b><span class="' + (diff >= 0 ? 'ok' : 'late') + '">' + (doneY >= goal ? '🏆 خلصت التحدي!' : diff > 0 ? 'متقدم ' + diff + ' 👏' : diff === 0 ? 'على الخط 👌' : 'متأخر ' + (-diff) + ' كتاب') + '</span></div>' + bar(doneY, goal) + '</div>'
+            : '<button type="button" class="wb sm ghost" data-a="goal" style="align-self:flex-start">🎯 حط تحدي قراءة لسنة ' + y + '</button>') +
+          '<div class="rd">' + cur.map(x => '<div class="rd-b"><div class="w-row sp"><b>' + esc(x.t) + '</b><button type="button" class="w-x" data-a="del" data-id="' + x.id + '">' + I('x') + '</button></div>' + bar(x.p, x.total) +
+          '<div class="w-row sp w-sub"><span>صفحة ' + NUM(x.p) + ' من ' + NUM(x.total) + (x.start && x.p ? ' · تخلصه بعد ~' + Math.max(1, Math.ceil((x.total - x.p) / Math.max(1, x.p / Math.max(1, Math.ceil((Date.now() - new Date(x.start + 'T00:00')) / 864e5))))) + ' يوم' : '') + '</span><span class="w-row"><button type="button" class="wb" data-a="pg" data-id="' + x.id + '" data-v="10">+10</button><button type="button" class="wb" data-a="pg" data-id="' + x.id + '" data-v="25">+25</button></span></div></div>').join('') + '</div>' +
+          (done.length ? '<div class="rd-shelf" title="الكتب اللي خلصتها">' + done.slice(-14).map((x, i) => '<i style="--sp:' + SP[i % SP.length] + ';--hh:' + (70 + (x.total % 30)) + '%" title="' + esc(x.t) + '"><span>' + esc(x.t) + '</span></i>').join('') + '</div>' : '') +
           '<form class="w-form" data-a="add"><input class="w-in" name="t" placeholder="اسم الكتاب"><input type="number" class="w-in" name="n" placeholder="الصفحات" style="max-width:80px"><button class="wb ic">' + I('plus') + '</button></form>'
       };
     },
-    act: { del: MW.listAct.del, pg: (w, el) => { const x = w.items.find(i => i.id === el.dataset.id); if (x) { x.p = Math.min(x.total, x.p + +el.dataset.v); if (x.p >= x.total) { vibrate([50, 40, 90]); MW.util.toast('خلصت «' + x.t + '» 📚 عاش!'); } } }, add: (w, f) => { const t = f.t.value.trim(); if (!t) return false; (w.items = w.items || []).push({ id: uid(), t, p: 0, total: +f.n.value || 200 }); } }
+    act: { goal: w => { const v = +prompt('كم كتاب ودك تقرأ هالسنة؟', '12'); if (v > 0) w.goal = Math.min(365, Math.round(v)); else return false; }, del: MW.listAct.del, pg: (w, el) => { const x = w.items.find(i => i.id === el.dataset.id); if (x) { x.p = Math.min(x.total, x.p + +el.dataset.v); if (x.p >= x.total) { x.fin = today(); vibrate([50, 40, 90]); MW.util.toast('خلصت «' + x.t + '» 📚 عاش!'); } } }, add: (w, f) => { const t = f.t.value.trim(); if (!t) return false; (w.items = w.items || []).push({ id: uid(), t, p: 0, total: +f.n.value || 200, start: today() }); } }
   });
 
   // ---------- ألبوم الذكريات ----------

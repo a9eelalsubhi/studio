@@ -127,6 +127,8 @@
     if (editing()) decorateOne(el);
   }
   function renderWidgets() {
+    // أقسام انشالت من المكتبة (مثل «مزاجي»): نشيلها من مواقع الناس بهدوء
+    if ((D().widgets || []).some(w => w.type === 'mood')) D().widgets = D().widgets.filter(w => w.type !== 'mood');
     const ws = D().widgets || (D().widgets = []);
     const ids = new Set(ws.map(w => w.id));
     $$('.wdg').forEach(el => { if (!ids.has(el.dataset.blk)) el.remove(); });
