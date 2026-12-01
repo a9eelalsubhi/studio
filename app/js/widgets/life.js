@@ -5,12 +5,30 @@
   const BLUE = 'var(--blue)', CYAN = 'var(--cyan)';
 
   // ---------- المقاضي ----------
+  const SHOP_CAT = [['ألبان وبيض', '🥛', /حليب|لبن|زبادي|جبن|قشط|زبد|بيض|روب|لبنه/], ['مخبوزات', '🍞', /خبز|صامولي|تميس|توست|كرواسون|بسكويت|كيك|معمول/], ['خضار وفواكه', '🥬', /طماط|بصل|خيار|بطاط|خس|جزر|ليمون|تفاح|موز|برتقال|عنب|فراول|بقدونس|كزبر|ثوم|فلفل|بطيخ|مانجو|افوكادو|نعناع|فواكه|خضار/], ['لحوم ودواجن', '🍗', /دجاج|لحم|سمك|كبد|نقانق|برجر|روبيان|مفروم/],
+    ['المخزن', '🥫', /رز|ارز|معكرون|سكر|ملح|زيت|طحين|عدس|فول|تون|بهار|شاي|قهو|هيل|عسل|تمر|مربى|كاتشب|مايونيز|شوفان|كورن/], ['مشروبات', '🥤', /ماء|موي|عصير|بيبسي|كولا|مشروب|صودا|حمضيات/], ['منظفات وعناية', '🧴', /صابون|شامبو|معجون|فرش|مناديل|كلينكس|تايد|كلوركس|منظف|اكياس|ورق|ديتول|مزيل|حفاض/], ['أخرى', '🛒', /./]];
+  const SHOP_IC = [[/حليب/, '🥛'], [/خبز|تميس|صامولي/, '🍞'], [/بيض/, '🥚'], [/جبن/, '🧀'], [/زبد/, '🧈'], [/دجاج/, '🍗'], [/لحم|مفروم/, '🥩'], [/سمك/, '🐟'], [/روبيان/, '🦐'], [/رز|ارز/, '🍚'], [/طماط/, '🍅'], [/بصل/, '🧅'], [/خيار/, '🥒'], [/بطاط/, '🥔'], [/تفاح/, '🍎'], [/موز/, '🍌'], [/برتقال/, '🍊'], [/ليمون/, '🍋'], [/عنب/, '🍇'], [/فراول/, '🍓'], [/بطيخ/, '🍉'], [/خس|بقدونس|كزبر|نعناع/, '🥬'], [/جزر/, '🥕'], [/ثوم/, '🧄'], [/فلفل/, '🌶️'], [/افوكادو/, '🥑'],
+    [/قهو/, '☕'], [/شاي/, '🍵'], [/ماء|موي/, '💧'], [/عصير/, '🧃'], [/بيبسي|كولا|مشروب|صودا/, '🥤'], [/مناديل|ورق|كلينكس/, '🧻'], [/صابون/, '🧼'], [/شامبو|منظف|كلوركس|تايد|ديتول/, '🧴'], [/معجون|فرش/, '🪥'], [/زيت/, '🫒'], [/ملح/, '🧂'], [/سكر/, '🍬'], [/معكرون/, '🍝'], [/تون/, '🥫'], [/عسل/, '🍯'], [/تمر/, '🌴'], [/بسكويت/, '🍪'], [/شوكولا|كاكاو/, '🍫'], [/ايسكريم|آيسكريم/, '🍦'], [/كيك/, '🍰'], [/زبادي|لبن|روب/, '🥛']];
+  const shopNorm = t => String(t).replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+  const shopIc = t => { const n = shopNorm(t); for (const [re, ic] of SHOP_IC) if (re.test(n)) return ic; return (SHOP_CAT.find(([, , re]) => re.test(n)) || SHOP_CAT[SHOP_CAT.length - 1])[1]; };
+  const shopCat = t => { const n = shopNorm(t); return SHOP_CAT.findIndex(([, , re]) => re.test(n)); };
   MW.register('shopping', {
-    cat: 'life', name: 'قائمة المقاضي', icon: 'cart', hue: 'var(--mint)', hint: 'قل «ضيف حليب وخبز» وتنضاف', title: 'المقاضي',
+    cat: 'life', name: 'قائمة المقاضي', icon: 'cart', hue: 'var(--mint)', hint: 'مربعات بأيقونات حسب القسم، وقل «ضيف حليب وخبز» وتنضاف', title: 'المقاضي',
     init: w => { w.items = []; },
-    render: w => { const its = w.items || [], left = its.filter(x => !x.done).length; return { meta: left ? NUM(left) + ' غرض' : its.length ? 'كله بالسلة ✓' : '', html: MW.listUI(its.slice().sort((a, b) => a.done - b.done), { ph: 'حليب، خبز، بيض… (افصل بفاصلة)' }) + (its.some(x => x.done) ? '<button type="button" class="wb" data-a="clear" style="align-self:flex-start">' + I('trash') + 'شيل اللي اشتريته</button>' : '') }; },
+    render: w => {
+      const its = w.items || [], need = its.filter(x => !x.done), got = its.filter(x => x.done).slice(-12).reverse();
+      const tile = x => '<button type="button" class="sh-t' + (x.done ? ' got' : '') + '" data-a="tog" data-id="' + x.id + '" title="' + (x.done ? 'رجّعه للقائمة' : 'اشتريته') + '"><span>' + shopIc(x.t) + '</span><b>' + esc(x.t) + '</b></button>';
+      const groups = SHOP_CAT.map((c, i) => [c, need.filter(x => shopCat(x.t) === i)]).filter(([, l]) => l.length), big = need.length > 18 && groups.length > 1;
+      return {
+        meta: need.length ? NUM(need.length) + ' غرض' : its.length ? 'كله بالسلة ✓' : '',
+        html: (groups.length ? (big ? groups.map(([c, l]) => '<div class="sh-g"><small>' + c[1] + ' ' + c[0] + '</small><div class="sh-grid">' + l.map(tile).join('') + '</div></div>').join('') : '<div class="sh-g"><div class="sh-grid">' + groups.map(([, l]) => l.map(tile).join('')).join('') + '</div></div>') : (its.length ? '<div class="w-empty">كل شي انشرى 🎉</div>' : '')) +
+          (got.length ? '<div class="sh-g sh-got"><div class="w-row sp"><small>اشتريتها مؤخراً · اضغط ترجعها</small><button type="button" class="wb sm ghost" data-a="clear">' + I('trash') + 'امسحها</button></div><div class="sh-grid">' + got.map(tile).join('') + '</div></div>' : '') +
+          '<form class="w-form" data-a="add"><input class="w-in" name="t" placeholder="حليب، خبز، بيض… (افصل بفاصلة)" aria-label="أضف للمقاضي"><button class="wb ic" aria-label="إضافة">' + I('plus') + '</button></form>'
+      };
+    },
     act: Object.assign({}, MW.listAct, {
-      add: (w, f) => { const v = f.t.value.trim(); if (!v) return false; v.split(/[،,]|\sو(?=\S)/).map(s => s.trim()).filter(Boolean).forEach(t => (w.items = w.items || []).push({ id: uid(), t, done: false })); setTimeout(() => { const i = document.querySelector('[data-blk="' + w.id + '"] [data-a="add"] input'); i && i.focus(); }, 30); },
+      tog: (w, el) => { const x = (w.items || []).find(i => i.id === el.dataset.id); if (!x) return false; x.done = !x.done; vibrate(x.done ? 15 : 8); },
+      add: (w, f) => { const v = f.t.value.trim(); if (!v) return false; v.split(/[،,]|\sو(?!رق|رد|جب|سا|ايت)(?=\S)/).map(s => s.trim()).filter(Boolean).forEach(t => { const ex = (w.items || []).find(x => shopNorm(x.t) === shopNorm(t)); if (ex) ex.done = false; else (w.items = w.items || []).push({ id: uid(), t, done: false }); }); setTimeout(() => { const i = document.querySelector('[data-blk="' + w.id + '"] [data-a="add"] input'); i && i.focus(); }, 30); },
       clear: w => { w.items = (w.items || []).filter(x => !x.done); }
     })
   });
@@ -119,9 +137,20 @@
       const now = new Date(), dow = now.getDay(), hm = now.toTimeString().slice(0, 5);
       const its = (w.items || []).slice().sort((a, b) => a.day - b.day || a.time.localeCompare(b.time));
       const tdy = its.filter(x => x.day === dow), next = tdy.find(x => x.time > hm);
+      const CLC = ['#7fb8ff', '#e58fb3', '#7be0a6', '#ffd28a', '#b4a0e6', '#61c5d1', '#ff9a62', '#d9c76a'];
+      const subjC = t => { let h = 0; for (const ch of String(t)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return CLC[h % CLC.length]; };
+      // الجاي: أقرب كلاس من الحين (حتى لو بأيام ثانية)، والحالي لو داخل وقته (نفترض 50 دقيقة)
+      const nowM = now.getDay() * 1440 + now.getHours() * 60 + now.getMinutes();
+      const occ = its.map(x => { const [h, m] = x.time.split(':').map(Number); let t = x.day * 1440 + h * 60 + m - nowM; if (t < -50) t += 7 * 1440; return { x, t }; }).sort((a, b) => a.t - b.t);
+      const cur = occ.find(o => o.t <= 0 && o.t > -50), nx = occ.find(o => o.t > 0);
+      const hrs = h => h === 1 ? 'ساعة' : h === 2 ? 'ساعتين' : h + (h <= 10 ? ' ساعات' : ' ساعة'), dys = d => d === 1 ? 'يوم' : d === 2 ? 'يومين' : d + ' أيام';
+      const inT = m => m < 60 ? m + ' دقيقة' : m < 1440 ? hrs(Math.floor(m / 60)) + (m % 60 ? ' و' + m % 60 + ' د' : '') : dys(Math.round(m / 1440));
+      const dayLbl = o => { const d = Math.floor((nowM % 1440 + o.t) / 1440); return d === 0 ? 'اليوم' : d === 1 ? 'بكرة' : DN[(dow + d) % 7]; };
+      const card = cur ? '<div class="cl-nx live" style="--sc:' + subjC(cur.x.t) + '"><small>● الحين</small><b>' + esc(cur.x.t) + '</b><span>باقي ' + inT(50 + cur.t) + ' تقريباً</span></div>'
+        : nx ? '<div class="cl-nx" style="--sc:' + subjC(nx.x.t) + '"><small>الكلاس الجاي · ' + dayLbl(nx) + ' ' + NUM(nx.x.time) + '</small><b>' + esc(nx.x.t) + '</b><span>بعد ' + inT(nx.t) + '</span></div>' : '';
       return {
         meta: next ? 'الجاي ' + esc(next.t) + ' ' + NUM(next.time) : tdy.length ? 'خلصت محاضرات اليوم' : '',
-        html: '<div class="cl">' + DN.map((n, d) => { const ds = its.filter(x => x.day === d); return '<div class="cl-d' + (d === dow ? ' now' : '') + '"><b>' + n + '</b>' + (ds.length ? ds.map(x => '<span class="' + (x === next ? 'nx' : '') + '">' + NUM(x.time) + ' ' + esc(x.t) + '<button type="button" class="w-x" data-a="del" data-id="' + x.id + '">' + I('x') + '</button></span>').join('') : '<small>—</small>') + '</div>'; }).join('') + '</div>' +
+        html: card + '<div class="cl">' + DN.map((n, d) => { const ds = its.filter(x => x.day === d); return '<div class="cl-d' + (d === dow ? ' now' : '') + '"><b>' + n + '</b>' + (ds.length ? ds.map(x => '<span class="' + (x === next ? 'nx' : '') + '" style="--sc:' + subjC(x.t) + '">' + NUM(x.time) + ' ' + esc(x.t) + '<button type="button" class="w-x" data-a="del" data-id="' + x.id + '">' + I('x') + '</button></span>').join('') : '<small>—</small>') + '</div>'; }).join('') + '</div>' +
           '<form class="w-form" data-a="add" style="flex-wrap:wrap"><input class="w-in" name="t" placeholder="المادة"><select class="w-in" name="d">' + DN.map((n, i) => '<option value="' + i + '"' + (i === Math.min(dow, 4) ? ' selected' : '') + '>' + n + '</option>').join('') + '</select>' + MW.util.timeIn('name="h"', '08:00', 'الوقت') + '<button class="wb ic">' + I('plus') + '</button></form>'
       };
     },

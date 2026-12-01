@@ -6,15 +6,16 @@
 
   // ---------- عداد التسبيح ----------
   const DHIKR = [['سبحان الله', 33], ['الحمد لله', 33], ['الله أكبر', 34]];
+  const TBP = [['سبحان الله', 33], ['الحمد لله', 33], ['الله أكبر', 34], ['لا إله إلا الله', 100], ['أستغفر الله', 100], ['سبحان الله وبحمده', 100], ['لا حول ولا قوة إلا بالله', 33], ['اللهم صل وسلم على نبينا محمد', 10]];
   MW.register('tasbeeh', {
     cat: 'deen', name: 'عداد التسبيح', icon: 'beads', hue: AMBER, hint: 'اضغط وسبّح، ويهتز كل 33', title: 'التسبيح',
     init: w => { w.n = 0; w.mode = 'seq'; w.day = today(); w.total = 0; },
     render: w => {
-      if (w.day !== today()) { w.day = today(); w.total = 0; }
+      if (w.day !== today()) { (w.hist = w.hist || {})[w.day] = w.total || 0; w.day = today(); w.total = 0; }
       const seq = w.mode === 'seq';
       let label = 'سبحان الله وبحمده', goal = 100, inCycle = w.n;
       if (seq) { let k = w.n % 100, i = 0; while (i < 2 && k >= DHIKR[i][1]) { k -= DHIKR[i][1]; i++; } label = DHIKR[i][0]; goal = DHIKR[i][1]; inCycle = k; }
-      else { goal = 33; inCycle = w.n % 33; label = w.free || 'أستغفر الله'; }
+      else { goal = w.goal || 33; inCycle = w.n % goal; label = w.free || 'أستغفر الله'; if (w.n && w.n % goal === 0) inCycle = goal; }
       const R = 46, beads = 33, lit = Math.round(inCycle / goal * beads);
       let svg = '<svg viewBox="0 0 120 120" class="tb-ring" aria-hidden="true">';
       for (let i = 0; i < beads; i++) { const a = -Math.PI / 2 + i * 2 * Math.PI / beads; svg += '<circle cx="' + (60 + R * Math.cos(a)).toFixed(1) + '" cy="' + (60 + R * Math.sin(a)).toFixed(1) + '" r="3.4" class="' + (i < lit ? 'on' : '') + '"/>'; }
@@ -23,11 +24,16 @@
         meta: 'اليوم ' + NUM(w.total),
         html: '<button type="button" class="tb-orb" data-a="tap" aria-label="سبّح">' + svg + '<span class="tb-n">' + NUM(inCycle) + '</span><span class="tb-l">' + esc(label) + '</span></button>' +
           '<div class="w-row sp"><div class="w-seg"><button type="button" data-a="mode" data-v="seq" class="' + (seq ? 'on' : '') + '">بعد الصلاة</button><button type="button" data-a="mode" data-v="free" class="' + (!seq ? 'on' : '') + '">حر</button></div>' +
-          '<button type="button" class="wb ic" data-a="reset" aria-label="من جديد">' + I('reset') + '</button></div>'
+          '<button type="button" class="wb ic" data-a="reset" aria-label="من جديد">' + I('reset') + '</button></div>' +
+          (!seq ? '<div class="tb-pre">' + TBP.concat((w.mine || []).map(t => [t, 33])).map(([t, g]) => '<button type="button" data-a="pick" data-v="' + esc(t) + '" data-g="' + g + '" class="' + ((w.free || 'أستغفر الله') === t ? 'on' : '') + '">' + esc(t) + ' <small>' + g + '</small></button>').join('') + '<button type="button" data-a="mine" class="tb-add">+ ذكر</button></div>' : '') +
+          (() => { const H = Object.assign({}, w.hist || {}, { [today()]: w.total || 0 }), wk = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); const k = MW.util.ymd(d); return { n: H[k] || 0, l: 'حنثرخجس'[d.getDay()], t: i === 6 }; }), mx = Math.max(100, ...wk.map(x => x.n));
+            return '<div class="tb-wk">' + wk.map(x => '<div class="' + (x.t ? 'now' : '') + '" title="' + x.n + '"><i style="--h:' + Math.round(x.n / mx * 100) + '"></i><small>' + x.l + '</small></div>').join('') + '</div>'; })()
       };
     },
     act: {
-      tap: w => { w.n++; w.total = (w.total || 0) + 1; const done = w.mode === 'seq' ? [33, 66, 100].includes(w.n % 100 || 100) : w.n % 33 === 0; vibrate(done ? [60, 40, 60] : 12); },
+      tap: w => { w.n++; w.total = (w.total || 0) + 1; const g = w.goal || 33, done = w.mode === 'seq' ? [33, 66, 100].includes(w.n % 100 || 100) : w.n % g === 0; vibrate(done ? [60, 40, 60] : 12); if (done && w.mode !== 'seq') MW.util.toast('أتممت ' + g + ' ✓ ' + (w.free || 'أستغفر الله')); },
+      pick: (w, el) => { w.free = el.dataset.v; w.goal = +el.dataset.g || 33; w.n = 0; },
+      mine: w => { const t = (prompt('اكتب الذكر:') || '').trim(); if (!t) return false; (w.mine = w.mine || []).push(t.slice(0, 60)); w.free = t.slice(0, 60); w.goal = 33; w.n = 0; },
       mode: (w, el) => { w.mode = el.dataset.v; w.n = 0; },
       reset: w => { w.n = 0; }
     }
