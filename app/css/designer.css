@@ -178,3 +178,4 @@
 .hadith-line:hover .hd-x, .hd-x:focus-visible { opacity: .85; }
 @media (hover: none) { .hd-x { opacity: .55; } }
 @media (prefers-reduced-motion: reduce) { .dz-sheet[open] { animation: none; } }
+@media (hover: none) and (pointer: coarse) { input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), select, textarea { font-size: 16px !important; } }

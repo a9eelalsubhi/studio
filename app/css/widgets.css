@@ -438,7 +438,7 @@ body.editing .dash [data-blk], body.editing .pg [data-blk] { padding-top: 46px !
 .cr-g.sm svg { width: 13px; height: 13px; }
 .cx-sel { width: auto; flex: 0 0 auto; padding-inline: 8px; }
 .cx-f { flex-wrap: wrap; }
-.cx-f .w-in:not(.cx-sel):not([type=number]):not([type=date]) { flex: 1 1 120px; min-width: 0; }
+.cx-f .w-in:not(.cx-sel):not([data-num]):not([type=date]) { flex: 1 1 120px; min-width: 0; }
 .cx-stg { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 3px; border-radius: 12px; background: rgba(var(--tint-rgb), .06); margin-bottom: 10px; }
 .cx-stg button { border: 0; background: transparent; color: var(--ink-2); font: inherit; font-size: 12px; padding: 6px 2px; border-radius: 9px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .cx-stg button b { font-size: 16px; color: var(--ink); font-variant-numeric: tabular-nums; }

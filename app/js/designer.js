@@ -81,7 +81,7 @@
       let h = '<h2>' + (mode === 'studio' ? 'وش يومك؟' : 'الأقسام') + '</h2><p class="dz-lead">ضيف الأقسام اللي تبغاها وتصفّحها. اضغط على أي مجموعة تنضاف كلها، وشيل اللي ما تبيه.</p>' +
         (lastUndo ? '<div class="dz-undo">✓ ' + esc(lastUndo.msg) + ' <button type="button" class="dz-btn dz-gh dz-sm" data-dz="undo">تراجع</button></div>' : '') +
         '<div class="dz-cgrid">' +
-        '<div class="dz-ccard added' + (open === 'home' ? ' open' : '') + '"><button type="button" class="dz-ch" data-dz="cat" data-v="home" aria-expanded="' + (open === 'home') + '"><span class="dz-ci">🏡</span><span class="dz-ct"><b>الرئيسية</b><small>' + NUM(homeOn) + ' من ' + NUM(HOME_BLKS.length) + ' ظاهرة · الجاي، الصلاة، حديث اليوم…</small></span><span class="dz-cs">' + (open === 'home' ? '−' : '✎') + '</span></button>' +
+        '<div class="dz-ccard added' + (open === 'home' ? ' open' : '') + '"><button type="button" class="dz-ch" data-dz="cat" data-v="home" aria-expanded="' + (open === 'home') + '"><span class="dz-ci">🏡</span><span class="dz-ct"><b>الرئيسية</b><small>' + NUM(homeOn) + ' من ' + NUM(HOME_BLKS.length) + ' ظاهرة · يومك، الصلاة، حديث اليوم…</small></span><span class="dz-cs">' + (open === 'home' ? '−' : '✎') + '</span></button>' +
         (open === 'home' ? '<div class="dz-chips">' + HOME_BLKS.map(([id, n]) => { const on = !hid.includes(id); return '<button type="button" class="dz-chip' + (on ? ' on' : '') + '" data-dz="blk" data-v="' + id + '" aria-pressed="' + on + '">' + (on ? '✓ ' : '+ ') + n + '</button>'; }).join('') + '</div>' : '') + '</div>' +
         CATSUI.map(([c, n, ic, d]) => {
           const list = Object.entries(all).filter(([, v]) => v.cat === c), on = list.filter(([id]) => have.has(id)).length;

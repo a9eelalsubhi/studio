@@ -395,3 +395,20 @@ html[data-bg="light"] .next .in { color: color-mix(in srgb, var(--c) 45%, #10203
 html[data-bg="light"] .td-i, html[data-bg="light"] .td-ok { color: color-mix(in srgb, var(--c) 55%, #10203a); }
 html[data-bg="light"] .td-r.late .td-x small, html[data-bg="light"] .td-r.late time { color: #8a5200; }
 html[data-bg="light"] button.td-b:hover, html[data-bg="light"] .bd-s { background: rgba(0, 0, 0, .05); }
+
+/* ============ ربط التطبيق المثبت ============ */
+.lk-cover { position: fixed; inset: 0; z-index: 999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; color: #fff; background: #0a1330; }
+.lk-cover b { font-size: 18px; } .lk-cover p { margin: 0; font-size: 14px; color: rgba(255, 255, 255, .75); }
+.lk-cover i { width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, .2); border-top-color: #7fb8ff; animation: lkSpin .8s linear infinite; }
+@keyframes lkSpin { to { transform: rotate(1turn); } }
+.lk-ol { margin: 0 0 14px; padding-inline-start: 20px; line-height: 2; font-size: 14px; }
+.lk-w { width: 100%; min-height: 46px; justify-content: center; } #lkAsk .lk-row { margin-top: 10px; } #lkAsk .lk-row input { min-height: 44px; font-size: 16px; }
+.lk-err { margin: 8px 0; min-height: 20px; font-size: 13px; color: var(--warn, #ffc857); }
+.lk-row[hidden] { display: none; }
+/* الآيفون يكبّر الصفحة لحاله لو خط الخانة أصغر من 16، فنخليها 16 على شاشات اللمس */
+@media (hover: none) and (pointer: coarse) {
+  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), select, textarea { font-size: max(16px, calc(16px / var(--zoom, 1))) !important; }
+}
+.wdg[data-type="worldclock"] li .wc-i { flex: none !important; }
+input[type=number] { -moz-appearance: textfield; appearance: textfield; } input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+@media (hover: none) and (pointer: coarse) { .w-in:not(textarea) { line-height: 1.7; padding-block: 6px; } .w-form .wb.ic, .w-row .wb.ic { flex: none; width: 42px; height: 42px; padding: 0; align-self: center; justify-content: center; } }

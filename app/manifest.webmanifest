@@ -4,7 +4,6 @@
   "description": "تقويمك ومهامك ومحاضراتك ومساعدك — في مكان واحد",
   "lang": "ar",
   "dir": "rtl",
-  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",

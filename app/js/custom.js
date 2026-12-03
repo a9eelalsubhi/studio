@@ -27,6 +27,14 @@
   const dateSync = e => { const i = e.target; if (!i.closest || !i.closest('.w-date')) return; const l = i.closest('.w-date'), t = l.querySelector('.w-date-t'); l.classList.toggle('has', !!i.value); t.textContent = i.value ? fmtPick(i) : t.dataset.ph; };
   document.addEventListener('input', dateSync, true); document.addEventListener('change', dateSync, true);
 
+  // خانات الأرقام: الآيفون العربي يعرضها ٢٧، فنخليها نص بكيبورد أرقام، ونقبل الأرقام العربية ونكتبها إنجليزي
+  document.addEventListener('input', e => {
+    const i = e.target; if (!i.matches || !i.matches('input[data-num]')) return;
+    const v = i.value.replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x660).replace(/[۰-۹]/g, d => d.charCodeAt(0) - 0x6F0).replace(/[٫,،]/g, '.').replace(/[^\d.\-]/g, '').replace(/(?!^)-/g, '').replace(/(\..*)\./g, '$1');
+    if (v !== i.value) i.value = v;
+    const n = +v; i.setCustomValidity(v === '' ? '' : isNaN(n) ? 'اكتب رقم' : i.min !== '' && n < +i.min ? 'أقل رقم ' + i.min : i.max !== '' && n > +i.max ? 'أكبر رقم ' + i.max : '');
+  }, true);
+
   // ---------- السجل ----------
   const REG = {};
   const CATS = [['deen', 'أذكاري', 'crescent'], ['prod', 'إنتاجيتي', 'timer'], ['health', 'صحتي', 'leaf'], ['money', 'فلوسي', 'wallet'], ['fun', 'هواياتي', 'spark'], ['life', 'حياتي', 'cart'], ['study', 'دراستي', 'cap'], ['creator', 'صناع المحتوى', 'users'], ['basic', 'أساسي', 'note']];
@@ -121,6 +129,7 @@
     const em = EMPTY[w.type];
     if (em && T && Array.isArray(w.items) && !w.items.length) b.html = MW.util.empty(em[0], em[1]) + b.html;
     if (T && b.html.includes('%IC%')) b.html = b.html.split('%IC%').join(MWI(T.icon));
+    b.html = b.html.split('type="number"').join('type="text" data-num inputmode="decimal" autocomplete="off"');
     el.classList.toggle('is-empty', !!(em && Array.isArray(w.items) && !w.items.length) || b.html.includes('class="w-emp"'));
     el.dataset.type = w.type; el.style.setProperty('--wc', (T && T.hue) || 'var(--coral)');
     el.innerHTML = '<div class="panel-h"><h2><span class="w-hic">' + MWI(T ? T.icon : 'spark') + '</span>' + esc(NUM(w.title || (T && T.title) || '')) + '</h2><span class="muted w-meta">' + (b.meta || '') + '</span></div><div class="w-body">' + b.html + '</div>';
