@@ -66,70 +66,140 @@
   });
 
   // ---------- الخطوات ----------
+  const ui = {}; // نماذج مفتوحة على هذا الجهاز بس
   MW.register('steps', {
-    cat: 'health', name: 'الخطوات والمشي', icon: 'steps', hue: MINT, hint: 'هدف يومي للمشي', title: 'الخطوات',
+    cat: 'health', name: 'الخطوات والمشي', icon: 'steps', hue: MINT, hint: 'هدف يومي، وأسبوعك بالرسم', title: 'الخطوات',
     init: w => { w.log = {}; w.goal = 8000; },
     render: w => {
-      const n = (w.log || {})[today()] || 0, g = w.goal || 8000;
-      let streak = 0; for (let d = new Date(); ((w.log || {})[ymd(d)] || 0) >= g; d.setDate(d.getDate() - 1)) streak++;
+      const L = w.log || {}, n = L[today()] || 0, g = w.goal || 8000, f = x => x.toLocaleString('en-US');
+      const wk = lastDays(7).map(d => ({ n: L[ymd(d)] || 0, l: 'حنثرخجس'[d.getDay()] })), mx = Math.max(g * 1.15, ...wk.map(x => x.n)), had = wk.filter(x => x.n);
+      let streak = 0; const d = new Date(); if (n < g) d.setDate(d.getDate() - 1); for (; (L[ymd(d)] || 0) >= g; d.setDate(d.getDate() - 1)) streak++;
+      const avg = had.length ? Math.round(had.reduce((s, x) => s + x.n, 0) / had.length) : 0, best = Math.max(0, ...Object.values(L));
       return {
-        meta: streak > 1 ? NUM(streak) + ' أيام متتالية 🔥' : '',
-        html: '<div class="w-big">' + NUM(n.toLocaleString('en-US')) + '<small>من ' + NUM(g.toLocaleString('en-US')) + ' خطوة</small></div>' + bar(n, g) +
-          '<div class="w-sub">' + (n >= g ? 'وصلت هدفك 👏' : '≈ ' + NUM(Math.round((g - n) * 0.75 / 100) / 10) + ' كم باقية') + '</div>' +
-          '<div class="w-row">' + [1000, 2000, 5000].map(v => '<button type="button" class="wb" data-a="add" data-v="' + v + '">+' + NUM(v / 1000) + ' ألف</button>').join('') + '<button type="button" class="wb" data-a="edit">' + I('edit') + 'العدد</button></div>'
+        meta: streak > 1 ? '🔥 ' + (streak === 2 ? 'يومين متتاليين' : streak + (streak <= 10 ? ' أيام' : ' يوم') + ' متتالية') : '',
+        html: '<div class="w-big">' + f(n) + '<small>من ' + f(g) + ' خطوة</small></div>' +
+          '<div class="w-sub">' + (n >= g ? 'وصلت هدفك 👏' : 'باقي ' + f(g - n) + ' خطوة، تقريباً ' + Math.max(.1, Math.round((g - n) * 0.75 / 100) / 10) + ' كم') + '</div>' +
+          '<div class="wkb" style="--g:' + (g / mx * 100).toFixed(1) + '%"><span class="wkb-g"></span>' + wk.map((x, i) => '<div class="' + (i === 6 ? 'now' : '') + '" title="' + f(x.n) + '"><i style="--h:' + (x.n / mx * 100).toFixed(1) + '%" class="' + (x.n >= g ? 'ok' : '') + '"></i></div>').join('') + '</div><div class="wkb-l">' + wk.map((x, i) => '<small class="' + (i === 6 ? 'now' : '') + '">' + x.l + '</small>').join('') + '</div>' +
+          (had.length > 1 ? '<div class="w-row sp w-sub"><span>معدل أسبوعك ' + f(avg) + '</span><span>أعلى يوم ' + f(best) + '</span></div>' : '') +
+          (ui[w.id] ? '<form class="w-form w-stack" data-a="save"><label class="w-fl">خطواتك اليوم<input type="number" inputmode="numeric" min="0" class="w-in" name="n" value="' + (n || '') + '" placeholder="من ساعتك أو جوالك"></label><label class="w-fl">هدفك اليومي<input type="number" inputmode="numeric" min="500" class="w-in" name="g" value="' + g + '"></label><button class="wb pri">احفظ</button></form>'
+            : '<div class="w-row">' + [1000, 2000, 5000].map(v => '<button type="button" class="wb" data-a="add" data-v="' + v + '">+' + v / 1000 + ' ألف</button>').join('') + '<button type="button" class="wb" data-a="edit">' + I('edit') + 'العدد والهدف</button></div>')
       };
     },
     act: {
-      add: (w, el) => { (w.log = w.log || {})[today()] = ((w.log || {})[today()] || 0) + +el.dataset.v; },
-      edit: w => { const v = prompt('عدد خطواتك اليوم:', (w.log || {})[today()] || 0); if (v != null && !isNaN(+v)) (w.log = w.log || {})[today()] = Math.max(0, +v); const g = prompt('هدفك اليومي:', w.goal); if (g && !isNaN(+g)) w.goal = +g; }
+      add: (w, el) => { const L = w.log = w.log || {}, was = L[today()] || 0; L[today()] = was + +el.dataset.v; vibrate(15); if (was < w.goal && L[today()] >= w.goal) MW.util.toast('وصلت هدف الخطوات 👏'); },
+      edit: w => { ui[w.id] = 1; },
+      save: (w, f) => { if (f.n.value !== '') (w.log = w.log || {})[today()] = Math.max(0, Math.round(+f.n.value)); if (+f.g.value >= 500) w.goal = Math.round(+f.g.value); delete ui[w.id]; }
     }
   });
 
   // ---------- الأدوية ----------
-  const fmtT = t => { const [h, m] = t.split(':').map(Number); return NUM((h % 12 || 12) + (m ? ':' + String(m).padStart(2, '0') : '')) + ' ' + (h < 12 ? 'الصبح' : h < 17 ? 'الظهر' : 'بالليل'); };
+  // الدواء: { id, t, time | times:[], per, stock, on, ot } · ot = ساعة الإضافة، عشان جرعات قبلها ما تنحسب فايتة
+  const medTimes = x => x.times && x.times.length ? x.times : [x.time || '09:00'];
+  const medKey = (x, t) => x.times && x.times.length ? x.id + '@' + t : x.id;
+  const doses = (w, day) => (w.items || []).filter(x => !x.on || x.on <= day).flatMap(x => medTimes(x).filter(t => x.on !== day || !x.ot || t >= x.ot).map(t => ({ x, t, k: medKey(x, t) }))).sort((a, b) => a.t.localeCompare(b.t));
+  const medPart = t => { const h = +t.slice(0, 2); return h >= 4 && h < 12 ? 'الصبح' : h >= 12 && h < 17 ? 'الظهر والعصر' : h >= 17 && h < 21 ? 'المغرب والعشاء' : 'الليل'; };
+  const dayN = n => n === 1 ? 'يوم' : n === 2 ? 'يومين' : n + (n <= 10 ? ' أيام' : ' يوم');
+  const pills = n => n === 1 ? 'حبة وحدة' : n === 2 ? 'حبتين' : n + (n <= 10 && Number.isInteger(n) ? ' حبات' : ' حبة');
+  const runOut = x => x.stock == null ? null : Math.floor(x.stock / ((x.per || 1) * medTimes(x).length));
   MW.register('meds', {
-    cat: 'health', name: 'الأدوية', icon: 'pill', hue: 'var(--c-sport)', hint: 'مواعيد الأدوية وتذكير', title: 'أدويتي', tick: 60,
+    cat: 'health', name: 'الأدوية', icon: 'pill', hue: 'var(--c-sport)', hint: 'جرعات اليوم، وكم باقي بالعلبة', title: 'أدويتي', tick: 60,
     init: w => { w.items = []; w.taken = {}; },
     render: w => {
-      const now = new Date(), cur = now.getHours() * 60 + now.getMinutes(), tk = (w.taken || {})[today()] || {};
-      const its = (w.items || []).slice().sort((a, b) => a.time.localeCompare(b.time));
-      const next = its.find(x => !tk[x.id]);
+      const T = today(), now = new Date(), cur = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+      const tk = (w.taken || {})[T] || {}, ds = doses(w, T), next = ds.find(d => !tk[d.k]), dn = ds.filter(d => tk[d.k]).length;
+      const groups = []; ds.forEach(d => { const p = medPart(d.t), g = groups.find(z => z[0] === p); if (g) g[1].push(d); else groups.push([p, [d]]); });
+      const low = (w.items || []).filter(x => runOut(x) != null && runOut(x) <= 3);
+      const wk = lastDays(7).map(d => { const k = ymd(d), a = doses(w, k), t = (w.taken || {})[k] || {}, n = a.filter(z => t[z.k]).length; return { l: 'حنثرخجس'[d.getDay()], s: !a.length ? 'na' : n >= a.length ? 'ok' : n ? 'half' : 'no' }; });
       return {
-        meta: next ? 'التالي ' + fmtT(next.time) : its.length ? 'خلصت أدوية اليوم ✓' : '',
-        html: '<ul class="w-list">' + its.map(x => { const [h, m] = x.time.split(':').map(Number), late = !tk[x.id] && h * 60 + m < cur; return '<li class="' + (tk[x.id] ? 'done' : '') + '"><button type="button" class="w-tick' + (tk[x.id] ? ' on' : '') + '" data-a="take" data-id="' + x.id + '">' + I('check') + '</button><span>' + esc(x.t) + '</span><small' + (late ? ' style="color:var(--bad,#ff7a7a)"' : '') + '>' + fmtT(x.time) + '</small><button type="button" class="w-x" data-a="del" data-id="' + x.id + '">' + I('x') + '</button></li>'; }).join('') + '</ul>' +
-          '<form class="w-form" data-a="add"><input class="w-in" name="t" placeholder="اسم الدواء">' + MW.util.timeIn('name="time"', '09:00', 'الوقت') + '<button class="wb ic">' + I('plus') + '</button></form>'
+        meta: next ? dn + '/' + ds.length + ' · التالي ' + MW.util.fmtTime(next.t) : ds.length ? 'خلصت أدوية اليوم ✓' : '',
+        html: low.map(x => '<div class="w-tip warn">' + (x.stock <= 0 ? '«' + esc(x.t) + '» خلص من عندك' : '«' + esc(x.t) + '» باقي له ' + pills(x.stock) + (runOut(x) ? '، تكفي ' + dayN(runOut(x)) : '، ما تكفي يوم كامل')) + '</div>').join('') +
+          groups.map(([p, a]) => '<div class="md-g"><small>' + p + '</small>' + a.map(d => { const on = !!tk[d.k], late = !on && d.t < cur; return '<button type="button" class="md-d' + (on ? ' on' : '') + (late ? ' late' : '') + '" data-a="take" data-k="' + esc(d.k) + '" data-id="' + d.x.id + '" aria-pressed="' + on + '"><span class="md-c">' + I(on ? 'check' : 'pill') + '</span><b>' + esc(d.x.t) + (d.x.per > 1 || d.x.per < 1 ? ' <em>' + pills(d.x.per) + '</em>' : '') + '</b><small>' + (late ? 'فات · ' : '') + MW.util.fmtTime(d.t) + '</small></button>'; }).join('') + '</div>').join('') +
+          ((w.items || []).length ? '<div class="md-w">' + wk.map((x, i) => '<span class="' + x.s + (i === 6 ? ' now' : '') + '"><i></i><small>' + x.l + '</small></span>').join('') + '</div>' +
+            '<ul class="w-list md-l">' + w.items.map(x => '<li><span>' + esc(x.t) + '</span><small>' + (x.stock == null ? 'ما كتبت كم باقي' : 'باقي ' + pills(x.stock)) + '</small><button type="button" class="wb sm" data-a="fill" data-id="' + x.id + '">' + (x.stock == null ? 'كم عندك؟' : '+ علبة') + '</button><button type="button" class="w-x" data-a="del" data-id="' + x.id + '" aria-label="احذف">' + I('x') + '</button></li>').join('') + '</ul>' : '') +
+          (ui[w.id] && ui[w.id] !== '+' ? '<form class="w-form w-stack" data-a="stock"><label class="w-fl">كم حبة تزيد من «' + esc((w.items.find(x => x.id === ui[w.id]) || {}).t || '') + '»؟<input type="number" inputmode="numeric" min="1" step="any" class="w-in" name="n" placeholder="30"></label><button class="wb pri">أضف</button><button type="button" class="wb" data-a="nofill">إلغاء</button></form>' :
+            (w.items || []).length && !ui[w.id] ? '<button type="button" class="wb" data-a="open" style="align-self:flex-start">' + I('plus') + 'دواء ثاني</button>' :
+            '<form class="w-form w-stack md-f" data-a="add"><label class="w-fl" style="flex-basis:100%">الدواء<input class="w-in" name="t" placeholder="اسم الدواء"></label><div class="md-ts">' + MW.util.timeIn('name="time"', '09:00', 'الوقت') + '<button type="button" class="wb sm" data-a="more">+ وقت ثاني</button></div><label class="w-fl">كم حبة كل مرة<input type="number" inputmode="decimal" min="0.25" step="any" class="w-in" name="per" value="1"></label><label class="w-fl">كم باقي بالعلبة<input type="number" inputmode="numeric" min="0" step="any" class="w-in" name="stock" placeholder="اختياري"></label><button class="wb pri">' + I('plus') + 'أضف</button>' + ((w.items || []).length ? '<button type="button" class="wb" data-a="nofill">إلغاء</button>' : '') + '</form>') +
+          '<div class="w-src">نذكرك وقت الجرعة لما يكون التطبيق مفتوح. لا تعتمد عليه لحاله في دواء ما ينفع يتأخر.</div>'
       };
     },
     act: {
-      take: (w, el) => { w.taken = w.taken || {}; const d = w.taken[today()] = w.taken[today()] || {}; d[el.dataset.id] = !d[el.dataset.id]; for (const k of Object.keys(w.taken)) if (k < ymd(new Date(Date.now() - 7 * 864e5))) delete w.taken[k]; },
-      del: MW.listAct.del,
-      add: (w, f) => { const t = f.t.value.trim(); if (!t) return false; (w.items = w.items || []).push({ id: uid(), t, time: f.time.value || '09:00' }); if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); }
+      take: (w, el) => {
+        w.taken = w.taken || {}; const d = w.taken[today()] = w.taken[today()] || {}, k = el.dataset.k, x = w.items.find(i => i.id === el.dataset.id), was = d[k];
+        if (was) { delete d[k]; if (x && x.stock != null) x.stock = +(x.stock + (+was.u || 0)).toFixed(2); } // نرجّع اللي انخصم بالضبط
+        else { const u = x && x.stock != null ? Math.min(x.stock, x.per || 1) : 0; d[k] = { u }; if (u) x.stock = +(x.stock - u).toFixed(2); }
+        vibrate(was ? 8 : 25);
+        for (const kk of Object.keys(w.taken)) if (kk < ymd(new Date(Date.now() - 7 * 864e5))) delete w.taken[kk];
+      },
+      del: (w, el, ctx) => { const x = w.items.find(i => i.id === el.dataset.id); if (!x || !confirm('تحذف «' + x.t + '»؟')) return false; return MW.listAct.del(w, el, ctx); },
+      more: (w, el) => { const n = el.parentElement.querySelectorAll('input').length; if (n >= 6) return false; el.insertAdjacentHTML('beforebegin', MW.util.timeIn('name="time"', ['09:00', '21:00', '15:00', '12:00', '18:00', '06:00'][n], 'الوقت')); return false; },
+      fill: (w, el) => { ui[w.id] = el.dataset.id; },
+      open: w => { ui[w.id] = '+'; },
+      nofill: w => { delete ui[w.id]; },
+      stock: (w, f) => { const x = w.items.find(i => i.id === ui[w.id]), n = +f.n.value; if (!x || !(n > 0)) return false; x.stock = +((x.stock || 0) + n).toFixed(2); delete ui[w.id]; },
+      add: (w, f) => {
+        const t = f.t.value.trim(); if (!t) return false;
+        const ts = [...new Set([...f.querySelectorAll('[name="time"]')].map(i => i.value).filter(Boolean))].sort();
+        const x = { id: uid(), t, time: ts[0] || '09:00', per: +f.per.value > 0 ? +f.per.value : 1, on: today(), ot: new Date().toTimeString().slice(0, 5) };
+        if (ts.length > 1) x.times = ts; if (f.stock.value !== '') x.stock = Math.max(0, +f.stock.value);
+        (w.items = w.items || []).push(x); delete ui[w.id];
+        if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission();
+      }
     }
   });
+  // تذكير وقت الجرعة (التطبيق مفتوح)، مرة وحدة لكل جهاز
+  const medSeen = (() => { try { return JSON.parse(localStorage.getItem('mw.meds')) || {}; } catch (e) { return {}; } })();
+  function medRemind() {
+    if (window !== window.top || !window.Store || !Store.data) return;
+    const T = today(), n = new Date(), m = n.getHours() * 60 + n.getMinutes(); let hit = false;
+    (Store.data.widgets || []).filter(w => w.type === 'meds').forEach(w => doses(w, T).forEach(d => {
+      const [h, mm] = d.t.split(':').map(Number), late = m - h * 60 - mm, key = T + d.k;
+      if (late < 0 || late > 10 || medSeen[key] || ((w.taken || {})[T] || {})[d.k]) return;
+      medSeen[key] = 1; hit = true;
+      const ti = 'وقت دواك: ' + d.x.t, o = { body: pills(d.x.per || 1) + ' · ' + MW.util.fmtTime(d.t), icon: 'assets/img/icon-192.png', tag: 'med' + key };
+      MW.util.toast(ti); vibrate([200, 100, 200]);
+      if ('Notification' in window && Notification.permission === 'granted') { try { if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.ready.then(r => r.showNotification(ti, o)); else new Notification(ti, o); } catch (e) { } }
+    }));
+    if (hit) { for (const k of Object.keys(medSeen)) if (!k.startsWith(T)) delete medSeen[k]; try { localStorage.setItem('mw.meds', JSON.stringify(medSeen)); } catch (e) { } }
+  }
+  setInterval(medRemind, 30000);
 
   // ---------- الوزن ----------
+  // الاتجاه: متوسط متحرك يخفف طلعات ونزلات الماء والأكل اليومية
+  const gap = (a, b) => Math.max(1, MW.util.days(a + 'T12:00', b + 'T12:00'));
+  function wtTrend(L) { let t = null, p = null; return L.map(x => { t = t == null ? x.v : t + (1 - Math.pow(.9, gap(p.d, x.d))) * (x.v - t); p = x; return { d: x.d, v: x.v, t }; }); }
   MW.register('weight', {
-    cat: 'health', name: 'الوزن', icon: 'scale', hue: 'var(--blue)', hint: 'سجل وزنك وشوف الرسم', title: 'الوزن',
+    cat: 'health', name: 'الوزن', icon: 'scale', hue: 'var(--blue)', hint: 'يوريك الاتجاه، مو تقلبات كل يوم', title: 'الوزن',
     init: w => { w.log = []; w.goal = 0; },
     render: w => {
-      const L = (w.log || []).slice(-30), last = L[L.length - 1], first = L[0];
-      let chart = '<div class="w-empty">سجل وزنك أول مرة 👇</div>';
+      const A = wtTrend((w.log || []).slice().sort((a, b) => a.d.localeCompare(b.d))), last = A[A.length - 1], rng = w.rng || 30;
+      const cut = ymd(new Date(Date.now() - rng * 864e5)); let L = rng >= 9999 ? A : A.filter(x => x.d >= cut); if (L.length < 2) L = A.slice(-2);
+      const n1 = v => String(Math.round(v * 10) / 10);
+      let chart = '', info = '';
       if (L.length > 1) {
-        const vs = L.map(x => x.v).concat(w.goal ? [w.goal] : []), mn = Math.min(...vs) - .5, mx = Math.max(...vs) + .5, W = 300, H = 90;
-        const X = i => (W - (i / (L.length - 1)) * W).toFixed(1), Y = v => (H - (v - mn) / (mx - mn) * H).toFixed(1);
-        const pts = L.map((x, i) => X(i) + ',' + Y(x.v)).join(' ');
-        chart = '<svg class="wg" viewBox="0 0 300 96" preserveAspectRatio="none"><defs><linearGradient id="wgf' + w.id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".35"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>' +
-          (w.goal ? '<line x1="0" x2="300" y1="' + Y(w.goal) + '" y2="' + Y(w.goal) + '" class="wg-goal"/>' : '') +
-          '<polygon points="' + pts + ' ' + X(L.length - 1) + ',96 0,96" fill="url(#wgf' + w.id + ')"/><polyline points="' + pts + '" class="wg-l"/><circle cx="' + X(L.length - 1) + '" cy="' + Y(last.v) + '" r="4" class="wg-d"/></svg>';
+        const vs = L.flatMap(x => [x.v, x.t]).concat(w.goal ? [w.goal] : []), mn = Math.min(...vs) - .4, mx = Math.max(...vs) + .4, span = gap(L[0].d, last.d);
+        const X = x => (294 - MW.util.days(L[0].d + 'T12:00', x.d + 'T12:00') / span * 288).toFixed(1), Y = v => (92 - (v - mn) / (mx - mn) * 88).toFixed(1), pts = L.map(x => X(x) + ',' + Y(x.t)).join(' ');
+        chart = '<svg class="wg" viewBox="0 0 300 96" role="img" aria-label="رسم الوزن"><defs><linearGradient id="wgf' + w.id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".3"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>' +
+          (w.goal ? '<line x1="0" x2="300" y1="' + Y(w.goal) + '" y2="' + Y(w.goal) + '" class="wg-goal"/>' : '') + '<polygon points="' + pts + ' ' + X(last) + ',96 ' + X(L[0]) + ',96" fill="url(#wgf' + w.id + ')"/>' +
+          L.map(x => '<circle cx="' + X(x) + '" cy="' + Y(x.v) + '" r="2.2" class="wg-r"/>').join('') + '<polyline points="' + pts + '" class="wg-l"/><circle cx="' + X(last) + '" cy="' + Y(last.t) + '" r="4" class="wg-d"/></svg>' +
+          '<div class="w-row sp"><div class="w-seg">' + [[30, 'شهر'], [90, '3 شهور'], [9999, 'الكل']].map(([v, t]) => '<button type="button" data-a="rng" data-v="' + v + '" class="' + (rng === v ? 'on' : '') + '">' + t + '</button>').join('') + '</div><span class="w-sub wg-k"><i></i>الاتجاه <u></u>قياساتك</span></div>';
+        // الوتيرة من آخر 4 أسابيع، وما نطلعها إلا بعد أسبوع من القياسات
+        const f = A.find(x => gap(x.d, last.d) <= 28 && x !== last), sp = f ? gap(f.d, last.d) : 0;
+        if (sp >= 7) {
+          const r = (last.t - f.t) / sp * 7, to = w.goal ? w.goal - last.t : 0, wks = to && r && Math.sign(to) === Math.sign(r) && Math.abs(r) >= .05 ? Math.ceil(Math.abs(to / r)) : 0;
+          info = '<div class="wg-i"><span><small>وتيرتك</small><b>' + (Math.abs(r) < .05 ? 'ثابت' : (r < 0 ? 'تنزل ' : 'تزيد ') + (Math.round(Math.abs(r) * 100) / 100) + ' كجم بالأسبوع') + '</b></span>' + (w.goal ? '<span><small>هدفك ' + n1(w.goal) + '</small><b>' + (Math.abs(to) < .3 ? 'وصلته 🎉' : wks && wks <= 104 ? 'تقريباً ' + (wks === 1 ? 'أسبوع' : wks === 2 ? 'أسبوعين' : wks + (wks <= 10 ? ' أسابيع' : ' أسبوع')) : 'باقي ' + n1(Math.abs(to)) + ' كجم') + '</b></span>' : '') + '</div>';
+        } else info = '<div class="w-sub">بعد أسبوع من القياسات نطلع لك وتيرتك</div>';
       }
-      const diff = last && first ? last.v - first.v : 0;
       return {
-        meta: L.length > 1 ? (diff <= 0 ? 'نزلت ' : 'زدت ') + NUM(Math.abs(diff).toFixed(1)) + ' كجم' : '',
-        html: (last ? '<div class="w-big">' + NUM(last.v) + '<small>كجم' + (w.goal ? ' · الهدف ' + NUM(w.goal) : '') + '</small></div>' : '') + chart +
-          '<form class="w-form" data-a="add"><input type="number" step="0.1" class="w-in" name="v" placeholder="وزن اليوم"><input type="number" step="0.5" class="w-in" name="g" placeholder="الهدف" value="' + (w.goal || '') + '"><button class="wb pri">سجّل</button></form>'
+        meta: last ? 'آخر قياس ' + n1(last.v) : '',
+        html: (last ? '<div class="w-big">' + n1(last.t) + '<small>كجم' + (A.length > 1 ? ' · وزنك بالاتجاه' : '') + '</small></div>' : MW.util.empty('سجّل وزنك', 'الوزن يطلع وينزل كل يوم بسبب الماء والأكل، فنوريك الاتجاه الحقيقي')) + chart + info +
+          '<form class="w-form" data-a="add"><input type="number" inputmode="decimal" step="0.1" min="20" max="400" class="w-in" name="v" placeholder="وزن اليوم" aria-label="وزن اليوم"><input type="number" inputmode="decimal" step="0.5" min="20" max="400" class="w-in" name="g" placeholder="الهدف" aria-label="الهدف" value="' + (w.goal || '') + '"><button class="wb pri">سجّل</button></form>' + (A.some(x => x.d === today()) ? '<button type="button" class="wb sm ghost" data-a="undo" style="align-self:flex-start">احذف قياس اليوم</button>' : '')
       };
     },
-    act: { add: (w, f) => { const v = +f.v.value; if (f.g.value) w.goal = +f.g.value; if (!v) return; w.log = (w.log || []).filter(x => x.d !== today()); w.log.push({ d: today(), v }); } }
+    act: {
+      rng: (w, el) => { w.rng = +el.dataset.v; },
+      undo: w => { w.log = (w.log || []).filter(x => x.d !== today()); },
+      add: (w, f) => { const v = +f.v.value; w.goal = +f.g.value || 0; if (!v) return; w.log = (w.log || []).filter(x => x.d !== today()); w.log.push({ d: today(), v }); vibrate(15); }
+    }
   });
 
   // ---------- الصيام المتقطع ----------

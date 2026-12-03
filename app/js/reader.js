@@ -224,7 +224,7 @@
       '<div class="rv-body">' +
       (r.lectures.length ? '<label class="rv-mod">اسم الموديول / المادة<input data-mod value="' + esc(r.module) + '" maxlength="60"></label>' : '') +
       sec('lectures', 'محاضرات', '📚', r.lectures, x => '<input data-f="title" value="' + esc(x.title) + '" aria-label="عنوان المحاضرة">' + subSel(x.subject || '') + '<input data-f="week" class="rv-sm" value="' + esc(x.week || '') + '" placeholder="أسبوع" aria-label="الأسبوع">') +
-      sec('classes', 'جدولك الأسبوعي', '🗓️', r.classes, x => '<input data-f="t" value="' + esc(x.t) + '" aria-label="المادة">' + daySel(x.day) + '<input data-f="time" type="time" value="' + esc(x.time) + '" aria-label="الوقت">') +
+      sec('classes', 'جدولك الأسبوعي', '🗓️', r.classes, x => '<input data-f="t" value="' + esc(x.t) + '" aria-label="المادة">' + daySel(x.day) + '<input data-f="time" type="time" value="' + esc(x.time) + '" aria-label="البداية"><input data-f="end" type="time" value="' + esc(x.end || '') + '" aria-label="النهاية">') +
       sec('events', 'اختبارات ومواعيد', '⏰', r.events, x => '<input data-f="title" value="' + esc(x.title) + '" aria-label="العنوان"><input data-f="date" type="date" value="' + esc(x.date) + '" aria-label="التاريخ"><input data-f="time" type="time" value="' + esc(x.time || '') + '" aria-label="الوقت">' + catSel(x.cat)) +
       sec('tasks', 'سطور ممكن تكون مهام', '✅', r.tasks, x => '<input data-f="title" value="' + esc(x.title) + '" aria-label="المهمة">', false) +
       '</div><footer class="sheet-f"><span class="muted rv-n"></span><button class="btn" value="ok" data-go>أضف</button></footer></form>';
@@ -252,7 +252,7 @@
     if (C.length) {
       let w = (d.widgets || []).find(x => x.type === 'classes');
       if (!w) { w = { id: 'w' + Date.now().toString(36), type: 'classes', title: 'جدولي', col: 2, page: 'study', items: [] }; (d.widgets = d.widgets || []).push(w); }
-      C.forEach(c => { if (c.t) (w.items = w.items || []).push({ id: S.uid(), t: c.t, day: +c.day, time: c.time || '08:00' }); });
+      C.forEach(c => { if (c.t) (w.items = w.items || []).push({ id: S.uid(), t: c.t, day: +c.day, time: c.time || '08:00', end: c.end && c.end > (c.time || '08:00') ? c.end : '' }); });
       done.push(pl(C.length, 'كلاس', 'كلاسات') + ' في «جدولي»');
     }
     // اختبارات ومواعيد → التقويم

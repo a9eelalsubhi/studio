@@ -41,36 +41,61 @@
 
   // ---------- ورد القرآن ----------
   const PAGES = 604;
+  // بداية كل جزء في مصحف المدينة
+  const JUZ = [1, 22, 42, 62, 82, 102, 121, 142, 162, 182, 201, 222, 242, 262, 282, 302, 322, 342, 362, 382, 402, 422, 442, 462, 482, 502, 522, 542, 562, 582, 605];
+  const juzOf = p => { let j = 0; while (j < 29 && p >= JUZ[j + 1]) j++; return j + 1; };
+  const plusDays = (d, n) => { const x = new Date(d + 'T12:00'); x.setDate(x.getDate() + n); return MW.util.ymd(x); };
+  const pgs = n => n === 1 ? 'صفحة' : n === 2 ? 'صفحتين' : n + (n <= 10 ? ' صفحات' : ' صفحة');
+  // الخطة تنحسب من اللي باقي فعلاً: لو فاته يوم يتوزع على الأيام الباقية
+  function wirdPlan(w) {
+    const ppd = Math.ceil(PAGES / (w.days || 30)), T = today();
+    if (w.pg == null) { // من النسخة القديمة (كانت تحسب أيام مو صفحات)
+      const ds = Object.keys(w.done || {}).sort(); w.log = {}; w.pg = 0;
+      ds.forEach(k => { const n = Math.min(ppd, PAGES - w.pg); if (n > 0) { w.log[k] = n; w.pg += n; } });
+      w.end = plusDays(w.start || T, (w.days || 30) - 1);
+    }
+    w.log = w.log || {};
+    const read = w.log[T] || 0, base = Math.max(0, w.pg - read);
+    if (!w.end || w.end < T) w.end = plusDays(T, Math.max(0, Math.ceil((PAGES - base) / ppd) - 1));
+    const left = Math.max(1, days(T, w.end + 'T12:00') + 1), need = Math.ceil((PAGES - base) / left);
+    return { ppd, read, base, left, need, to: Math.min(PAGES, base + need) };
+  }
   MW.register('wird', {
-    cat: 'deen', name: 'ورد القرآن اليومي', icon: 'book', hue: GOLD, hint: 'خطة ختمة: يقول لك وش تقرأ اليوم', title: 'وردي',
-    init: w => { w.days = 30; w.start = today(); w.done = {}; },
+    cat: 'deen', name: 'ورد القرآن اليومي', icon: 'book', hue: GOLD, hint: 'خطة ختمة تتعدل لحالها لو فاتك يوم', title: 'وردي',
+    init: w => { w.days = 30; w.start = today(); w.pg = 0; w.log = {}; w.end = plusDays(today(), 29); },
     render: w => {
-      const ppd = Math.ceil(PAGES / w.days), idx = Math.max(0, days(w.start, new Date()));
-      const from = Math.min(PAGES, idx * ppd + 1), to = Math.min(PAGES, from + ppd - 1);
-      const readDays = Object.keys(w.done || {}).length, pct = Math.min(100, Math.round(readDays * ppd / PAGES * 100));
-      const finished = idx * ppd >= PAGES, doneToday = !!(w.done || {})[today()];
-      let streak = 0; for (let d = new Date(); (w.done || {})[MW.util.ymd(d)]; d.setDate(d.getDate() - 1)) streak++;
+      const p = wirdPlan(w), pct = Math.round(w.pg / PAGES * 100), ok = p.read >= p.need, next = Math.min(PAGES, w.pg + 1);
+      let streak = 0; const d = new Date(); if (!w.log[today()]) d.setDate(d.getDate() - 1); for (; w.log[MW.util.ymd(d)] > 0; d.setDate(d.getDate() - 1)) streak++;
+      const juz = '<div class="wd-j" aria-label="الأجزاء">' + [...Array(30)].map((_, i) => { const f = Math.max(0, Math.min(1, (w.pg - JUZ[i] + 1) / (JUZ[i + 1] - JUZ[i]))); return '<i class="' + (f >= 1 ? 'ok' : f > 0 ? 'cur' : '') + '" style="--f:' + Math.round(f * 100) + '%" title="الجزء ' + (i + 1) + '">' + (i + 1) + '</i>'; }).join('') + '</div>';
+      if (w.pg >= PAGES) return { meta: 'ختمة كاملة', html: '<div class="w-big">ختمت 🤍</div><div class="w-sub">تقبّل الله منك' + (w.khatm ? ' · ختمتك رقم ' + (w.khatm + 1) : '') + '</div>' + juz + '<div class="w-row"><button type="button" class="wb pri" data-a="again">ختمة جديدة</button><button type="button" class="wb" data-a="undo">تراجع</button></div>' };
+      const per = Math.ceil(p.need / 5), shift = p.need - p.ppd;
       return {
-        meta: NUM(pct) + '% من الختمة',
-        html: finished ? '<div class="w-big">ختمت 🤍</div><button type="button" class="wb pri" data-a="again">ختمة جديدة</button>' :
-          '<div class="w-row sp"><div><div class="w-sub">ورد اليوم</div><div class="w-big" style="font-size:30px">' + NUM(from) + '<small>إلى ' + NUM(to) + '</small></div></div>' +
-          '<a class="wb" href="https://quran.com/page/' + from + '" target="_blank" rel="noopener">' + I('book') + 'افتح المصحف</a></div>' +
-          MW.util.bar(readDays * ppd, PAGES) + '<div class="w-src">صفحات مصحف المدينة النبوية (مجمع الملك فهد) · 604 صفحة</div>' +
-          '<div class="w-row sp"><button type="button" class="wb' + (doneToday ? '' : ' pri') + '" data-a="read" aria-pressed="' + doneToday + '">' + I('check') + (doneToday ? 'قرأت ورد اليوم' : 'قرأته') + '</button><span class="w-sub">' + (streak > 1 ? NUM(streak) + ' أيام متتالية' : 'ختمة في ' + NUM(w.days) + ' يوم') + '</span></div>' +
-          '<div class="w-seg">' + [[30, 'شهر'], [60, 'شهرين'], [120, '4 شهور']].map(([d, n]) => '<button type="button" data-a="plan" data-v="' + d + '" class="' + (w.days === d ? 'on' : '') + '">' + n + '</button>').join('') + '</div>'
+        meta: pct + '% من الختمة',
+        html: '<div class="wd-t"><div><small>' + (ok ? 'خلصت ورد اليوم 🤍' : 'ورد اليوم · الجزء ' + juzOf(next)) + '</small><b>' + (ok ? 'قرأت ' + pgs(p.read) : 'من ' + next + ' إلى ' + p.to) + '</b><span>' + (ok ? 'بكرة تبدأ من صفحة ' + next : 'باقي لك ' + pgs(p.to - w.pg) + (p.need >= 5 && !p.read ? ' · ' + pgs(per) + ' بعد كل صلاة' : '')) + '</span></div>' +
+          '<a class="wb" href="https://quran.com/page/' + next + '" target="_blank" rel="noopener">' + I('book') + 'افتح المصحف</a></div>' +
+          (shift > 0 && !ok ? '<div class="w-tip">فاتك شوي، فوزعنا الباقي على الأيام الجاية: ' + pgs(p.need) + ' بدل ' + p.ppd + ' باليوم</div>' : '') + juz +
+          '<div class="w-row">' + (ok ? '' : '<button type="button" class="wb pri" data-a="read">' + I('check') + 'قرأت الورد</button>') + '<button type="button" class="wb" data-a="one">+ صفحة</button>' + (p.read ? '<button type="button" class="wb ghost" data-a="undo">تراجع</button>' : '') +
+          '<form class="wd-f" data-a="at"><input type="number" inputmode="numeric" min="0" max="604" class="w-in" name="p" placeholder="وقفت عند صفحة" aria-label="وقفت عند صفحة"><button class="wb ic" aria-label="احفظ">' + I('check') + '</button></form></div>' +
+          '<div class="w-row sp w-sub"><span>تختم ' + MW.util.fmtDay(w.end) + '</span><span>' + (streak > 1 ? '🔥 ' + (streak === 2 ? 'يومين متتاليين' : streak + (streak <= 10 ? ' أيام' : ' يوم') + ' متتالية') : '') + '</span></div>' +
+          '<div class="w-row"><div class="w-seg">' + [[30, 'شهر'], [60, 'شهرين'], [120, '4 شهور']].map(([n, t]) => '<button type="button" data-a="plan" data-v="' + n + '" class="' + (w.days === n ? 'on' : '') + '">' + t + '</button>').join('') + '</div>' + MW.util.dateIn('data-a="end" data-on="change"', w.days === 0 || ![30, 60, 120].includes(w.days) ? w.end : '', 'أختم بتاريخ') + '</div>' +
+          '<div class="w-src">صفحات مصحف المدينة النبوية (مجمع الملك فهد) · 604 صفحة</div>'
       };
     },
     act: {
-      read: w => { w.done = w.done || {}; if (w.done[today()]) delete w.done[today()]; else { w.done[today()] = 1; vibrate(30); } },
-      plan: (w, el) => { w.days = +el.dataset.v; },
-      again: w => { w.start = today(); w.done = {}; }
+      read: w => { const p = wirdPlan(w); w.log[today()] = p.read + (p.to - w.pg); w.pg = p.to; vibrate(30); },
+      one: w => { wirdPlan(w); if (w.pg >= PAGES) return false; w.pg++; w.log[today()] = (w.log[today()] || 0) + 1; vibrate(12); },
+      undo: w => { const r = (w.log || {})[today()] || 0; if (!r) { w.pg = Math.max(0, w.pg - 1); return; } w.pg -= r; delete w.log[today()]; },
+      at: (w, f) => { if (f.p.value === '') return false; const v = Math.max(0, Math.min(PAGES, Math.round(+f.p.value))), p = wirdPlan(w); const r = v - p.base; if (r > 0) w.log[today()] = r; else delete w.log[today()]; w.pg = v; vibrate(15); },
+      plan: (w, el) => { wirdPlan(w); w.days = +el.dataset.v; w.end = plusDays(today(), w.days - 1); },
+      end: (w, el) => { if (!el.value) return false; if (el.value < today()) { MW.util.toast('اختر تاريخ جاي'); return; } const p = wirdPlan(w); w.end = el.value; const n = days(today(), w.end + 'T12:00') + 1; w.days = Math.max(1, Math.round(PAGES * n / Math.max(1, PAGES - p.base))); },
+      again: w => { w.khatm = (w.khatm || 0) + 1; w.start = today(); w.pg = 0; w.log = {}; w.done = {}; w.days = w.days || 30; w.end = plusDays(today(), w.days - 1); }
     }
   });
 
   // ---------- الأذكار حسب الوقت ----------
   const AZ = {
-    am: [['آية الكرسي', 1], ['الإخلاص والمعوذتين', 3], ['أصبحنا وأصبح الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له', 1], ['اللهم بك أصبحنا وبك أمسينا وبك نحيا وبك نموت وإليك النشور', 1], ['سيد الاستغفار: اللهم أنت ربي لا إله إلا أنت، خلقتني وأنا عبدك…', 1], ['بسم الله الذي لا يضر مع اسمه شيء في الأرض ولا في السماء وهو السميع العليم', 3], ['رضيت بالله ربًا، وبالإسلام دينًا، وبمحمد ﷺ نبيًا', 3], ['حسبي الله لا إله إلا هو، عليه توكلت وهو رب العرش العظيم', 7], ['سبحان الله وبحمده', 100]],
-    pm: [['آية الكرسي', 1], ['الإخلاص والمعوذتين', 3], ['أمسينا وأمسى الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له', 1], ['اللهم بك أمسينا وبك أصبحنا وبك نحيا وبك نموت وإليك المصير', 1], ['سيد الاستغفار: اللهم أنت ربي لا إله إلا أنت، خلقتني وأنا عبدك…', 1], ['بسم الله الذي لا يضر مع اسمه شيء في الأرض ولا في السماء وهو السميع العليم', 3], ['أعوذ بكلمات الله التامات من شر ما خلق', 3], ['حسبي الله لا إله إلا هو، عليه توكلت وهو رب العرش العظيم', 7], ['سبحان الله وبحمده', 100]],
+    am: [['آية الكرسي', 1], ['الإخلاص والمعوذتين', 3], ['أصبحنا وأصبح الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له', 1], ['اللهم بك أصبحنا وبك أمسينا وبك نحيا وبك نموت وإليك النشور', 1], ['اللهم أنت ربي لا إله إلا أنت، خلقتني وأنا عبدك، وأنا على عهدك ووعدك ما استطعت، أعوذ بك من شر ما صنعت، أبوء لك بنعمتك علي، وأبوء لك بذنبي فاغفر لي، فإنه لا يغفر الذنوب إلا أنت', 1], ['بسم الله الذي لا يضر مع اسمه شيء في الأرض ولا في السماء وهو السميع العليم', 3], ['رضيت بالله ربًا، وبالإسلام دينًا، وبمحمد ﷺ نبيًا', 3], ['حسبي الله لا إله إلا هو، عليه توكلت وهو رب العرش العظيم', 7], ['سبحان الله وبحمده', 100]],
+    pm: [['آية الكرسي', 1], ['الإخلاص والمعوذتين', 3], ['أمسينا وأمسى الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له', 1], ['اللهم بك أمسينا وبك أصبحنا وبك نحيا وبك نموت وإليك المصير', 1], ['اللهم أنت ربي لا إله إلا أنت، خلقتني وأنا عبدك، وأنا على عهدك ووعدك ما استطعت، أعوذ بك من شر ما صنعت، أبوء لك بنعمتك علي، وأبوء لك بذنبي فاغفر لي، فإنه لا يغفر الذنوب إلا أنت', 1], ['بسم الله الذي لا يضر مع اسمه شيء في الأرض ولا في السماء وهو السميع العليم', 3], ['أعوذ بكلمات الله التامات من شر ما خلق', 3], ['حسبي الله لا إله إلا هو، عليه توكلت وهو رب العرش العظيم', 7], ['سبحان الله وبحمده', 100]],
     sleep: [['آية الكرسي', 1], ['الإخلاص والمعوذتين', 3], ['آخر آيتين من سورة البقرة', 1], ['باسمك ربي وضعت جنبي وبك أرفعه', 1], ['سبحان الله', 33], ['الحمد لله', 33], ['الله أكبر', 34]]
   };
   function azKind() {
@@ -80,22 +105,55 @@
     if (t >= 22 || t < 3) return 'sleep';
     return t >= asr ? 'pm' : 'am';
   }
+  // السور والآيات نصها من مصحف المدينة (Quran.com)، ما نكتبها من عندنا
+  const AZQ = { 'آية الكرسي': ['2:255'], 'الإخلاص والمعوذتين': ['112:1-4', '113:1-5', '114:1-6'], 'آخر آيتين من سورة البقرة': ['2:285-286'] };
+  const azView = {}; // العرض المفتوح على هذا الجهاز بس
+  const azState = w => { const k = w.kind || azKind(), key = today() + ':' + k; return { k, key, list: AZ[k], c: (w.c && w.c[key]) || {} }; };
   MW.register('azkar', {
-    cat: 'deen', name: 'الأذكار حسب الوقت', icon: 'sunrise', hue: SAND, hint: 'الصباح والمساء والنوم، تتبدل لحالها', title: 'الأذكار',
+    cat: 'deen', name: 'الأذكار حسب الوقت', icon: 'sunrise', hue: SAND, hint: 'ذكر ذكر بعدّاد، وتتبدل حسب الوقت', title: 'الأذكار',
     init: w => { w.c = {}; }, tick: 60,
-    render: w => {
-      const k = w.kind || azKind(), key = today() + ':' + k, c = (w.c && w.c[key]) || {}, list = AZ[k];
-      const done = list.filter((x, i) => (c[i] || 0) >= x[1]).length;
+    render: (w, ctx) => {
+      const { k, list, c } = azState(w), done = list.filter((x, i) => (c[i] || 0) >= x[1]).length, all = done === list.length;
+      const H = w.hist || {}; let streak = 0; const d = new Date(); if (!H[today()]) d.setDate(d.getDate() - 1); for (; H[MW.util.ymd(d)]; d.setDate(d.getDate() - 1)) streak++;
+      const seg = '<div class="w-seg">' + [['am', 'الصباح'], ['pm', 'المساء'], ['sleep', 'النوم']].map(([v, n]) => '<button type="button" data-a="kind" data-v="' + v + '" class="' + (k === v ? 'on' : '') + '">' + n + '</button>').join('') + '</div>';
+      const src = '<div class="w-src">المصدر: حصن المسلم · <a href="https://dorar.net/adkar" target="_blank" rel="noopener">تحقق من الدرر السنية</a></div>';
+      const v = azView[w.id], meta = done + '/' + list.length + (streak > 1 ? ' · 🔥 ' + streak : '');
+      if (v && v.k === k) {
+        const i = Math.max(0, Math.min(list.length - 1, v.i)), [t, max] = list[i], n = Math.min(max, c[i] || 0), q = AZQ[t], C = 2 * Math.PI * 24;
+        let body = '<p class="az-tx">' + esc(t) + '</p>';
+        if (q) { const vs = q.map(key => verse(key, () => ctx.rerender())); body = '<p class="az-nm">' + esc(t) + '</p>' + (vs.every(Boolean) ? vs.map(x => '<p class="az-tx quran">' + esc(x) + '</p>').join('') : '<p class="w-sub">' + (navigator.onLine ? 'أجيب الآيات من المصحف…' : 'النص يحتاج نت أول مرة، وبعدها ينحفظ عندك') + '</p>') + '<a class="w-src" href="https://quran.com/' + q[0].replace(':', '/').split('-')[0] + '" target="_blank" rel="noopener">افتحها في المصحف</a>'; }
+        return {
+          meta,
+          html: '<div class="az-d">' + list.map((x, j) => '<i class="' + ((c[j] || 0) >= x[1] ? 'ok' : '') + (j === i ? ' cur' : '') + '"></i>').join('') + '</div>' +
+            '<div class="az-c">' + body + '</div>' +
+            '<div class="az-b"><button type="button" class="wb" data-a="go" data-v="' + (i - 1) + '"' + (i ? '' : ' disabled') + '>السابق</button>' +
+            '<button type="button" class="az-n' + (n >= max ? ' ok' : '') + '" data-a="tap" data-i="' + i + '" aria-label="عدّ"><svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="24"/><circle cx="28" cy="28" r="24" class="fg" style="stroke-dasharray:' + C.toFixed(1) + ';stroke-dashoffset:' + (C * (1 - n / max)).toFixed(1) + '"/></svg><b>' + (n >= max ? I('check') : max - n) + '</b></button>' +
+            '<button type="button" class="wb" data-a="go" data-v="' + (i + 1) + '"' + (i < list.length - 1 ? '' : ' disabled') + '>التالي</button></div>' +
+            '<button type="button" class="wb sm ghost az-q" data-a="list">ارجع للقائمة</button>'
+        };
+      }
       return {
-        meta: NUM(done) + '/' + NUM(list.length),
-        html: '<div class="w-seg">' + [['am', 'الصباح'], ['pm', 'المساء'], ['sleep', 'النوم']].map(([v, n]) => '<button type="button" data-a="kind" data-v="' + v + '" class="' + (k === v ? 'on' : '') + '">' + n + '</button>').join('') + '</div>' +
-          '<ul class="w-list az">' + list.map((x, i) => { const n = c[i] || 0, ok = n >= x[1]; return '<li class="' + (ok ? 'done' : '') + '"><button type="button" class="az-t" data-a="tap" data-i="' + i + '"><span>' + esc(x[0]) + '</span><b>' + (ok ? I('check') : NUM(x[1] - n)) + '</b></button></li>'; }).join('') + '</ul>' +
-          (done === list.length ? '<div class="w-sub" style="color:var(--wc)">تقبّل الله 🤍</div>' : '') + '<div class="w-src">المصدر: حصن المسلم · <a href="https://dorar.net/adkar" target="_blank" rel="noopener">تحقق من الدرر السنية</a></div>'
+        meta,
+        html: '<div class="w-row sp">' + seg + '<button type="button" class="wb pri" data-a="start">' + (all ? 'اقرأها مرة ثانية' : done ? 'كمّل' : 'ابدأ') + '</button></div>' +
+          (all ? '<div class="w-sub" style="color:var(--wc)">تقبّل الله 🤍</div>' : '') +
+          '<ul class="w-list az">' + list.map((x, i) => { const n = c[i] || 0, ok = n >= x[1]; return '<li class="' + (ok ? 'done' : '') + '"><button type="button" class="az-t" data-a="tap" data-i="' + i + '"><span>' + esc(x[0]) + '</span><b>' + (ok ? I('check') : x[1] - n) + '</b></button></li>'; }).join('') + '</ul>' + src
       };
     },
     act: {
-      tap: (w, el) => { const k = w.kind || azKind(), key = today() + ':' + k; w.c = w.c || {}; const c = w.c[key] = w.c[key] || {}; const i = +el.dataset.i; const max = AZ[k][i][1]; c[i] = Math.min(max, (c[i] || 0) + 1); vibrate(c[i] === max ? 40 : 8); for (const kk of Object.keys(w.c)) if (!kk.startsWith(today())) delete w.c[kk]; },
-      kind: (w, el) => { w.kind = el.dataset.v === azKind() ? null : el.dataset.v; }
+      tap: (w, el) => {
+        const { k, key, list } = azState(w), i = +el.dataset.i, max = list[i][1]; w.c = w.c || {}; const c = w.c[key] = w.c[key] || {}, was = c[i] || 0;
+        if (was >= max) return false;
+        c[i] = was + 1; const fin = c[i] >= max; vibrate(fin ? 40 : 8);
+        for (const kk of Object.keys(w.c)) if (!kk.startsWith(today())) delete w.c[kk];
+        if (!fin) return;
+        const v = azView[w.id], nx = list.findIndex((x, j) => j > i && (c[j] || 0) < x[1]), any = nx >= 0 ? nx : list.findIndex((x, j) => (c[j] || 0) < x[1]);
+        if (any < 0) { (w.hist = w.hist || {})[today()] = 1; const old = MW.util.ymd(new Date(Date.now() - 60 * 864e5)); for (const kk of Object.keys(w.hist)) if (kk < old) delete w.hist[kk]; delete azView[w.id]; vibrate([60, 40, 60]); MW.util.toast('خلصت أذكار ' + { am: 'الصباح', pm: 'المساء', sleep: 'النوم' }[k] + ' 🤍'); }
+        else if (v) v.i = any;
+      },
+      start: w => { const { k, key, list, c } = azState(w); let i = list.findIndex((x, j) => (c[j] || 0) < x[1]); if (i < 0) { w.c[key] = {}; i = 0; } azView[w.id] = { k, i }; },
+      go: (w, el) => { const v = azView[w.id]; if (v) v.i = +el.dataset.v; },
+      list: w => { delete azView[w.id]; },
+      kind: (w, el) => { delete azView[w.id]; w.kind = el.dataset.v === azKind() ? null : el.dataset.v; }
     }
   });
 

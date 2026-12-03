@@ -129,32 +129,53 @@
     act: { set: (w, f) => { if (!f.d.value) return false; w.date = f.d.value; w.name = f.n.value.trim(); w.left = +f.l.value || 0; }, done: w => { w.left = Math.max(0, w.left - 1); vibrate(20); }, reset: w => { w.date = ''; } }
   });
 
-  const DN = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس'];
+  const DN = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  const clv = {}; // اليوم المفتوح والكلاس اللي ينعدل، على هذا الجهاز بس
   MW.register('classes', {
-    cat: 'study', name: 'جدول الكلاس', icon: 'clock', hue: 'var(--violet)', hint: 'محاضراتك الأسبوعية، ويبين لك الجاي', title: 'جدولي', tick: 60,
+    cat: 'study', name: 'جدول الكلاس', icon: 'clock', hue: 'var(--violet)', hint: 'يومك بالترتيب: الوقت والقاعة والفراغات', title: 'جدولي', tick: 60,
     init: w => { w.items = []; },
     render: w => {
-      const now = new Date(), dow = now.getDay(), hm = now.toTimeString().slice(0, 5);
+      const now = new Date(), dow = now.getDay(), V = clv[w.id] = clv[w.id] || {}, mins = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; }, fT = MW.util.fmtTime;
       const its = (w.items || []).slice().sort((a, b) => a.day - b.day || a.time.localeCompare(b.time));
-      const tdy = its.filter(x => x.day === dow), next = tdy.find(x => x.time > hm);
-      const CLC = ['#7fb8ff', '#e58fb3', '#7be0a6', '#ffd28a', '#b4a0e6', '#61c5d1', '#ff9a62', '#d9c76a'];
-      const subjC = t => { let h = 0; for (const ch of String(t)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return CLC[h % CLC.length]; };
-      // الجاي: أقرب كلاس من الحين (حتى لو بأيام ثانية)، والحالي لو داخل وقته (نفترض 50 دقيقة)
-      const nowM = now.getDay() * 1440 + now.getHours() * 60 + now.getMinutes();
-      const occ = its.map(x => { const [h, m] = x.time.split(':').map(Number); let t = x.day * 1440 + h * 60 + m - nowM; if (t < -50) t += 7 * 1440; return { x, t }; }).sort((a, b) => a.t - b.t);
-      const cur = occ.find(o => o.t <= 0 && o.t > -50), nx = occ.find(o => o.t > 0);
+      const CLC = ['#7fb8ff', '#e58fb3', '#7be0a6', '#ffd28a', '#b4a0e6', '#61c5d1', '#ff9a62', '#d9c76a'], subs = [...new Set((w.items || []).map(x => x.t))], subjC = t => CLC[Math.max(0, subs.indexOf(t)) % CLC.length];
       const hrs = h => h === 1 ? 'ساعة' : h === 2 ? 'ساعتين' : h + (h <= 10 ? ' ساعات' : ' ساعة'), dys = d => d === 1 ? 'يوم' : d === 2 ? 'يومين' : d + ' أيام';
       const inT = m => m < 60 ? m + ' دقيقة' : m < 1440 ? hrs(Math.floor(m / 60)) + (m % 60 ? ' و' + m % 60 + ' د' : '') : dys(Math.round(m / 1440));
-      const dayLbl = o => { const d = Math.floor((nowM % 1440 + o.t) / 1440); return d === 0 ? 'اليوم' : d === 1 ? 'بكرة' : DN[(dow + d) % 7]; };
-      const card = cur ? '<div class="cl-nx live" style="--sc:' + subjC(cur.x.t) + '"><small>● الحين</small><b>' + esc(cur.x.t) + '</b><span>باقي ' + inT(50 + cur.t) + ' تقريباً</span></div>'
-        : nx ? '<div class="cl-nx" style="--sc:' + subjC(nx.x.t) + '"><small>الكلاس الجاي · ' + dayLbl(nx) + ' ' + NUM(nx.x.time) + '</small><b>' + esc(nx.x.t) + '</b><span>بعد ' + inT(nx.t) + '</span></div>' : '';
+      // المحاضرة «الحين» بس لو وقت نهايتها معروف. بدون نهاية ما نخمّن كم باقي
+      const hm = now.getHours() * 60 + now.getMinutes(), nowM = dow * 1440 + hm;
+      const cur = its.find(x => x.day === dow && x.end && mins(x.time) <= hm && mins(x.end) > hm);
+      const nx = its.map(x => { let t = x.day * 1440 + mins(x.time) - nowM; if (t <= 0) t += 7 * 1440; return { x, t }; }).sort((a, b) => a.t - b.t)[0];
+      const dayLbl = o => { const d = Math.floor((hm + o.t) / 1440); return d === 0 ? 'اليوم' : d === 1 ? 'بكرة' : DN[o.x.day]; };
+      const room = x => x.room ? ' · ' + esc(x.room) : '';
+      const card = cur ? '<div class="cl-nx live" style="--sc:' + subjC(cur.t) + ';--p:' + ((hm - mins(cur.time)) / (mins(cur.end) - mins(cur.time)) * 100).toFixed(0) + '%"><small>● الحين' + room(cur) + '</small><b>' + esc(cur.t) + '</b><span>باقي ' + inT(mins(cur.end) - hm) + ' · تخلص ' + fT(cur.end) + '</span><i></i></div>'
+        : nx ? '<div class="cl-nx" style="--sc:' + subjC(nx.x.t) + '"><small>الكلاس الجاي · ' + dayLbl(nx) + ' ' + fT(nx.x.time) + room(nx.x) + '</small><b>' + esc(nx.x.t) + '</b><span>بعد ' + inT(nx.t) + '</span></div>' : '';
+      const day = V.day != null ? V.day : nx && !its.some(x => x.day === dow) ? nx.x.day : dow, ds = its.filter(x => x.day === day), tabs = [0, 1, 2, 3, 4].concat([5, 6].filter(d => d === day || d === dow || its.some(x => x.day === d)));
+      let prev = null, rows = '';
+      ds.forEach(x => {
+        const g = prev && prev.end ? mins(x.time) - mins(prev.end) : 0;
+        if (g >= 20) rows += '<li class="cl-gap">فراغ ' + inT(g) + '</li>';
+        rows += '<li class="cl-r' + (x === cur ? ' now' : '') + (day === dow && x.end && mins(x.end) <= hm ? ' past' : '') + '" style="--sc:' + subjC(x.t) + '"><span class="cl-tm"><b>' + fT(x.time) + '</b><small>' + (x.end ? fT(x.end) : '') + '</small></span><button type="button" class="cl-b" data-a="edit" data-id="' + x.id + '" aria-label="عدّل ' + esc(x.t) + '"><b>' + esc(x.t) + '</b><small>' + (g < 0 ? '⚠️ يتعارض مع ' + esc(prev.t) : x.room ? esc(x.room) : x.end ? inT(mins(x.end) - mins(x.time)) : 'اضغط وأضف وقت النهاية') + '</small></button><button type="button" class="w-x" data-a="del" data-id="' + x.id + '" aria-label="احذف ' + esc(x.t) + '">' + I('x') + '</button></li>';
+        if (!prev || !prev.end || (x.end || '') >= prev.end) prev = x;
+      });
+      const e = V.ed && its.find(x => x.id === V.ed) || null;
       return {
-        meta: next ? 'الجاي ' + esc(next.t) + ' ' + NUM(next.time) : tdy.length ? 'خلصت محاضرات اليوم' : '',
-        html: card + '<div class="cl">' + DN.map((n, d) => { const ds = its.filter(x => x.day === d); return '<div class="cl-d' + (d === dow ? ' now' : '') + '"><b>' + n + '</b>' + (ds.length ? ds.map(x => '<span class="' + (x === next ? 'nx' : '') + '" style="--sc:' + subjC(x.t) + '">' + NUM(x.time) + ' ' + esc(x.t) + '<button type="button" class="w-x" data-a="del" data-id="' + x.id + '">' + I('x') + '</button></span>').join('') : '<small>—</small>') + '</div>'; }).join('') + '</div>' +
-          '<form class="w-form" data-a="add" style="flex-wrap:wrap"><input class="w-in" name="t" placeholder="المادة"><select class="w-in" name="d">' + DN.map((n, i) => '<option value="' + i + '"' + (i === Math.min(dow, 4) ? ' selected' : '') + '>' + n + '</option>').join('') + '</select>' + MW.util.timeIn('name="h"', '08:00', 'الوقت') + '<button class="wb ic">' + I('plus') + '</button></form>'
+        meta: ds.length && day === dow ? (ds.length === 1 ? 'محاضرة وحدة' : ds.length === 2 ? 'محاضرتين' : ds.length + ' محاضرات') + ' اليوم' : '',
+        html: card + (its.length ? '<div class="cl-tabs">' + tabs.map(d => '<button type="button" data-a="day" data-v="' + d + '" class="' + (d === day ? 'on' : '') + (d === dow ? ' now' : '') + '" aria-pressed="' + (d === day) + '">' + DN[d].replace(/^ال/, '') + '<i>' + (its.filter(x => x.day === d).length || '') + '</i></button>').join('') + '</div>' + (rows ? '<ul class="cl-l">' + rows + '</ul>' : '<div class="w-sub cl-no">ما عندك محاضرات ' + DN[day] + ' 🎉</div>') : '') +
+          (its.length && !e && !V.add ? '<button type="button" class="wb" data-a="open" style="align-self:flex-start">' + I('plus') + 'محاضرة</button>' : '<form class="w-form w-stack cl-f" data-a="add"><label class="w-fl">المادة<input class="w-in" name="t" placeholder="تشريح" value="' + (e ? esc(e.t) : '') + '" list="cls' + w.id + '"><datalist id="cls' + w.id + '">' + subs.map(s => '<option value="' + esc(s) + '">').join('') + '</datalist></label><label class="w-fl">القاعة<input class="w-in" name="r" placeholder="اختياري" value="' + (e ? esc(e.room || '') : '') + '"></label>' +
+          '<div class="cl-when"><select class="w-in" name="d" aria-label="اليوم">' + DN.map((n, i) => '<option value="' + i + '"' + (i === (e ? e.day : day) ? ' selected' : '') + '>' + n + '</option>').join('') + '</select><span>من</span>' + MW.util.timeIn('name="h"', e ? e.time : '08:00', 'البداية') + '<span>إلى</span>' + MW.util.timeIn('name="e"', e ? e.end || '' : '', 'النهاية') + '<button class="wb pri">' + (e ? 'احفظ' : I('plus') + 'أضف') + '</button>' + (its.length ? '<button type="button" class="wb" data-a="noedit">إلغاء</button>' : '') + '</div></form>')
       };
     },
-    act: { del: MW.listAct.del, add: (w, f) => { const t = f.t.value.trim(); if (!t) return false; (w.items = w.items || []).push({ id: uid(), t, day: +f.d.value, time: f.h.value || '08:00' }); } }
+    act: {
+      day: (w, el) => { clv[w.id].day = +el.dataset.v; clv[w.id].ed = null; },
+      edit: (w, el) => { clv[w.id].ed = el.dataset.id; }, noedit: w => { clv[w.id].ed = null; clv[w.id].add = 0; }, open: w => { clv[w.id].add = 1; },
+      del: (w, el, ctx) => { if (clv[w.id]) clv[w.id].ed = null; return MW.listAct.del(w, el, ctx); },
+      add: (w, f) => {
+        const t = f.t.value.trim(), time = f.h.value || '08:00', end = f.e.value; if (!t) return false;
+        if (end && end <= time) { MW.util.toast('وقت النهاية لازم يكون بعد البداية'); return false; }
+        const V = clv[w.id], o = { t, day: +f.d.value, time, end: end || '', room: f.r.value.trim() }, x = V.ed && w.items.find(i => i.id === V.ed);
+        if (x) Object.assign(x, o); else (w.items = w.items || []).push(Object.assign({ id: uid() }, o));
+        V.ed = null; V.add = 0; V.day = o.day; vibrate(15);
+      }
+    }
   });
 
   const GRADES = [['A+', 5], ['A', 4.75], ['B+', 4.5], ['B', 4], ['C+', 3.5], ['C', 3], ['D+', 2.5], ['D', 2], ['F', 1]];
