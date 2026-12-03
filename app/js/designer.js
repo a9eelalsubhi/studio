@@ -41,6 +41,17 @@
   const ICON_FG = ['#ffffff', '#ffd28a', '#7fb8ff', '#ff8fc7', '#7be0a6', '#1a1a2e'];
   const CATSUI = [['deen', 'أذكاري', '🕌', 'تسبيح، ورد، أذكار، كهف، صيام، قبلة'], ['prod', 'إنتاجيتي', '⏱️', 'تركيز، أهم 3، خطة الأسبوع، أهداف'], ['health', 'صحتي', '💪', 'ماء، نوم، خطوات، أدوية، وزن'], ['money', 'فلوسي', '💰', 'مصاريف، ميزانية، راتب، اشتراكات'],
     ['fun', 'هواياتي', '🎉', 'مباريات، كتب، عجلة، عداد، ذكريات'], ['life', 'حياتي', '🏠', 'مقاضي، طقس، سيارة، وثائق'], ['study', 'دراستي', '🎓', 'محاضرات، اختبار، جدول، معدل'], ['creator', 'صناع المحتوى', '🎬', 'متابعين، جدول نشر، سكربت، إعلانات']];
+  // البداية السريعة: [المعرّف، الاسم، الأيقونة، الوصف، الأقسام (الأول يطلع في الرئيسية)، الثيم]
+  const STARTS = [
+    ['uni', 'طالب', '🎓', 'اختباراتك وجدولك ومعدلك', ['examcd', 'classes', 'lectures', 'gpa', 'focus'], 'night-blue'],
+    ['work', 'موظف', '💼', 'الراتب والميزانية وخطة أسبوعك', ['payday', 'budget', 'expenses', 'subs', 'weekplan', 'top3'], 'ocean-teal'],
+    ['creator', 'صانع محتوى', '🎬', 'متابعينك وأفكارك وإعلاناتك', ['followers', 'pipeline', 'ccal', 'hooks', 'deals'], 'galaxy-pink'],
+    ['fit', 'رياضي', '💪', 'ماء ووزن وخطوات ونوم', ['streak', 'water', 'steps', 'weight', 'sleep'], 'forest-green'],
+    ['home', 'بيت وعائلة', '🏡', 'مقاضي ومناسبات ووثائق', ['shopping', 'occasions', 'docs', 'car', 'weather'], 'rose-gold'],
+    ['deen', 'وردي وأذكاري', '🌙', 'ورد وأذكار وتسبيح وصيام', ['wird', 'azkar', 'tasbeeh', 'kahf', 'fasting'], 'dunes-teal'],
+    ['fun', 'هوايات ووناسة', '⚽', 'فريقك وكتبك وعداداتك', ['countdown', 'matches', 'reading', 'wheel', 'memories'], 'sunset-pink'],
+    ['simple', 'شي بسيط وهادي', '🍃', 'أهم 3 مهام وملاحظة وبس', ['top3', 'note'], 'photo-lake']
+  ];
   const HOME_BLKS = [['next', 'يومك'], ['day', 'جدول اليوم'], ['habits', 'العادات'], ['tasks', 'المهام'], ['pray', 'الصلاة'], ['cal', 'التقويم'], ['hadith', 'حديث اليوم'], ['lec', 'المحاضرات'], ['exam', 'الامتحان']];
   const SVG = {
     safari: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>',
@@ -74,11 +85,44 @@
     const card = (p, cur) => '<button type="button" class="dz-tcard' + (cur === p.id ? ' on' : '') + '" data-dz="preset" data-v="' + p.id + '"><div class="dz-tv">' + mini(p) + '</div><span>' + esc(p.name) + '</span></button>';
     const presetById = id => { if (id.startsWith('photo-')) { const p = A.Brand.PHOTOS.find(x => 'photo-' + x.id === id); return p && { id, name: p.name, bg: 'photo', accent: p.accent, thumb: p.thumb }; } return A.Brand.PRESETS.find(p => p.id === id); };
 
+    // ---------- البداية: اختر اللي يشبهك والموقع يجهز ----------
+    const picked = () => (D().starter || []).filter(k => STARTS.some(s => s[0] === k));
+    const clean = w => JSON.stringify(w, (k, v) => ['id', 'title', 'page', 'col'].includes(k) || v === null || v === false || v === '' || v === 0 || (v && typeof v === 'object' && !Object.keys(v).length) ? undefined : v);
+    const snaps = {};
+    function start() {
+      const on = picked(), n = (D().widgets || []).length;
+      return '<h2>وش يشبهك؟</h2><p class="dz-lead">اختر واحد أو أكثر، ويجهز موقعك قدامك بأقسامه وألوانه. وكل شي تقدر تغيّره بعدين.</p>' +
+        '<label class="dz-flbl">اسمك<input class="dz-fld" data-dz-in="name" value="' + esc(D().name || '') + '" placeholder="مثلاً: عبد الرحمن" maxlength="24" autocomplete="off"></label>' +
+        '<div class="dz-starts">' + STARTS.map(([k, t, ic, d]) => '<button type="button" class="dz-st' + (on.includes(k) ? ' on' : '') + '" data-dz="start" data-v="' + k + '" aria-pressed="' + on.includes(k) + '"><span class="dz-ci">' + ic + '</span><b>' + t + '</b><small>' + d + '</small></button>').join('') + '</div>' +
+        '<p class="dz-hint" role="status">' + (on.length ? '✓ موقعك فيه ' + NUM(n) + ' ' + (n > 10 ? 'قسم' : 'أقسام') + ' الحين، غير الرئيسية. شوفه في المعاينة.' : 'تبي تبنيه قسم قسم؟ اضغط «التالي».') + '</p>';
+    }
+    function toggleStart(k) {
+      const S = STARTS.find(s => s[0] === k), on = picked(), th = T();
+      if (!S) return;
+      if (!on.includes(k)) {
+        D().starter = on.concat(k);
+        const have = new Set((D().widgets || []).map(w => w.type));
+        S[4].filter(t => !have.has(t)).forEach(t => { const w = addWidget(t); if (w && t === S[4][0]) { w.page = 'home'; w.col = 1; } if (w) setTimeout(() => { snaps[w.id] = clean(w); }, 300); });
+        // الثيم يتغير بس لو ما اختار ثيم بنفسه
+        if (th.preset ? th.preset === D().starterTheme : (!th.bg || th.bg === 'night') && (!th.accent || th.accent === '#7fb8ff')) { D().starterTheme = S[5]; A.Brand.setPreset(S[5]); }
+        save(); toast('جهزت لك «' + S[1] + '» ✨');
+      } else {
+        const left = on.filter(x => x !== k), need = new Set(STARTS.filter(s => left.includes(s[0])).flatMap(s => s[4]));
+        D().starter = left;
+        const used = w => { const f = { type: w.type }, def = A.MW.get(w.type); if (def && def.init) def.init(f, Object.assign({}, A.MW.util, { D: D() })); const c = clean(w); return c !== snaps[w.id] && c !== clean(f); };
+        const out = (D().widgets || []).filter(w => S[4].includes(w.type) && !need.has(w.type)), keep = out.filter(used);
+        D().widgets = D().widgets.filter(w => !out.includes(w) || keep.includes(w));
+        if (left.length && th.preset === D().starterTheme) { const n = STARTS.find(s => s[0] === left[left.length - 1]); D().starterTheme = n[5]; A.Brand.setPreset(n[5]); }
+        save(); toast(keep.length ? 'شلتها، وخليت الأقسام اللي كتبت فيها' : 'شلت «' + S[1] + '»');
+      }
+      showPage('home'); re();
+    }
+
     // ---------- الأقسام ----------
     function secs() {
       const all = A.MW.all(), ws = D().widgets || [], have = new Set(ws.map(w => w.type)), hid = T().hidden || ['lec', 'exam'];
       const homeOn = HOME_BLKS.filter(([id]) => !hid.includes(id)).length;
-      let h = '<h2>' + (mode === 'studio' ? 'وش يومك؟' : 'الأقسام') + '</h2><p class="dz-lead">ضيف الأقسام اللي تبغاها وتصفّحها. اضغط على أي مجموعة تنضاف كلها، وشيل اللي ما تبيه.</p>' +
+      let h = '<h2>الأقسام</h2><p class="dz-lead">ضيف الأقسام اللي تبغاها وتصفّحها. اضغط على أي مجموعة تنضاف كلها، وشيل اللي ما تبيه.</p>' +
         (lastUndo ? '<div class="dz-undo">✓ ' + esc(lastUndo.msg) + ' <button type="button" class="dz-btn dz-gh dz-sm" data-dz="undo">تراجع</button></div>' : '') +
         '<div class="dz-cgrid">' +
         '<div class="dz-ccard added' + (open === 'home' ? ' open' : '') + '"><button type="button" class="dz-ch" data-dz="cat" data-v="home" aria-expanded="' + (open === 'home') + '"><span class="dz-ci">🏡</span><span class="dz-ct"><b>الرئيسية</b><small>' + NUM(homeOn) + ' من ' + NUM(HOME_BLKS.length) + ' ظاهرة · يومك، الصلاة، حديث اليوم…</small></span><span class="dz-cs">' + (open === 'home' ? '−' : '✎') + '</span></button>' +
@@ -206,11 +250,11 @@
         '<p class="dz-hint" style="text-align:center">مدار · يشتغل بدون نت · بياناتك لك</p>';
     }
 
-    const VIEWS = { secs, theme, bg, font, id: ident, devices, go: devices, general };
+    const VIEWS = { start, secs, theme, bg, font, id: ident, devices, go: devices, general };
     function render(k, keepScroll) {
       if (k) { if (k !== key) keepScroll = false; key = k; }
       const sc = keepScroll ? root.scrollTop : 0;
-      root.innerHTML = (VIEWS[key] || secs)() + (o.footer ? o.footer(key) : '');
+      root.innerHTML = (o.header ? o.header(key) : '') + (VIEWS[key] || secs)() + (o.footer ? o.footer(key) : '');
       root.scrollTop = sc;
       if (key === 'id' || key === 'devices' || key === 'go') paintLogo();
       if (key === 'devices' || key === 'go') paintQR();
@@ -300,6 +344,7 @@
       const b = e.target.closest('[data-dz]'); if (!b || !root.contains(b)) return;
       const a = b.dataset.dz, v = b.dataset.v;
       switch (a) {
+        case 'start': return toggleStart(v);
         // الأقسام
         case 'cat': {
           if (v === 'home') { open = open === 'home' ? null : 'home'; showPage('home'); return re(); }

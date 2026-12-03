@@ -1,5 +1,5 @@
 /* يخلي مدار يشتغل بدون نت: يحفظ ملفات التطبيق في الجهاز */
-const CACHE = 'studio-v17';
+const CACHE = 'studio-v18';
 const FILES = ["./", "index.html", "manifest.webmanifest", "css/calendar.css", "css/layout.css", "css/scenes.css", "css/sky.css", "css/style.css", "css/theme.css", "css/widgets.css", "css/designer.css", "css/signature.css", "js/app.js", "js/brain.js", "js/brand.js", "js/custom.js", "js/links.js", "js/parser.js", "js/prayer.js", "js/prayloc.js", "js/sky.js", "js/store.js", "js/sync.js", "js/theme.js", "js/widgets/basic.js", "js/widgets/creator.js", "js/widgets/deen.js", "js/widgets/fun.js", "js/widgets/health.js", "js/widgets/icons.js", "js/widgets/life.js", "js/widgets/money.js", "js/widgets/prod.js", "js/reader.js", "../engine/agent/understand.js", "js/designer.js", "js/dz-app.js", "assets/img/icon-180.png", "assets/img/icon-192.png", "assets/img/icon-512.png", "../engine/agent/agent.js", "../engine/agent/crew.js", "../engine/agent/talk.js", "../engine/agent/nlu.js", "../engine/prayer.js"];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

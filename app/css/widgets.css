@@ -307,8 +307,7 @@ html[data-tone="light"] .wb.pri, html[data-tone="light"] .w-seg button.on, html[
 body:not([data-page="home"]) .dash { display: none !important; }
 .pages { display: contents; }
 .pg[hidden] { display: none !important; }
-.pg { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(var(--tint-rgb), .22) transparent; padding: 2px 2px 90px; animation: pgIn .55s cubic-bezier(.16, 1, .3, 1); }
-@keyframes pgIn { from { opacity: .35; transform: translateY(8px); } }
+.pg { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(var(--tint-rgb), .22) transparent; padding: 2px 2px 90px; }
 .pg-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 4px 2px 14px; }
 .pg-h h1 { margin: 0; display: flex; align-items: center; gap: 10px; font-size: 24px; font-weight: 800; letter-spacing: -.01em; }
 .pg-h h1 .wi { width: 26px; height: 26px; color: var(--coral); }
@@ -350,7 +349,7 @@ html[data-tone="light"] .lg-i { color: rgba(40, 30, 25, .7); } html[data-tone="l
   body[data-page="home"] .page { padding-bottom: 96px; }
   .edit-bar { bottom: 96px; }
 }
-@media (prefers-reduced-motion: reduce) { .lg-ind, .pg { transition: none; animation: none; } }
+@media (prefers-reduced-motion: reduce) { .lg-ind { transition: none; } }
 
 /* ربط جهاز ثاني */
 .lk-qr { width: 200px; height: 200px; margin: 0 auto 12px; padding: 10px; border-radius: 18px; background: #fff; }

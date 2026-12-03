@@ -148,23 +148,30 @@
       const heat = x => { let h = '<div class="hb-map">'; for (let c = 0; c < W; c++) { h += '<div>'; for (let r = 0; r < 7; r++) { const d = new Date(start); d.setDate(start.getDate() + c * 7 + r); const k = ymd(d), fut = d > t0; h += '<i class="' + (fut ? 'f' : (x.done || {})[k] ? 'on' : '') + (k === today() ? ' now' : '') + '"></i>'; } h += '</div>'; } return h + '</div>'; };
       const its = w.items.map(x => Object.assign({ st: hbStats(x) }, x));
       its.forEach(x => { const o = w.items.find(i => i.id === x.id); if (o) o.best = x.st.best; });
+      const ed = w.editing && w.items.find(x => x.id === w.editing);
       return {
         meta: its.length ? its.filter(x => (x.done || {})[today()]).length + '/' + its.length + ' اليوم' : '',
         html: '<div class="hb-list">' + its.map(x => { const on = !!(x.done || {})[today()]; return '<div class="hb" style="--hc:' + (x.c || HB_C[0]) + '">' +
-          '<div class="hb-h"><span class="hb-ic">' + (x.ic || '🔥') + '</span><div class="hb-t"><b>' + esc(x.t) + '</b><small>🔥 ' + x.st.s + ' متواصل · أفضل ' + x.st.best + ' · القوة ' + x.st.str + '%</small></div>' +
-          '<button type="button" class="hb-ck' + (on ? ' on' : '') + '" data-a="tog" data-id="' + x.id + '" aria-pressed="' + on + '" aria-label="سويتها اليوم">' + I('check') + '</button></div>' + heat(x) +
-          '<button type="button" class="w-x hb-del" data-a="del" data-id="' + x.id + '" aria-label="احذف">' + I('x') + '</button></div>'; }).join('') + '</div>' +
-          (w.adding || !its.length ? (!its.length ? MW.util.empty('عاداتك بسلسلة ما تنقطع', 'كل يوم تسويها يتلوّن مربع، وتشوف قوة عادتك تكبر 🔥') : '') +
-            '<form class="w-form hb-f" data-a="add"><div class="hb-ics">' + HB_I.map((ic, i) => '<label><input type="radio" name="ic" value="' + ic + '"' + (i === its.length % HB_I.length ? ' checked' : '') + '><span>' + ic + '</span></label>').join('') + '</div>' +
-            '<div class="w-row" style="flex-wrap:nowrap"><input class="w-in" name="t" placeholder="أذكار الصباح، بدون سكر، الجيم…" style="flex:1"><button class="wb pri">ابدأ</button></div></form>'
+          '<div class="hb-h"><button type="button" class="hb-ic" data-a="edit" data-id="' + x.id + '" aria-label="عدّل ' + esc(x.t) + '" title="غيّر الاسم واللون والإيموجي">' + (x.ic || '🔥') + '</button><div class="hb-t"><b>' + esc(x.t) + '</b><small>🔥 ' + x.st.s + ' متواصل · أفضل ' + x.st.best + ' · القوة ' + x.st.str + '%</small></div>' +
+          '<button type="button" class="hb-ck' + (on ? ' on' : '') + '" data-a="tog" data-id="' + x.id + '" aria-pressed="' + on + '" aria-label="سويتها اليوم">' + I('check') + '</button></div>' + heat(x) + '</div>'; }).join('') + '</div>' +
+          (w.adding || ed || !its.length ? (!its.length ? MW.util.empty('عاداتك بسلسلة ما تنقطع', 'كل يوم تسويها يتلوّن مربع، وتشوف قوة عادتك تكبر 🔥') : '') +
+            '<form class="w-form hb-f" data-a="add">' + (its.length ? '<div class="cd-fh"><b>' + (ed ? 'تعديل «' + esc(ed.t) + '»' : 'عادة جديدة') + '</b><button type="button" class="w-x" data-a="close" aria-label="إغلاق">' + I('x') + '</button></div>' : '') + '<div class="hb-ics">' + MW.util.icons('ic', HB_I, ed ? ed.ic || '🔥' : HB_I[its.length % HB_I.length]) + '</div>' +
+            '<div class="cd-sw">' + MW.util.colors('c', HB_C, ed ? ed.c || HB_C[0] : HB_C[its.length % HB_C.length]) + '</div>' +
+            '<div class="w-row" style="flex-wrap:nowrap"><input class="w-in" name="t" placeholder="أذكار الصباح، بدون سكر، الجيم…" style="flex:1" value="' + (ed ? esc(ed.t) : '') + '"><button class="wb pri">' + (ed ? 'حفظ' : 'ابدأ') + '</button></div>' + (ed ? '<button type="button" class="wb sm ghost" data-a="del" data-id="' + ed.id + '" style="align-self:flex-start">احذف العادة</button>' : '') + '</form>'
             : '<button type="button" class="wb sm ghost" data-a="adding" style="align-self:flex-start">' + I('plus') + 'عادة ثانية</button>')
       };
     },
     act: {
       tog: (w, el) => { const x = w.items.find(i => i.id === el.dataset.id); if (!x) return false; x.done = x.done || {}; if (x.done[today()]) delete x.done[today()]; else { x.done[today()] = 1; vibrate([30, 40, 60]); const s = hbStats(x).s; if ([7, 21, 30, 50, 100].includes(s)) MW.util.toast('🔥 ' + s + ' يوم متواصل! كفو'); } },
-      adding: w => { w.adding = true; },
-      add: (w, f) => { const t = f.t.value.trim(); if (!t) return false; (w.items = w.items || []).push({ id: uid(), t, ic: (f.querySelector('[name=ic]:checked') || {}).value || '🔥', c: HB_C[w.items.length % HB_C.length], done: {} }); w.adding = false; if (w.items.length === 1 && w.title === 'سلسلتي') w.title = 'سلاسلي'; },
-      del: (w, el) => { const x = w.items.find(i => i.id === el.dataset.id); if (!x || !confirm('تحذف «' + x.t + '» وسجلها؟')) return false; w.items = w.items.filter(i => i !== x); },
+      adding: w => { w.adding = true; w.editing = null; },
+      edit: (w, el) => { w.editing = w.editing === el.dataset.id ? null : el.dataset.id; w.adding = false; },
+      close: w => { w.adding = false; w.editing = null; },
+      add: (w, f) => {
+        const t = f.t.value.trim(); if (!t) return false;
+        const o = { t, ic: (f.querySelector('[name=ic]:checked') || {}).value || '🔥', c: (f.querySelector('[name=c]:checked') || {}).value || HB_C[0] }, ex = w.editing && w.items.find(x => x.id === w.editing);
+        if (ex) Object.assign(ex, o); else (w.items = w.items || []).push(Object.assign({ id: uid(), done: {} }, o));
+        w.adding = false; w.editing = null; if (w.items.length === 1 && w.title === 'سلسلتي') w.title = 'سلاسلي'; },
+      del: (w, el) => { const x = w.items.find(i => i.id === el.dataset.id); if (!x || !confirm('تحذف «' + x.t + '» وسجلها؟')) return false; w.items = w.items.filter(i => i !== x); w.editing = null; },
       setup: (w, f) => { const t = f.t.value.trim(); if (!t) return false; (w.items = w.items || []).push({ id: uid(), t, ic: '🔥', c: HB_C[0], done: {} }); }
     }
   });

@@ -179,3 +179,11 @@
 @media (hover: none) { .hd-x { opacity: .55; } }
 @media (prefers-reduced-motion: reduce) { .dz-sheet[open] { animation: none; } }
 @media (hover: none) and (pointer: coarse) { input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), select, textarea { font-size: 16px !important; } }
+
+/* البداية السريعة */
+.dz-starts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+.dz-st { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px; border-radius: 18px; text-align: start; color: var(--dz-ink); background: rgba(255, 255, 255, .035); border: 1px solid var(--dz-line2); transition: border-color .2s, background .2s; }
+.dz-st .dz-ci { margin-bottom: 4px; } .dz-st b { font-size: 15.5px; } .dz-st small { font-size: 12.5px; line-height: 1.5; color: var(--dz-ink2); }
+.dz-st:hover { border-color: rgba(255, 255, 255, .4); }
+.dz-st.on { border-color: var(--dz-ok); background: rgba(111, 227, 176, .1); }
+.dz-st.on::after { content: "✓"; position: absolute; top: 12px; inset-inline-end: 12px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; font-weight: 800; color: #0b2a1d; background: var(--dz-ok); }

@@ -67,7 +67,7 @@
       const fut = its.filter(x => x.since ? false : x.k.dd >= 0).sort((a, b) => a.k.d - b.k.d);
       const past = its.filter(x => x.since || x.k.dd < 0).sort((a, b) => b.k.d - a.k.d);
       const v = w.view === 'p' ? 'p' : 'f', list = v === 'p' ? past : fut;
-      const row = x => '<div class="cd-r" style="--cc:' + (x.c || CDC[0]) + '">' +
+      const row = x => '<div class="cd-r' + (MW.util.light(x.c) ? ' lt' : '') + '" style="--cc:' + (x.c || CDC[0]) + '">' +
         '<span class="cd-ic">' + (x.ic || '⏳') + '</span>' +
         '<button type="button" class="cd-tx" ' + (x.ex ? 'data-ev="' : 'data-a="edit" data-id="') + x.id + '"><b>' + cdEsc(x.t) + '</b><small>📅 ' + fmtCD.format(x.k.d) + (x.time ? ' · ' + x.time : '') + (x.rep === 'y' ? ' · 🔁 كل سنة' : '') + (x.ex ? ' · من تقويمك' : '') + '</small></button>' +
         '<button type="button" class="cd-n" ' + (x.ex ? 'data-ev="' + x.id + '" title="افتح الاختبار"' : 'data-a="unit" data-id="' + x.id + '" title="غيّر الوحدة"') + '><b>' + x.k.n + '</b><small>' + ((x.since || x.k.dd < 0) && x.k.dd !== 0 ? 'مضى ' : '') + x.k.u + '</small></button></div>';
@@ -77,8 +77,8 @@
         (!ed ? '<div class="cd-tpl">' + CDT.map(([n, ic]) => '<button type="button" class="wb sm" data-a="tpl" data-n="' + n + '">' + ic + ' ' + n + '</button>').join('') + '</div>' : '') +
         '<input class="w-in" name="t" maxlength="40" placeholder="وش المناسبة؟ (إجازة، زواج أخوي…)" value="' + cdEsc(ed ? ed.t : '') + '" required>' +
         '<div class="w-row">' + MW.util.dateIn('name="d"', ed ? ed.d : '', 'التاريخ') + MW.util.timeIn('name="time"', ed ? ed.time || '' : '', 'وقت (اختياري)') + '</div>' +
-        '<div class="cd-sw">' + CDC.map(c => '<label><input type="radio" name="c" value="' + c + '"' + (((ed && ed.c) || w.pickC || CDC[w.items.length % CDC.length]) === c ? ' checked' : '') + '><i style="background:' + c + '"></i></label>').join('') + '</div>' +
-        '<div class="cd-icons">' + CDI.map(ic => '<label><input type="radio" name="ic" value="' + ic + '"' + (((ed && ed.ic) || '⏳') === ic ? ' checked' : '') + '><span>' + ic + '</span></label>').join('') + '</div>' +
+        '<div class="cd-sw">' + MW.util.colors('c', CDC, (ed && ed.c) || w.pickC || CDC[w.items.length % CDC.length]) + '</div>' +
+        '<div class="cd-icons">' + MW.util.icons('ic', CDI, (ed && ed.ic) || '⏳') + '</div>' +
         '<div class="w-row sp"><span class="w-row"><label class="cd-chk"><input type="checkbox" name="rep"' + (ed && ed.rep === 'y' ? ' checked' : '') + '> يتكرر كل سنة</label><label class="cd-chk"><input type="checkbox" name="since"' + (ed && ed.since ? ' checked' : '') + '> أعد من بعده (صار لي)</label></span></div>' +
         '<div class="w-row sp">' + (ed ? '<button type="button" class="wb sm ghost" data-a="del" data-id="' + ed.id + '">احذف</button>' : '<span></span>') + '<button class="wb pri">' + (ed ? 'حفظ' : 'أضف العداد') + '</button></div></form>';
       return {

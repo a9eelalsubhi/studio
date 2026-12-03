@@ -7,10 +7,10 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: Almarai
 ::selection { background: rgba(157, 139, 255, .5); }
 button { font: inherit; cursor: pointer; }
 a { color: inherit; }
-.bgfx { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: radial-gradient(80% 60% at 50% 0%, #1d1640, var(--bg) 70%); }
+.bgfx { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: radial-gradient(80% 60% at 50% 0%, #0a3d3f, var(--bg) 75%); }
 .bgfx i { position: absolute; width: 60vmax; height: 60vmax; border-radius: 50%; filter: blur(90px); opacity: .45; }
-.bgfx i:nth-child(1) { background: #6a4bff; top: -25vmax; right: -15vmax; animation: fx1 24s ease-in-out infinite alternate; }
-.bgfx i:nth-child(2) { background: #ff5fa8; bottom: -30vmax; left: -20vmax; opacity: .3; animation: fx2 30s ease-in-out infinite alternate; }
+.bgfx i:nth-child(1) { background: #12857c; top: -25vmax; right: -15vmax; animation: fx1 24s ease-in-out infinite alternate; }
+.bgfx i:nth-child(2) { background: #4a3fb8; bottom: -30vmax; left: -20vmax; opacity: .3; animation: fx2 30s ease-in-out infinite alternate; }
 .bgfx i:nth-child(3) { background: #2fd5c5; top: 40%; left: 35%; width: 35vmax; height: 35vmax; opacity: .18; animation: fx3 36s ease-in-out infinite alternate; }
 @keyframes fx1 { to { transform: translate(-12vmax, 14vmax) scale(1.1); } }
 @keyframes fx2 { to { transform: translate(18vmax, -10vmax) scale(.9); } }
@@ -316,19 +316,20 @@ a { color: inherit; }
 .panel > :last-child { margin-bottom: 0; }
 
 /* ===== هوية أصيل في الواجهة: تركوازي، شبكة، نبض القلب ===== */
-.hero { position: relative; isolation: isolate; overflow: hidden;
-  background: radial-gradient(55% 60% at 72% 42%, rgba(92, 205, 190, .38), transparent 70%), radial-gradient(45% 50% at 12% 85%, rgba(38, 168, 155, .28), transparent 70%), linear-gradient(165deg, #0d8077 0%, #0A6862 42%, #064a45 78%, #0b0a1a 100%); }
+.hero { position: relative; isolation: isolate; overflow: hidden; }
+/* الخلفية تذوب في اللي تحتها، بدون خط فاصل */
+.hero-bg { -webkit-mask-image: linear-gradient(#000 58%, transparent); mask-image: linear-gradient(#000 58%, transparent);
+  background: radial-gradient(55% 60% at 72% 42%, rgba(92, 205, 190, .38), transparent 70%), radial-gradient(45% 50% at 12% 85%, rgba(38, 168, 155, .28), transparent 70%), linear-gradient(165deg, #0d8077 0%, #0A6862 42%, #064a45 100%); }
 .hero-bg { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
 .hero-bg::before { content: ""; position: absolute; inset: 0; background-image: linear-gradient(rgba(255, 255, 255, .055) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .055) 1px, transparent 1px); background-size: 46px 46px;
   -webkit-mask-image: radial-gradient(80% 70% at 50% 45%, #000 40%, transparent 85%); mask-image: radial-gradient(80% 70% at 50% 45%, #000 40%, transparent 85%); }
-.hero-bg::after { content: ""; position: absolute; inset: auto 0 0 0; height: 22%; background: linear-gradient(transparent, #0b0a1a); }
 .hero-wm { position: absolute; width: min(46vw, 620px); left: -4vw; bottom: 6%; opacity: .07; filter: blur(.3px); transform: rotate(-6deg); }
-.ecg { position: absolute; left: 0; right: 0; top: 58%; width: 100%; height: 22vh; overflow: visible; }
+.ecg { -webkit-mask-image: linear-gradient(to left, transparent 34%, #000 50%); mask-image: linear-gradient(to left, transparent 34%, #000 50%); position: absolute; left: 0; right: 0; top: 58%; width: 100%; height: 22vh; overflow: visible; }
 .ecg path { fill: none; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .ecg-l { stroke: rgba(255, 255, 255, .28); stroke-width: 2; }
 .ecg-p { stroke: #fff; stroke-width: 3; stroke-dasharray: 160 3200; stroke-dashoffset: 3360; filter: drop-shadow(0 0 6px #5CCDBE) drop-shadow(0 0 14px rgba(92, 205, 190, .8)); animation: ecgRun 4.2s linear infinite; }
 @keyframes ecgRun { to { stroke-dashoffset: 0; } }
-.eyebrow { display: inline-flex; align-items: center; gap: 10px; padding: 5px 14px 5px 5px; margin-bottom: 18px; border-radius: 99px; text-decoration: none; color: #fff; font-size: 14.5px;
+.eyebrow { display: inline-flex; align-items: center; gap: 10px; padding: 5px 5px 5px 14px; margin-inline-end: auto; border-radius: 99px; text-decoration: none; color: #fff; font-size: 14.5px;
   background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .22); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 10px 30px -18px rgba(0, 0, 0, .6); transition: background .2s; }
 .eyebrow:hover { background: rgba(255, 255, 255, .2); }
 .eyebrow img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 2px solid #5CCDBE; }
@@ -343,3 +344,10 @@ a { color: inherit; }
 .hero .cr-tag { background: #fff; color: #0A5F59; }
 @media (prefers-reduced-motion: reduce) { .ecg-p { animation: none; stroke-dasharray: none; opacity: .5; } }
 @media (max-width: 760px) { .ecg { top: 46%; height: 14vh; } .hero-wm { width: 80vw; bottom: 30%; } .eyebrow { font-size: 13px; } }
+
+/* ===== v18: الشعار فوق، وخطوة «الشكل» ===== */
+.top { gap: 14px; } .eyebrow { white-space: nowrap; }
+@media (max-width: 760px) { .eyebrow { margin-inline-end: 0; } .ecg { -webkit-mask-image: none; mask-image: none; top: auto; bottom: 8%; } }
+.look { display: flex; gap: 4px; padding: 4px; margin-bottom: 18px; border-radius: 14px; background: rgba(0, 0, 0, .25); border: 1px solid var(--line); }
+.look button { flex: 1; min-height: 42px; border: 0; border-radius: 11px; background: none; color: var(--ink2); font-size: 14.5px; }
+.look button.on { background: rgba(255, 255, 255, .16); color: #fff; font-weight: 700; }
