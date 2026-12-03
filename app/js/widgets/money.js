@@ -16,7 +16,19 @@
     return { start, next, left: days(now, next), total: days(start, next) };
   }
 
+  // كم تقدر تصرف اليوم؟ الميزانية − الالتزامات − اشتراكات هالدورة
+  function bud(D) {
+    const M = D.money || {}, c = cycle(D), T = today(), st = ymd(c.start), by = {};
+    const sub = window.Links.subsDue(D, c.start, c.next), subOn = M.subs !== false;
+    exps(D).forEach(x => { const k = dayOf(x); by[k] = (by[k] || 0) + (+x.amount || 0); });
+    const eff = M.budget - (M.fixed || 0) - (subOn ? sub.sum : 0);
+    const before = Object.entries(by).reduce((s, [k, v]) => s + (k >= st && k < T ? v : 0), 0), td = by[T] || 0, spent = before + td, left = eff - spent, dl = Math.max(1, c.left);
+    const lim = Math.max(0, (eff - before) / dl);
+    return { M, c, by, sub, subOn, eff, before, td, spent, left, dl, lim, can: lim - td };
+  }
+
   MW.register('expenses', {
+    feeds: ['budget'],
     cat: 'money', name: 'المصاريف', icon: 'receipt', hue: GOLD, hint: 'سجل بالكلام أو هنا، وشوف وين راحت فلوسك', title: 'مصاريفي',
     render: (w, ctx) => {
       const L = exps(ctx.D), mk = monthKey(new Date()), mon = L.filter(x => dayOf(x).slice(0, 7) === mk), td = L.filter(x => dayOf(x) === today());
@@ -41,6 +53,11 @@
 
   const mui = {}; // نماذج مفتوحة على هذا الجهاز بس
   MW.register('budget', {
+    feeds: ['expenses', 'payday'],
+    today: (w, ctx) => {
+      if (!(ctx.D.money && ctx.D.money.budget)) return []; const b = bud(ctx.D);
+      return [{ t: b.left <= 0 ? 'خلصت ميزانيتك' : b.can < 0 ? 'تعديت حد اليوم بـ' + money(Math.floor(-b.can)) : 'تقدر تصرف ' + money(Math.floor(b.can)), s: b.td ? 'صرفت اليوم ' + money(b.td) : '' }];
+    },
     cat: 'money', name: 'ميزانية الشهر', icon: 'wallet', hue: MINT, hint: 'رقم واحد: كم تقدر تصرف اليوم', title: 'ميزانيتي',
     render: (w, ctx) => {
       const M = ctx.D.money = ctx.D.money || {}, c = cycle(ctx.D), RED = 'var(--bad,#ff7a7a)';
@@ -48,10 +65,8 @@
         meta: '', html: (M.budget ? '' : MW.util.empty('كم تقدر تصرف اليوم؟', 'حط ميزانيتك، ونعطيك رقم واحد كل يوم لين الراتب')) +
           '<form class="w-form w-stack" data-a="set"><label class="w-fl">الميزانية لين الراتب (ريال)<input type="number" inputmode="numeric" min="1" class="w-in" name="b" placeholder="مثلاً 3000" value="' + (M.budget || M.lastBudget || '') + '"></label><label class="w-fl">منها التزامات ثابتة<input type="number" inputmode="numeric" min="0" class="w-in" name="x" placeholder="إيجار، قسط…" value="' + (M.fixed || '') + '"></label><label class="w-fl">يوم نزول الراتب<input type="number" inputmode="numeric" min="1" max="28" class="w-in" name="p" value="' + Math.min(28, M.payday || 27) + '"></label><button class="wb pri">احفظ</button>' + (M.budget ? '<button type="button" class="wb" data-a="cancel">إلغاء</button>' : '') + '</form>'
       };
-      const eff = M.budget - (M.fixed || 0), T = today(), st = ymd(c.start), by = {};
-      exps(ctx.D).forEach(x => { const k = dayOf(x); by[k] = (by[k] || 0) + (+x.amount || 0); });
-      const before = Object.entries(by).reduce((s, [k, v]) => s + (k >= st && k < T ? v : 0), 0), td = by[T] || 0, spent = before + td, left = eff - spent, dl = Math.max(1, c.left);
-      const lim = Math.max(0, (eff - before) / dl), can = lim - td, tmr = dl > 1 ? Math.max(0, left / (dl - 1)) : 0, el = (c.total - c.left) / c.total, pace = eff > 0 ? spent / eff : 1;
+      const { by, sub, subOn, eff, td, spent, left, dl, lim, can } = bud(ctx.D);
+      const tmr = dl > 1 ? Math.max(0, left / (dl - 1)) : 0, el = (c.total - c.left) / c.total, pace = eff > 0 ? spent / eff : 1;
       const col = can < 0 || left <= 0 ? RED : can < lim * .25 ? 'var(--warn,#ffc857)' : 'var(--wc)';
       const wk = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return { v: by[ymd(d)] || 0, l: 'حنثرخجس'[d.getDay()] }; }), mx = Math.max(lim * 1.2, ...wk.map(x => x.v), 1);
       const dTx = dl === 1 ? 'آخر يوم قبل الراتب' : dl === 2 ? 'يومين على الراتب' : dl + (dl <= 10 ? ' أيام' : ' يوم') + ' على الراتب';
@@ -61,18 +76,21 @@
           '<div class="bd-p" style="--t:' + (el * 100).toFixed(1) + '%"><i style="width:' + Math.min(100, Math.max(0, pace * 100)).toFixed(1) + '%;background:' + (pace > 1 ? RED : pace > el + .08 ? 'var(--warn,#ffc857)' : 'var(--wc)') + '"></i><u title="المفروض توصل هنا اليوم"></u></div>' +
           '<div class="w-row sp w-sub"><span>صرفت ' + money(spent) + ' من ' + money(eff) + '</span><span>' + (left <= 0 ? '' : pace > el + .08 ? 'تصرف أسرع من اللازم' : 'ماشي تمام') + '</span></div>' +
           '<div class="wkb" style="--g:' + (lim / mx * 100).toFixed(1) + '%"><span class="wkb-g"></span>' + wk.map((x, i) => '<div class="' + (i === 6 ? 'now' : '') + '" title="' + money(x.v) + '"><i style="--h:' + (x.v / mx * 100).toFixed(1) + '%" class="' + (x.v > lim ? 'over' : 'ok') + '"></i></div>').join('') + '</div><div class="wkb-l">' + wk.map((x, i) => '<small class="' + (i === 6 ? 'now' : '') + '">' + x.l + '</small>').join('') + '</div>' +
+          (sub.sum ? '<div class="bd-s' + (subOn ? '' : ' off') + '"><span>' + (subOn ? 'نقصنا ' + money(sub.sum) + ' لاشتراكاتك' : 'اشتراكاتك ' + money(sub.sum) + ' ما انحسبت') + '<small>' + [...new Set(sub.list.map(x => esc(x.t)))].slice(0, 4).join('، ') + (subOn && M.fixed ? ' · لو كاتبها ضمن التزاماتك الثابتة لا تحسبها هنا' : '') + '</small></span><button type="button" class="wb sm" data-a="subs">' + (subOn ? 'لا تحسبها' : 'احسبها') + '</button></div>' : '') +
           '<form class="w-form" data-a="spend"><input type="number" step="0.01" min="0" inputmode="decimal" class="w-in" name="a" placeholder="صرفت كم؟" aria-label="المبلغ"><input class="w-in" name="t" placeholder="على وش؟" aria-label="على وش"><button class="wb ic" aria-label="أضف">' + I('plus') + '</button></form>' +
           '<button type="button" class="wb sm ghost" data-a="reset" style="align-self:flex-start">' + I('edit') + 'غيّر الميزانية</button>'
       };
     },
     act: {
       set: (w, f, ctx) => { const b = +f.b.value, x = Math.max(0, +f.x.value || 0); if (!b) return false; if (x >= b) { MW.util.toast('الالتزامات أكثر من الميزانية'); return false; } const M = ctx.D.money = ctx.D.money || {}; M.budget = b; M.fixed = x; M.payday = Math.min(28, Math.max(1, +f.p.value || 27)); delete mui[w.id]; },
-      spend: (w, f, ctx) => { const a = +f.a.value; if (!(a > 0)) return false; exps(ctx.D).push({ id: uid(), amount: a, title: f.t.value.trim() || 'مصروف', at: new Date().toISOString() }); vibrate(15); setTimeout(MW.refresh, 0); },
+      subs: (w, el, ctx) => { const M = ctx.D.money; M.subs = M.subs === false; },
+      spend: (w, f, ctx) => { const a = +f.a.value; if (!(a > 0)) return false; exps(ctx.D).push({ id: uid(), amount: a, title: f.t.value.trim() || 'مصروف', at: new Date().toISOString() }); vibrate(15); },
       reset: w => { mui[w.id] = 1; }, cancel: w => { delete mui[w.id]; }
     }
   });
 
   MW.register('payday', {
+    feeds: ['budget'],
     cat: 'money', name: 'عداد الراتب', icon: 'payday', hue: GOLD, hint: '«باقي 8 أيام على الراتب» 😄', title: 'الراتب',
     render: (w, ctx) => {
       const M = ctx.D.money = ctx.D.money || {}, c = cycle(ctx.D);
@@ -92,11 +110,13 @@
     [/أنغامي|انغامي|anghami/i, '#a020f0', 'A'], [/ستارز|starz/i, '#111', 'S'], [/osn/i, '#e2001a', 'O'], [/chatgpt|شات|openai/i, '#10a37f', 'G'], [/claude|كلود/i, '#d97757', 'C'], [/جيم|نادي|gym|فتنس/i, '#ff9a3c', '💪'], [/جوال|stc|موبايلي|زين|نت/i, '#6a3df0', '📶']];
   const brandOf = t => { for (const [re, c, l] of BRANDS) if (re.test(t)) return [c, l || [...t.trim()][0]]; return ['#5b6b8c', [...String(t).trim()][0] || '•']; };
   MW.register('subs', {
+    feeds: ['budget'],
+    today: w => (w.items || []).map(x => ({ x, dl: days(new Date(), window.Links.nextRenewal(x)) })).filter(o => o.dl <= 2).map(({ x, dl }) => ({ t: x.t, s: (dl === 0 ? 'يتجدد اليوم' : dl === 1 ? 'يتجدد بكرة' : 'يتجدد بعد يومين') + ' · ' + money(+x.p) })),
     cat: 'money', name: 'الاشتراكات', icon: 'repeat', hue: 'var(--violet)', hint: 'نتفلكس وشاهد… متى تتجدد وكم تكلفك', title: 'اشتراكاتي',
     init: w => { w.items = []; },
     render: w => {
       const now = new Date();
-      const nextOf = x => { let d = new Date(x.d + 'T00:00'); while (d < new Date(now.toDateString())) { if (x.cyc === 'y') d.setFullYear(d.getFullYear() + 1); else d.setMonth(d.getMonth() + 1); } return d; };
+      const nextOf = x => window.Links.nextRenewal(x, now);
       const its = (w.items || []).map(x => Object.assign({ n: nextOf(x) }, x)).sort((a, b) => a.n - b.n);
       const yearly = its.reduce((s, x) => s + (x.cyc === 'y' ? +x.p : +x.p * 12), 0);
       return {

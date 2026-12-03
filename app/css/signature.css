@@ -359,3 +359,39 @@ html[data-tone="light"] .mt-blk { color: #fff; }
 html[data-tone="light"] .cl-tabs .on, html[data-tone="light"] .wd-j .ok, html[data-tone="light"] .md-d.on .md-c { color: #fff; }
 .md-l { overflow-x: hidden; } .md-l li { padding-inline: 2px; } .md-l .w-x { flex-shrink: 0; }
 .wg polygon { stroke: none; }
+
+/* ============ الربط: يومك، الاختبار، الاشتراكات، المواد ============ */
+.next { cursor: default; } .next:hover { transform: none; }
+.td-main { cursor: pointer; border-radius: 12px; }
+.td { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.td-h { font-size: 12px; color: var(--ink-2); }
+.td ul { list-style: none; margin: 2px -6px 0; padding: 0; }
+.td-r { display: flex; align-items: center; gap: 4px; }
+.td-b { flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 5px 6px; border: 0; border-radius: 12px; background: none; color: inherit; font: inherit; text-align: start; }
+button.td-b { cursor: pointer; } button.td-b:hover { background: rgba(255, 255, 255, .06); }
+.td-i { flex: none; width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; color: var(--c); background: color-mix(in srgb, var(--c) 18%, transparent); }
+.td-i svg { width: 16px; height: 16px; }
+.td-x { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.4; }
+.td-x b { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.td-x small { font-size: 12px; color: var(--ink-2); overflow-wrap: anywhere; }
+.td-b time { flex: none; font-size: 12.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.td-r.late .td-x small, .td-r.late time { color: var(--warn, #ffc857); }
+.td-r.pray { opacity: .72; } .td-r.pray .td-b { min-height: 34px; padding-block: 2px; }
+.td-ok { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 0; padding: 5px; background: none; color: var(--c); cursor: pointer; display: grid; place-items: center; }
+.td-ok svg { width: 28px; height: 28px; padding: 6px; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--c) 60%, transparent); transition: background .2s, color .2s; }
+.td-ok:hover svg, .td-ok:active svg { background: var(--c); color: #0b1020; }
+.td-b:focus-visible, .td-ok:focus-visible, .td-main:focus-visible { outline: 2px solid var(--c); outline-offset: 2px; }
+.td-m { border: 0; background: none; color: var(--ink-2); font: inherit; font-size: 12.5px; padding: 10px 2px 4px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.xc { display: flex; align-items: center; gap: 14px; border: 0; background: none; color: inherit; font: inherit; text-align: start; padding: 0; cursor: pointer; }
+.xc .w-big { font-size: 38px; line-height: 1.45; flex: none; }
+.xc > span { display: flex; flex-direction: column; min-width: 0; line-height: 1.5; } .xc > span b { font-size: 15px; } .xc > span small { font-size: 12.5px; color: var(--ink-2); }
+.xc-l button { flex: 1; min-height: 32px; display: flex; justify-content: space-between; align-items: center; gap: 8px; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; padding: 0; }
+.bd-s { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border-radius: 12px; background: rgba(255, 255, 255, .05); font-size: 12.5px; }
+.bd-s span { min-width: 0; } .bd-s small { display: block; color: var(--ink-2); font-size: 12px; line-height: 1.5; } .bd-s .wb { flex: none; } .bd-s.off span { color: var(--ink-2); }
+.fc-sb { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; } .fc-sb small { color: var(--ink-2); }
+.fc-sb div { display: grid; grid-template-columns: minmax(60px, 30%) 1fr auto; align-items: center; gap: 8px; } .fc-sb span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fc-sb i { height: 6px; border-radius: 6px; background: linear-gradient(to left, var(--wc) var(--w), rgba(255, 255, 255, .08) var(--w)); } .fc-sb b { font-variant-numeric: tabular-nums; }
+html[data-bg="light"] .next .in { color: color-mix(in srgb, var(--c) 45%, #10203a); }
+html[data-bg="light"] .td-i, html[data-bg="light"] .td-ok { color: color-mix(in srgb, var(--c) 55%, #10203a); }
+html[data-bg="light"] .td-r.late .td-x small, html[data-bg="light"] .td-r.late time { color: #8a5200; }
+html[data-bg="light"] button.td-b:hover, html[data-bg="light"] .bd-s { background: rgba(0, 0, 0, .05); }

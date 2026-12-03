@@ -45,18 +45,18 @@
       (crown ? '<circle cx="30" cy="' + (50 - h).toFixed(1) + '" r="11" fill="' + g + '"/><circle cx="24" cy="' + (53 - h).toFixed(1) + '" r="7" fill="' + g2 + '"/><circle cx="36" cy="' + (53 - h).toFixed(1) + '" r="7" fill="' + g2 + '"/>' : '<circle cx="30" cy="' + (50 - h).toFixed(1) + '" r="' + (2 + p * 4).toFixed(1) + '" fill="' + g + '"/>') + '</svg>';
   }
   MW.register('focus', {
-    cat: 'prod', name: 'مؤقت التركيز', icon: 'timer', hue: 'var(--mint)', hint: 'جلسات تركيز تربطها بمهمة، مع أصوات خلفية', title: 'مؤقت التركيز',
+    cat: 'prod', name: 'مؤقت التركيز', icon: 'timer', hue: 'var(--mint)', hint: 'جلسات تركيز تنحسب لمهمة أو هدف أو مادة', title: 'مؤقت التركيز',
     init: w => { w.len = 25; w.brk = 5; w.state = 'idle'; w.mode = 'focus'; w.log = {}; },
     tick: 1,
     render: (w, ctx) => {
-      const D = ctx.D, tasks = (D.tasks || []).filter(t => !t.done);
+      const D = ctx.D, tasks = (D.tasks || []).filter(t => !t.done), K = window.Links, hm = m => m >= 60 ? Math.floor(m / 60) + ' س' + (m % 60 ? ' ' + m % 60 + ' د' : '') : m + ' د';
       const total = (w.mode === 'focus' ? w.len : w.brk) * 60;
       let left = total;
       if (w.state === 'run') left = (w.end - Date.now()) / 1000;
       else if (w.state === 'pause') left = w.left;
       if (w.state === 'run' && left <= 0) {
-        if (w.mode === 'focus') { w.log = w.log || {}; w.log[today()] = (w.log[today()] || 0) + w.len; w.trees = w.trees || {}; w.trees[today()] = (w.trees[today()] || 0) + 1; w.dead = false; const t = (D.tasks || []).find(x => x.id === w.task); if (t) t.spent = (t.spent || 0) + w.len; }
-        chime(); vibrate([200, 100, 200]); MW.util.toast(w.mode === 'focus' ? 'خلصت جلسة التركيز 👏 خذ استراحة' : 'خلصت الاستراحة، يلا نكمل');
+        if (w.mode === 'focus') { const dy = ymd(new Date(w.end)); w.log = w.log || {}; w.log[dy] = (w.log[dy] || 0) + w.len; w.trees = w.trees || {}; w.trees[dy] = (w.trees[dy] || 0) + 1; w.dead = false; var to = K.addFocus(D, w, w.len, dy); setTimeout(() => MW.redraw(['goals', 'examcd']), 0); }
+        chime(); vibrate([200, 100, 200]); MW.util.toast(w.mode === 'focus' ? (to ? 'كفو! انحسبت ' + w.len + ' دقيقة لـ«' + to + '» 👏' : 'خلصت جلسة التركيز 👏 خذ استراحة') : 'خلصت الاستراحة، يلا نكمل');
         w.mode = w.mode === 'focus' ? 'break' : 'focus'; w.state = 'idle'; left = (w.mode === 'focus' ? w.len : w.brk) * 60; ctx.save();
       }
       const p = Math.max(0, Math.min(1, 1 - left / total)), mins = (w.log || {})[today()] || 0;
@@ -64,7 +64,15 @@
       return {
         meta: (w.mode === 'focus' ? 'تركيز ' : 'استراحة ') + NUM(w.mode === 'focus' ? w.len : w.brk),
         html: '<div class="fc' + (w.mode === 'break' ? ' brk' : '') + '"><div class="fc-dial"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="' + R + '" class="fc-bg"/><circle cx="60" cy="60" r="' + R + '" class="fc-fg" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + (C * (1 - p)).toFixed(1) + '"/></svg><div class="fc-in">' + (w.mode === 'break' ? '<span class="fc-cup">☕</span>' : plant(w.state === 'idle' && !w.dead ? 0 : p, w.dead && w.state === 'idle')) + '<b>' + mmss(left) + '</b></div></div>' +
-          '<select class="w-in" data-a="task"><option value="">دون ربط بمهمة</option>' + tasks.map(t => '<option value="' + t.id + '"' + (t.id === w.task ? ' selected' : '') + '>' + esc(t.title) + (t.spent ? ' · ' + NUM(t.spent) + ' د' : '') + '</option>').join('') + '</select>' +
+          (() => {
+            const wk0 = new Date(); wk0.setDate(wk0.getDate() - 6); const k0 = ymd(wk0), wkOf = s => Object.entries((w.subj || {})[s] || {}).reduce((a, [k, v]) => a + (k >= k0 ? v : 0), 0);
+            const subs = K.subjects(D); Object.keys(w.subj || {}).forEach(s => { if (!subs.includes(s) && (wkOf(s) || w.task === 's:' + s)) subs.push(s); });
+            const gl = (D.widgets || []).filter(x => x.type === 'goals').flatMap(x => x.items || []).filter(g => (g.target ? +g.cur || 0 : +g.p || 0) < (+g.target || 100));
+            const op = (v, t, n) => '<option value="' + esc(v) + '"' + (v === w.task ? ' selected' : '') + '>' + esc(t) + (n ? ' · ' + hm(n) : '') + '</option>', gr = (n, o) => o.length ? '<optgroup label="' + n + '">' + o.join('') + '</optgroup>' : '';
+            const top = subs.map(s => [s, wkOf(s)]).filter(x => x[1]).sort((a, b) => b[1] - a[1]).slice(0, 4);
+            return '<select class="w-in" data-a="task" aria-label="على وش تركز؟"><option value="">على وش تركز؟ (اختياري)</option>' + gr('المواد', subs.map(s => op('s:' + s, s, wkOf(s)))) + gr('الأهداف', gl.map(g => op('g:' + g.id, g.t, g.spent))) + gr('المهام', tasks.map(t => op(t.id, t.title, t.spent))) + '</select>' +
+              (top.length ? '<div class="fc-sb"><small>موادك هالأسبوع</small>' + top.map(([s, n]) => '<div><span>' + esc(s) + '</span><i style="--w:' + (n / top[0][1] * 100).toFixed(0) + '%"></i><b>' + hm(n) + '</b></div>').join('') + '</div>' : '');
+          })() +
           '<div class="w-row sp"><div class="w-row">' + (w.state === 'run' ? '<button type="button" class="wb pri" data-a="pause">' + I('pause') + 'إيقاف</button>' : '<button type="button" class="wb pri" data-a="start">' + I('play') + (w.state === 'pause' ? 'كمّل' : 'ابدأ') + '</button>') +
           '<button type="button" class="wb ic" data-a="reset" aria-label="من جديد">' + I('reset') + '</button><button type="button" class="wb ic" data-a="swap" aria-label="بدّل تركيز/استراحة">' + I('repeat') + '</button></div>' +
           '<div class="w-seg">' + [25, 45, 60].map(m => '<button type="button" data-a="len" data-v="' + m + '" class="' + (w.len === m ? 'on' : '') + '">' + NUM(m) + '</button>').join('') + '</div></div>' +
@@ -157,6 +165,7 @@
 
   // ---------- أهداف السنة ----------
   MW.register('goals', {
+    feeds: ['focus'],
     cat: 'prod', name: 'أهداف السنة', icon: 'flag', hue: 'var(--c-match)', hint: 'هدف برقم وتاريخ، ويقولك متقدم ولا متأخر', title: 'أهدافي',
     init: w => { w.items = []; },
     render: w => {
@@ -175,7 +184,7 @@
         html: '<div class="gl2">' + its.map(x => '<div class="gl2-i ' + (x.done ? 'done' : x.ahead ? 'ok' : 'late') + '">' +
           '<div class="w-row sp"><b>' + esc(x.t) + '</b><span class="gl2-st">' + (x.done ? '🏆 تم' : x.ahead ? 'على الخط' : 'متأخر') + '</span></div>' +
           '<div class="gl2-bar"><i style="width:' + (x.p * 100).toFixed(1) + '%"></i><em style="inset-inline-start:' + (x.tp * 100).toFixed(1) + '%" title="المفروض توصل هنا اليوم"></em></div>' +
-          '<div class="w-row sp gl2-n"><span>' + fmt(x.cur) + ' / ' + fmt(x.target) + ' ' + esc(x.unit) + '</span><span>' + (x.done ? 'كفو 🎉' : x.daysLeft > 0 ? (x.need ? 'تحتاج ' + fmt(Math.round(x.need * 10) / 10) + ' ' + esc(x.unit) + ' بالأسبوع · ' : '') + 'باقي ' + x.daysLeft + ' يوم' : 'انتهى الوقت') + '</span></div>' +
+          '<div class="w-row sp gl2-n"><span>' + fmt(x.cur) + ' / ' + fmt(x.target) + ' ' + esc(x.unit) + '</span><span>' + (x.done ? 'كفو 🎉' : x.daysLeft > 0 ? (x.need ? 'تحتاج ' + fmt(Math.round(x.need * 10) / 10) + ' ' + esc(x.unit) + ' بالأسبوع · ' : '') + 'باقي ' + x.daysLeft + ' يوم' : 'انتهى الوقت') + '</span></div>' + (x.spent ? '<div class="w-sub">⏱ ركزت عليه ' + (x.spent >= 60 ? fmt(Math.round(x.spent / 6) / 10) + ' ساعة' : x.spent + ' دقيقة') + '</div>' : '') +
           '<div class="w-row gl2-a"><button type="button" class="wb sm" data-a="inc" data-id="' + x.id + '" data-v="-1">−</button><button type="button" class="wb sm pri" data-a="inc" data-id="' + x.id + '" data-v="1">+1</button>' + (x.target >= 20 ? '<button type="button" class="wb sm" data-a="inc" data-id="' + x.id + '" data-v="' + Math.round(x.target / 10) + '">+' + Math.round(x.target / 10) + '</button>' : '') + '<button type="button" class="w-x" data-a="del" data-id="' + x.id + '" aria-label="احذف">' + I('x') + '</button></div></div>').join('') + '</div>' +
           '<form class="w-form w-stack" data-a="add"><label class="w-fl" style="flex-basis:100%">الهدف<input class="w-in" name="t" placeholder="أقرأ 24 كتاب، أنزل 8 كيلو، أوفر 10000…"></label><label class="w-fl">الرقم<input type="number" class="w-in" name="n" placeholder="24"></label><label class="w-fl">الوحدة<input class="w-in" name="u" placeholder="كتاب"></label><span class="w-fl">لين<span>' + MW.util.dateIn('name="by"', y + '-12-31', 'نهاية السنة') + '</span></span><button class="wb pri">أضف</button></form>'
       };

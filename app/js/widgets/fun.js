@@ -283,6 +283,7 @@
 
   // ---------- المناسبات وأعياد الميلاد ----------
   MW.register('occasions', {
+    today: w => { const t0 = new Date(); t0.setHours(0, 0, 0, 0); return (w.items || []).map(x => { const [, mo, dd] = x.d.split('-').map(Number); let t = new Date(t0.getFullYear(), mo - 1, dd); if (t < t0) t = new Date(t0.getFullYear() + 1, mo - 1, dd); return { x, dl: days(t0, t) }; }).filter(o => o.dl <= 2).map(({ x, dl }) => ({ t: x.t, s: dl === 0 ? 'اليوم 🎉' : dl === 1 ? 'بكرة' : 'بعد يومين' })); },
     cat: 'fun', name: 'المناسبات', icon: 'cake', hue: 'var(--c-social)', hint: 'يذكرك قبلها بيومين', title: 'المناسبات',
     init: w => { w.items = []; },
     render: w => {

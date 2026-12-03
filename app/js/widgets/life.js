@@ -36,6 +36,7 @@
   // ---------- مواعيد بانتهاء (للسيارة والوثائق) ----------
   function expiryWidget(id, def, presets) {
     MW.register(id, Object.assign({
+      today: w => (w.items || []).map(x => ({ x, dl: days(new Date(), x.d + 'T00:00') })).filter(o => o.dl <= 7 && o.dl > -30).map(({ x, dl }) => ({ t: x.t, s: dl < 0 ? 'فات موعده من ' + dyN(-dl) : dl === 0 ? 'موعده اليوم' : dl === 1 ? 'موعده بكرة' : 'موعده بعد ' + dyN(dl) })),
       init: w => { w.items = []; },
       render: w => {
         const its = (w.items || []).map(x => Object.assign({ dl: days(new Date(), x.d + 'T00:00') }, x)).sort((a, b) => a.dl - b.dl);
@@ -99,6 +100,7 @@
 
   // ================= للطلاب =================
   MW.register('lectures', {
+    feeds: ['examcd'],
     cat: 'study', name: 'المحاضرات', icon: 'book', hue: BLUE, hint: 'مذاكرة / مراجعة / أسئلة لكل محاضرة', title: 'محاضراتي',
     init: w => { w.items = []; },
     render: w => {
@@ -113,25 +115,43 @@
     act: { del: MW.listAct.del, tk: (w, el) => { const x = w.items.find(i => i.id === el.dataset.id); if (x) { x[el.dataset.k] = !x[el.dataset.k]; if (x[el.dataset.k]) vibrate(15); } }, add: (w, f) => { const t = f.t.value.trim(); if (!t) return false; (w.items = w.items || []).push({ id: uid(), t }); } }
   });
 
+  // الاختبار له مكان واحد: مواعيد التقويم. هذا القسم يقرأ منها ويضيف فيها
+  const exui = {};
+  const hrsT = m => m < 60 ? m + ' دقيقة' : (m % 60 ? (m / 60).toFixed(1) : m / 60) + ' ساعة';
+  const lcN = n => n === 1 ? 'محاضرة' : n === 2 ? 'محاضرتين' : n + (n <= 10 ? ' محاضرات' : ' محاضرة');
+  const dyN = n => n === 1 ? 'يوم' : n === 2 ? 'يومين' : n + (n <= 10 ? ' أيام' : ' يوم');
   MW.register('examcd', {
-    cat: 'study', name: 'العد التنازلي للاختبار', icon: 'exam', hue: 'var(--c-exam)', hint: 'كم باقي، وكم تذاكر باليوم', title: 'الاختبار',
-    init: w => { w.date = ''; w.name = ''; w.left = 0; },
-    render: w => {
-      if (!w.date) return { meta: '', html: MW.util.empty('متى اختبارك الجاي؟', 'نعد لك الأيام، ونقولك كم محاضرة تذاكر كل يوم عشان تلحق') + '<form class="w-form w-stack" data-a="set"><label class="w-fl" style="flex-basis:100%">اسم الاختبار<input class="w-in" name="n" placeholder="مثلاً: فاينل الأحياء"></label><span class="w-fl">التاريخ' + MW.util.dateIn('name="d"', '', 'اختر التاريخ') + '</span><label class="w-fl">كم محاضرة باقية؟<input type="number" inputmode="numeric" class="w-in" name="l" placeholder="10"></label><button class="wb pri">ابدأ العد</button></form>' };
-      const dl = days(new Date(), w.date + 'T00:00');
+    cat: 'study', name: 'العد التنازلي للاختبار', icon: 'exam', hue: 'var(--c-exam)', hint: 'أقرب اختبار في تقويمك، وكم تذاكر باليوم', title: 'الاختبار', feeds: ['countdown', 'examcd'], tick: 600,
+    init: w => { },
+    render: (w, ctx) => {
+      const D = ctx.D, K = window.Links;
+      // النسخة القديمة كانت تحفظ اختبار واحد هنا لحاله: ننقله للتقويم
+      if (w.date) { if (w.date >= today()) K.addExam(D, { id: 'ex-' + w.id, title: w.name, date: w.date, left: +w.left || 0 }); w.date = ''; w.name = ''; w.left = 0; setTimeout(ctx.save, 0); }
+      const L = K.exams(D, new Date()), form = '<form class="w-form w-stack" data-a="set"><label class="w-fl" style="flex-basis:100%">اسم الاختبار<input class="w-in" name="n" list="exs' + w.id + '" placeholder="مثلاً: فاينل الأحياء"><datalist id="exs' + w.id + '">' + K.subjects(D).map(s => '<option value="اختبار ' + esc(s) + '">').join('') + '</datalist></label><span class="w-fl">التاريخ' + MW.util.dateIn('name="d"', '', 'اختر التاريخ') + '</span><span class="w-fl">الوقت' + MW.util.timeIn('name="h"', '', 'اختياري') + '</span><label class="w-fl">كم محاضرة باقية؟<input type="number" inputmode="numeric" min="0" class="w-in" name="l" placeholder="اختياري"></label><button class="wb pri">أضف</button>' + (L.length ? '<button type="button" class="wb" data-a="close">إلغاء</button>' : '') + '</form>';
+      if (!L.length) return { meta: '', html: MW.util.empty('متى اختبارك الجاي؟', 'ينضاف لتقويمك وعداداتك، ونقولك كم محاضرة تذاكر كل يوم عشان تلحق') + form };
+      const e = L[0], dl = days(new Date(), e.start), p = K.study(D, e), fm = K.focused(D, e.title), tm = x => x.allDay ? '' : ' · ' + MW.util.fmtTime(new Date(x.start).toTimeString().slice(0, 5));
+      const day = x => MW.util.fmtDay(ymd(new Date(x.start))).replace(/\s\d{4}.*$/, '');
       return {
-        meta: esc(w.name || ''),
-        html: '<div class="w-big">' + (dl <= 0 ? (dl === 0 ? 'اليوم!' : 'خلص 👏') : NUM(dl)) + (dl > 0 ? '<small>' + (dl === 1 ? 'يوم' : 'يوم باقي') + '</small>' : '') + '</div>' +
-          (dl > 0 && w.left ? '<div class="w-sub">ذاكر <b style="color:var(--wc)">' + NUM(Math.ceil(w.left / dl)) + '</b> محاضرة باليوم عشان تخلص الـ' + NUM(w.left) + '</div><div class="w-row"><button type="button" class="wb" data-a="done">' + I('check') + 'خلصت وحدة</button><span class="w-sub">باقي ' + NUM(w.left) + '</span></div>' : '') +
-          '<button type="button" class="wb" data-a="reset" style="align-self:flex-start">' + I('edit') + 'غيّر</button>'
+        meta: L.length > 1 ? L.length + ' اختبارات' : '',
+        html: '<button type="button" class="xc" data-ev="' + e.id + '" title="عدّل الاختبار"><b class="w-big">' + (dl <= 0 ? 'اليوم' : dl === 1 ? 'بكرة' : dl === 2 ? 'يومين' : dl) + (dl > 2 ? '<small>' + dyN(dl).replace(/^\d+\s/, '') + '</small>' : '') + '</b><span><b>' + esc(e.title) + '</b><small>' + day(e) + tm(e) + '</small></span></button>' +
+          (p && p.left && dl > 0 ? '<div class="w-sub">ذاكر <b style="color:var(--wc)">' + lcN(Math.ceil(p.left / dl)) + '</b> باليوم عشان تخلص ' + (p.left === 1 ? 'المحاضرة الباقية' : 'الـ' + p.left + ' الباقية') + (p.man ? '' : ' (من محاضراتك)') + '</div>' : p && !p.left ? '<div class="w-sub">خلصت المحاضرات كلها 👏 ركز على المراجعة</div>' : '') +
+          (p && p.man && p.left ? '<button type="button" class="wb" data-a="done" data-id="' + e.id + '" style="align-self:flex-start">' + I('check') + 'خلصت وحدة</button>' : '') +
+          (fm ? '<div class="w-sub">ركزت عليها ' + hrsT(fm) + ' هالأسبوع</div>' : '') +
+          (L.length > 1 ? '<ul class="w-list xc-l">' + L.slice(1, 6).map(x => '<li><button type="button" data-ev="' + x.id + '"><span>' + esc(x.title) + '</span><small>' + day(x) + ' · ' + (days(new Date(), x.start) <= 0 ? 'اليوم' : 'بعد ' + dyN(days(new Date(), x.start))) + '</small></button></li>').join('') + '</ul>' : '') +
+          (exui[w.id] ? form : '<button type="button" class="wb" data-a="open" style="align-self:flex-start">' + I('plus') + 'اختبار</button>')
       };
     },
-    act: { set: (w, f) => { if (!f.d.value) return false; w.date = f.d.value; w.name = f.n.value.trim(); w.left = +f.l.value || 0; }, done: w => { w.left = Math.max(0, w.left - 1); vibrate(20); }, reset: w => { w.date = ''; } }
+    act: {
+      open: w => { exui[w.id] = 1; }, close: w => { delete exui[w.id]; },
+      set: (w, f, ctx) => { if (!f.d.value) { MW.util.toast('اختر تاريخ الاختبار'); return false; } if (f.d.value < today()) { MW.util.toast('اختر تاريخ جاي'); return false; } window.Links.addExam(ctx.D, { id: uid(), title: f.n.value, date: f.d.value, time: f.h.value, left: +f.l.value || 0 }); delete exui[w.id]; MW.util.toast('انضاف للتقويم بعد'); },
+      done: (w, el, ctx) => { const e = ctx.D.events.find(x => x.id === el.dataset.id); if (!e) return false; e.left = Math.max(0, (+e.left || 0) - 1); vibrate(20); }
+    }
   });
 
   const DN = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
   const clv = {}; // اليوم المفتوح والكلاس اللي ينعدل، على هذا الجهاز بس
   MW.register('classes', {
+    feeds: ['focus', 'examcd'],
     cat: 'study', name: 'جدول الكلاس', icon: 'clock', hue: 'var(--violet)', hint: 'يومك بالترتيب: الوقت والقاعة والفراغات', title: 'جدولي', tick: 60,
     init: w => { w.items = []; },
     render: w => {

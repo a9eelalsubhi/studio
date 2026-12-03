@@ -313,6 +313,7 @@
     const r = fn(w, el, ctxFor(w), e);
     if (r === false) return true;
     save(); if (r !== 'quiet') renderOne(w);
+    if (T.feeds) setTimeout(() => MW.redraw(T.feeds, w), 0);
     return true;
   }
   document.addEventListener('click', e => {
@@ -412,6 +413,28 @@
   setInterval(full, 10 * 60 * 1000);
 
   MW.refresh = full;
+  // ---------- الربط ----------
+  // أي قسم عنده today(w, ctx) يطلع شغله في «يومك». والقسم اللي عنده feeds يحدّث الأقسام المربوطة فيه
+  MW.redraw = (types, except) => (D().widgets || []).forEach(w => {
+    if (w === except || !types.includes(w.type)) return;
+    const a = document.activeElement, el = blkEl(w.id); if (el && a && el.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
+    renderOne(w);
+  });
+  MW.today = () => (D().widgets || []).flatMap(w => {
+    const T = REG[w.type]; if (!T || !T.today) return [];
+    try { return (T.today(w, ctxFor(w)) || []).map(x => Object.assign({ w: w.id, hue: T.hue, ic: MWI(T.icon), p: { wird: 1, budget: 2 }[w.type] || 3 }, x)); } catch (e) { console.error('today ' + w.type, e); return []; }
+  });
+  MW.run = (id, act, el) => {
+    const w = (D().widgets || []).find(x => x.id === id), T = w && REG[w.type]; if (!T || !T.act || !T.act[act]) return;
+    if (T.act[act](w, el, ctxFor(w)) === false) return;
+    save(); renderOne(w); if (T.feeds) MW.redraw(T.feeds, w);
+    const l = el.getAttribute('aria-label'); if (l) MW.util.toast('✓ ' + l);
+  };
+  MW.open = id => {
+    const w = (D().widgets || []).find(x => x.id === id); if (!w) return;
+    const pg = pageOf(w); if (curPage() !== pg) location.hash = '#/' + pg + ((location.hash.match(/&k=[^&]*/) || [])[0] || '');
+    setTimeout(() => { const el = blkEl(id); if (!el) return; showEl(el); el.classList.remove('w-pop'); void el.offsetWidth; el.classList.add('w-pop'); }, 80);
+  };
   MW.setEditing = setEditing;
   // الأقسام تسجل نفسها في ملفات widgets/*.js بعد هذا الملف، ثم نرسم
   window.addEventListener('DOMContentLoaded', full);

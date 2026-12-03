@@ -8,7 +8,7 @@
   const DEFAULT = { bg: 'night', color: '#0a1330', accent: '#7fb8ff', glass: 1, radius: 14, size: 'm', dim: .35, hidden: ['lec', 'exam'], font: 'sans', logo: '' };
   const BGS = [['sunset', 'غروب'], ['night', 'ليل'], ['forest', 'غابة'], ['ocean', 'بحر'], ['light', 'فاتح'], ['color', 'لون'], ['image', 'صورة']];
   const ACCENTS = ['#7fb8ff', '#ff9a62', '#ff6f91', '#ffcf5c', '#7be0a6', '#7fb8ff', '#b39bff', '#ff5d5d', '#f2f2f2'];
-  const SECS = [['next', 'الجاي', '#nextCard'], ['day', 'جدول اليوم', '#agenda'], ['exam', 'الامتحان', '#examCard'], ['lec', 'المحاضرات', '#lecTable'],
+  const SECS = [['next', 'يومك', '#nextCard'], ['day', 'جدول اليوم', '#agenda'], ['exam', 'الامتحان', '#examCard'], ['lec', 'المحاضرات', '#lecTable'],
     ['habits', 'العادات', '#habits'], ['tasks', 'المهام', '#tasksOpen'], ['pray', 'الصلاة', '#prayGrid'], ['cal', 'التقويم', '#calGrid'], ['hadith', 'حديث اليوم', '#hadithCard']];
   const secEl = sel => { const el = $(sel); return el && (el.closest('section, .next, .exam, blockquote') || el); };
   const T = () => Object.assign({}, DEFAULT, D().theme || {});

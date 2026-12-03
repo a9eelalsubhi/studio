@@ -58,17 +58,19 @@
   MW.register('countdown', {
     cat: 'fun', name: 'عداداتي', icon: 'hourglass', hue: 'var(--c-social)', hint: 'كل مناساتك الجاية بألوان: رمضان، العيد، الإجازة، ميلادك…', title: 'عداداتي', tick: 60,
     init: w => { w.items = []; w.view = 'f'; },
-    render: w => {
+    render: (w, ctx) => {
       // نقل العداد القديم (عداد واحد) للشكل الجديد
       if (!w.items) { w.items = w.date ? [{ id: uid(), t: w.label || 'مناسبة', d: w.date, c: CDC[0], ic: '⏳', since: w.mode === 'since' }] : []; delete w.date; }
-      const its = w.items.map(x => Object.assign({ k: cdCount(x) }, x));
+      // اختباراتك في التقويم تطلع هنا لحالها (ما نكرر اللي كتبته بنفسك)
+      const dk = t => MW.util.ymd(new Date(t)), EX = window.Links.exams(ctx.D, new Date()).filter(e => !w.items.some(x => x.d === dk(e.start) && window.Links.norm(x.t) === window.Links.norm(e.title)));
+      const its = w.items.concat(w.noex ? [] : EX.map(e => ({ id: e.id, ex: 1, t: e.title, d: dk(e.start), time: e.allDay ? '' : new Date(e.start).toTimeString().slice(0, 5), c: CDC[5], ic: '📚' }))).map(x => Object.assign({ k: cdCount(x) }, x));
       const fut = its.filter(x => x.since ? false : x.k.dd >= 0).sort((a, b) => a.k.d - b.k.d);
       const past = its.filter(x => x.since || x.k.dd < 0).sort((a, b) => b.k.d - a.k.d);
       const v = w.view === 'p' ? 'p' : 'f', list = v === 'p' ? past : fut;
       const row = x => '<div class="cd-r" style="--cc:' + (x.c || CDC[0]) + '">' +
         '<span class="cd-ic">' + (x.ic || '⏳') + '</span>' +
-        '<button type="button" class="cd-tx" data-a="edit" data-id="' + x.id + '"><b>' + cdEsc(x.t) + '</b><small>📅 ' + fmtCD.format(x.k.d) + (x.time ? ' · ' + x.time : '') + (x.rep === 'y' ? ' · 🔁 كل سنة' : '') + '</small></button>' +
-        '<button type="button" class="cd-n" data-a="unit" data-id="' + x.id + '" title="غيّر الوحدة"><b>' + x.k.n + '</b><small>' + ((x.since || x.k.dd < 0) && x.k.dd !== 0 ? 'مضى ' : '') + x.k.u + '</small></button></div>';
+        '<button type="button" class="cd-tx" ' + (x.ex ? 'data-ev="' : 'data-a="edit" data-id="') + x.id + '"><b>' + cdEsc(x.t) + '</b><small>📅 ' + fmtCD.format(x.k.d) + (x.time ? ' · ' + x.time : '') + (x.rep === 'y' ? ' · 🔁 كل سنة' : '') + (x.ex ? ' · من تقويمك' : '') + '</small></button>' +
+        '<button type="button" class="cd-n" ' + (x.ex ? 'data-ev="' + x.id + '" title="افتح الاختبار"' : 'data-a="unit" data-id="' + x.id + '" title="غيّر الوحدة"') + '><b>' + x.k.n + '</b><small>' + ((x.since || x.k.dd < 0) && x.k.dd !== 0 ? 'مضى ' : '') + x.k.u + '</small></button></div>';
       const ed = w.editing && w.items.find(x => x.id === w.editing), adding = w.adding || ed;
       const form = !adding ? '' : '<form class="cd-f" data-a="save" style="--cc:' + ((ed && ed.c) || w.pickC || CDC[w.items.length % CDC.length]) + '">' +
         '<div class="cd-fh"><b>' + (ed ? 'تعديل العداد' : 'عداد جديد') + '</b><button type="button" class="w-x" data-a="close" aria-label="إغلاق">' + I('x') + '</button></div>' +
@@ -81,13 +83,14 @@
         '<div class="w-row sp">' + (ed ? '<button type="button" class="wb sm ghost" data-a="del" data-id="' + ed.id + '">احذف</button>' : '<span></span>') + '<button class="wb pri">' + (ed ? 'حفظ' : 'أضف العداد') + '</button></div></form>';
       return {
         meta: fut.length ? fut.length + ' جاية' : '',
-        html: (w.items.length ? '<div class="cd-list">' + (list.length ? list.map(row).join('') : '<div class="w-empty">' + (v === 'p' ? 'ما فيه عدادات مضت' : 'كل العدادات مضت، أضف جديد') + '</div>') + '</div>' : (adding ? '' : MW.util.empty('عدّاد لكل شي تنتظره', 'رمضان، العيد، الإجازة، زواج أخوك، ميلادك… كل واحد بلونه'))) + form +
-          '<div class="cd-bar">' + (w.items.length ? '<div class="w-seg"><button type="button" data-a="view" data-v="f" class="' + (v === 'f' ? 'on' : '') + '">الجاية ' + fut.length + '</button><button type="button" data-a="view" data-v="p" class="' + (v === 'p' ? 'on' : '') + '">اللي مضت ' + past.length + '</button></div>' : '<span></span>') +
-          (adding ? '' : '<button type="button" class="wb pri cd-add" data-a="add">' + I('plus') + 'عداد</button>') + '</div>'
+        html: (its.length ? '<div class="cd-list">' + (list.length ? list.map(row).join('') : '<div class="w-empty">' + (v === 'p' ? 'ما فيه عدادات مضت' : 'كل العدادات مضت، أضف جديد') + '</div>') + '</div>' : (adding ? '' : MW.util.empty('عدّاد لكل شي تنتظره', 'رمضان، العيد، الإجازة، زواج أخوك، ميلادك… كل واحد بلونه'))) + form +
+          '<div class="cd-bar">' + (its.length ? '<div class="w-seg"><button type="button" data-a="view" data-v="f" class="' + (v === 'f' ? 'on' : '') + '">الجاية ' + fut.length + '</button><button type="button" data-a="view" data-v="p" class="' + (v === 'p' ? 'on' : '') + '">اللي مضت ' + past.length + '</button></div>' : '<span></span>') +
+          (adding ? '' : '<button type="button" class="wb pri cd-add" data-a="add">' + I('plus') + 'عداد</button>') + '</div>' + (EX.length ? '<button type="button" class="wb sm ghost" data-a="noex" style="align-self:flex-start">' + (w.noex ? 'أظهر اختباراتي هنا' : 'أخفِ اختباراتي من هنا') + '</button>' : '')
       };
     },
     act: {
       view: (w, el) => { w.view = el.dataset.v; },
+      noex: w => { w.noex = !w.noex; },
       add: w => { w.adding = true; w.editing = null; },
       close: w => { w.adding = false; w.editing = null; },
       edit: (w, el) => { w.editing = el.dataset.id; w.adding = false; },

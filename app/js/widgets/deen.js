@@ -61,6 +61,7 @@
     return { ppd, read, base, left, need, to: Math.min(PAGES, base + need) };
   }
   MW.register('wird', {
+    today: w => { const p = wirdPlan(w); return w.pg >= PAGES || p.read >= p.need ? [] : [{ t: 'ورد القرآن', s: 'من صفحة ' + (w.pg + 1) + ' إلى ' + p.to, act: 'read', lbl: 'قرأت الورد' }]; },
     cat: 'deen', name: 'ورد القرآن اليومي', icon: 'book', hue: GOLD, hint: 'خطة ختمة تتعدل لحالها لو فاتك يوم', title: 'وردي',
     init: w => { w.days = 30; w.start = today(); w.pg = 0; w.log = {}; w.end = plusDays(today(), 29); },
     render: w => {

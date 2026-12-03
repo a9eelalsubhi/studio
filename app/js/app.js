@@ -112,29 +112,58 @@
     $('#hadithCard').innerHTML = '<span class="label">قال رسول الله ﷺ</span><q>«' + esc(t) + '»</q><small>' + esc(src) + ' · <a href="https://dorar.net/hadith/search?q=' + encodeURIComponent(t.split('،')[0]) + '" target="_blank" rel="noopener">تحقق من الدرر السنية</a></small><button type="button" class="hd-x" data-hide-hadith aria-label="أخفِ حديث اليوم" title="أخفِ">×</button>';
   }
 
-  // ==================== الجاي ====================
+  // ==================== يومك ====================
+  // فوق: الشي الحين أو الجاي (موعد أو كلاس). تحته: اللي باقي اليوم من كل الأقسام
+  let tdAll = false;
   function renderNext() {
-    const now = new Date(), list = upcoming(now);
-    const cur = list.find(e => evStart(e) <= now);
-    const next = cur ? list.find(e => e !== cur && evStart(e) > now) : list[0];
-    const main = cur || next, card = $('#nextCard');
+    const now = new Date(), LK = window.Links, card = $('#nextCard'), today = sod(now), DY = n => n === 1 ? 'بكرة' : n === 2 ? 'بعد يومين' : 'بعد ' + n + (n <= 10 ? ' أيام' : ' يوم');
+    const tl = upcoming(now).map(e => ({ title: e.title, s: evStart(e), en: evEnd(e), cat: e.cat, ev: e.id }));
+    const cls = LK.classesOn(D(), today).filter(c => (c.end || c.start) > now), nc = LK.nextClass(D(), now);
+    if (nc && !cls.length) cls.push(nc);
+    cls.forEach(c => tl.push({ title: c.title, s: c.start, en: c.end, cat: 'study', w: c.w, room: c.room }));
+    tl.sort((a, b) => a.s - b.s);
+    const cur = tl.find(e => e.s <= now), next = tl.find(e => e !== cur && e.s > now), main = cur || next;
+    const go = x => x.ev ? ' data-ev="' + x.ev + '"' : ' data-td-open="' + x.w + '"';
+
+    // اللي باقي اليوم
+    let rows = tl.filter(x => x !== main && sameDay(x.s, now)).map(x => ({ at: x.s, t: x.title, s: x.room || '', ic: catIcon(x.cat), hue: cvar(x.cat), ev: x.ev, w: x.w }));
+    D().events.filter(e => e.allDay && e.cat !== 'exam' && sameDay(evStart(e), now)).forEach(e => rows.push({ t: e.title, s: 'طول اليوم', ic: catIcon(e.cat), hue: cvar(e.cat), ev: e.id }));
+    LK.exams(D(), now).filter(e => e.id !== (main || {}).ev && (e.allDay || !sameDay(evStart(e), now)) && LK.days(now, e.start) <= 14).slice(0, 2).forEach(e => {
+      const d = LK.days(now, e.start), p = LK.study(D(), e);
+      rows.push({ t: e.title, s: d <= 0 ? 'اليوم، بالتوفيق 🤍' : DY(d) + (p && p.left ? ' · ذاكر ' + lecN(Math.ceil(p.left / d)) + ' باليوم' : ''), ic: catIcon('exam'), hue: cvar('exam'), ev: e.id });
+    });
+    if (window.MW && MW.today) rows = rows.concat(MW.today());
+    const timed = rows.filter(x => x.at).sort((a, b) => a.at - b.at), rest = rows.filter(x => !x.at).sort((a, b) => (a.p || 0) - (b.p || 0));
+    if (timed.length) { const n = PR.next(now); if (!n.tomorrow) { timed.push({ at: n.at, t: n.name, s: '', ic: catIcon('deen'), hue: cvar('deen'), pray: 1 }); timed.sort((a, b) => a.at - b.at); } }
+    rows = timed.concat(rest);
+    const cut = rows.length > 9 && !tdAll ? 8 : rows.length;
+    const row = x => '<li class="td-r' + (x.late ? ' late' : '') + (x.pray ? ' pray' : '') + '" style="--c:' + (x.hue || 'var(--coral)') + '"><' + (x.pray ? 'div' : 'button type="button"' + go(x)) + ' class="td-b"><span class="td-i">' + x.ic + '</span><span class="td-x"><b>' + esc(x.t) + '</b>' + (x.s || x.late ? '<small>' + (x.late ? 'فات وقتها' + (x.s ? ' · ' : '') : '') + esc(x.s || '') + '</small>' : '') + '</span>' + (x.at ? '<time>' + fmtT(x.at) + '</time>' : '') + '</' + (x.pray ? 'div' : 'button') + '>' +
+      (x.act ? '<button type="button" class="td-ok" data-td-do="' + x.act + '" data-w="' + x.w + '"' + Object.entries(x.data || {}).map(([k, v]) => ' data-' + k + '="' + esc(v) + '"').join('') + ' aria-label="' + esc(x.lbl || 'تم') + '" title="' + esc(x.lbl || 'تم') + '">' + icon('i-tick') + '</button>' : '') + '</li>';
+    const list = rows.length ? '<div class="td"><small class="td-h">باقي يومك</small><ul>' + rows.slice(0, cut).map(row).join('') + '</ul>' + (rows.length > 9 ? '<button type="button" class="td-m" data-td-all>' + (tdAll ? 'أقل' : 'و' + (rows.length - cut) + ' غيرها') + '</button>' : '') + '</div>' : '';
+
     if (!main) {
       const left = D().lectures.filter(l => !l.study).length;
       card.style.setProperty('--c', 'var(--sand)');
-      card.innerHTML = '<div class="label"><i></i>الجاي</div><div class="title">ما عندك مواعيد جاية</div>' +
-        '<div class="when">' + (left ? 'باقي ' + left + ' محاضرة ما ذاكرتها، خذ وحدة الحين.' : 'وقتك لك.') + '</div>';
-      card.onclick = null; return;
+      card.innerHTML = '<div class="label"><i></i>يومك</div><div class="title">ما عندك مواعيد جاية</div>' +
+        (rows.length ? '' : '<div class="when">' + (left ? 'باقي ' + left + ' محاضرة ما ذاكرتها، خذ وحدة الحين.' : 'وقتك لك.') + '</div>') + list;
+      return;
     }
-    const s = evStart(main), en = evEnd(main);
     card.style.setProperty('--c', cvar(main.cat));
-    const after = cur ? next : list[1];
-    card.innerHTML = '<div class="label"><i></i>' + (cur ? 'شغّال الحين' : 'الجاي') + '</div>' +
+    const after = tl.find(e => e !== main && e.s > now);
+    card.innerHTML = '<div class="td-main" role="button" tabindex="0"' + go(main) + '><div class="label"><i></i>' + (main === cur ? 'شغّال الحين' : 'الجاي') + '</div>' +
       '<div class="title">' + catIcon(main.cat) + '<span>' + esc(main.title) + '</span></div>' +
-      '<div class="when">' + dayLabel(s) + ' · ' + fmtT(s) + ' – ' + fmtT(en) + '</div>' +
-      '<div class="in">' + (cur ? 'باقي ' + inWords(en - now) : 'بعد ' + inWords(s - now)) + '</div>' +
-      (after ? '<div class="then">بعدها: <b>' + esc(after.title) + '</b> · ' + dayLabel(evStart(after)) + ' ' + fmtT(evStart(after)) + '</div>' : '');
-    card.onclick = () => openEvent(main);
+      '<div class="when">' + dayLabel(main.s) + ' · ' + fmtT(main.s) + (main.en ? ' – ' + fmtT(main.en) : '') + (main.room ? ' · ' + esc(main.room) : '') + '</div>' +
+      '<div class="in">' + (main === cur ? 'باقي ' + inWords(main.en - now) : 'بعد ' + inWords(main.s - now)) + '</div>' +
+      (after && !sameDay(after.s, now) ? '<div class="then">بعدها: <b>' + esc(after.title) + '</b> · ' + dayLabel(after.s) + ' ' + fmtT(after.s) + '</div>' : '') + '</div>' + list;
   }
+  const lecN = n => n === 1 ? 'محاضرة' : n === 2 ? 'محاضرتين' : n + (n <= 10 ? ' محاضرات' : ' محاضرة');
+  $('#nextCard').addEventListener('click', e => {
+    if (e.target.closest('[data-td-all]')) { tdAll = !tdAll; renderNext(); return; }
+    const d = e.target.closest('[data-td-do]'); if (d) { MW.run(d.dataset.w, d.dataset.tdDo, d); return; }
+    const o = e.target.closest('[data-td-open]'); if (o) MW.open(o.dataset.tdOpen);
+  });
+  $('#nextCard').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.td-main[data-td-open]')) e.target.click(); });
+  window.addEventListener('DOMContentLoaded', () => renderNext()); // الأقسام تتسجل بعد هذا الملف
 
   // ==================== اليوم المختار ====================
   let selDay = sod(new Date());
@@ -160,18 +189,22 @@
     // الصلوات تنحط بين المواعيد عشان تشوف يومك كامل
     const pt = PR.compute(selDay);
     const items = evs.map(e => ({ t: e.allDay ? -1 : evStart(e).getTime(), html: null, e }))
-      .concat(PR.ORDER.map(k => ({ t: pt[k].getTime(), prayer: k })));
+      .concat(PR.ORDER.map(k => ({ t: pt[k].getTime(), prayer: k })))
+      .concat(window.Links.classesOn(D(), selDay).map(c => ({ t: c.start.getTime(), c })));
     items.sort((a, b) => a.t - b.t);
     let html = '', placed = !isToday;
     for (const it of items) {
       if (!placed && it.t > now.getTime()) { html += '<div class="nowline">الحين ' + fmtT(now) + '</div>'; placed = true; }
       if (it.e) html += evRow(it.e, now);
+      else if (it.c) { const c = it.c, en = c.end || c.start; html += '<div class="ev-row' + (en < now ? ' past' : c.start <= now ? ' now' : '') + '" style="--c:var(--c-study)" data-cls="' + c.w + '" tabindex="0" role="button"><div class="t">' + fmtT(c.start) + (c.end ? '<small>' + fmtT(c.end) + '</small>' : '') + '</div><span class="dot"></span><div class="x"><b>' + esc(c.title) + '</b><span>من جدولك' + (c.room ? ' · ' + esc(c.room) : '') + '</span></div>' + catIcon('study') + '</div>'; }
       else html += '<div class="ev-row prayer' + (it.t < now.getTime() ? ' past' : '') + '" style="--c:var(--c-deen)"><div class="t">' + fmtT(new Date(it.t)) + '</div><span class="dot"></span><div class="x"><b>' + PR.NAMES[it.prayer] + '</b></div>' + catIcon('deen') + '</div>';
     }
     if (!placed) html += '<div class="nowline">الحين ' + fmtT(now) + '</div>';
-    if (!evs.length) html = '<div class="empty" style="padding:10px">' + icon('i-cal') + 'ما فيه مواعيد ' + (isToday ? 'اليوم' : 'هذا اليوم') + '. قول للمساعد أو اضغط «موعد».</div>' + html;
+    if (!evs.length && !items.some(x => x.c)) html = '<div class="empty" style="padding:10px">' + icon('i-cal') + 'ما فيه مواعيد ' + (isToday ? 'اليوم' : 'هذا اليوم') + '. قول للمساعد أو اضغط «موعد».</div>' + html;
     $('#agenda').innerHTML = html;
   }
+  $('#agenda').addEventListener('click', e => { const c = e.target.closest('[data-cls]'); if (c) MW.open(c.dataset.cls); });
+  $('#agenda').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('[data-cls]')) e.target.click(); });
   $('#dayPrev').onclick = () => { setDay(addDays(selDay, -1)); };
   $('#dayNext').onclick = () => { setDay(addDays(selDay, 1)); };
   function setDay(d) { selDay = sod(d); calMonth = new Date(selDay.getFullYear(), selDay.getMonth(), 1); renderCalendar(); renderDay(); }
@@ -825,20 +858,19 @@
   // ==================== عد تنازلي للامتحان ====================
   function renderExam() {
     const now = new Date();
-    const exams = D().events.filter(e => e.cat === 'exam' && evEnd(e) > now).sort((a, b) => evStart(a) - evStart(b));
+    const exams = window.Links.exams(D(), now);
     const card = $('#examCard');
-    const left = modLectures().filter(l => !l.study).length;
     if (!exams.length) {
       card.innerHTML = '<div class="exam-empty">' + icon('c-exam') + '<span>حدد موعد امتحانك وأحسب لك كم محاضرة تذاكر كل يوم</span><button class="btn ghost sm" data-add-exam>' + icon('i-plus') + 'امتحان</button></div>';
       return;
     }
-    const ex = exams[0], s = evStart(ex);
+    const ex = exams[0], s = evStart(ex), plan = window.Links.study(D(), ex), left = plan ? plan.left : 0;
     const days = Math.max(0, Math.ceil((sod(s) - sod(now)) / 86400000));
     const perDay = days > 0 ? Math.ceil(left / days) : left;
     card.innerHTML = '<div class="exam-main" data-ev="' + ex.id + '" role="button" tabindex="0">' +
       '<div class="exam-days"><b>' + days + '</b><small>' + (days === 1 ? 'يوم' : days === 2 ? 'يومين' : 'يوم') + '</small></div>' +
       '<div class="exam-txt"><span class="muted">' + (days === 0 ? 'الامتحان اليوم' : 'باقي على') + '</span><b>' + esc(ex.title) + '</b><span class="muted">' + dayLabel(s) + (ex.allDay ? '' : ' · ' + fmtT(s)) + '</span></div>' +
-      '<div class="exam-plan">' + (left ? '<b>' + perDay + '</b><small>محاضرة باليوم<br>عشان تخلص الـ' + left + ' الباقية</small>' : '<small>ذاكرت كل المحاضرات 🎉<br>ركز على المراجعة</small>') + '</div></div>' +
+      (!plan ? '' : '<div class="exam-plan">' + (left ? '<b>' + perDay + '</b><small>محاضرة باليوم<br>عشان تخلص الـ' + left + ' الباقية</small>' : '<small>ذاكرت كل المحاضرات 🎉<br>ركز على المراجعة</small>') + '</div>') + '</div>' +
       (exams.length > 1 ? '<p class="exam-more muted">بعده: ' + exams.slice(1, 3).map(x => esc(x.title) + ' (' + dayLabel(evStart(x)) + ')').join(' · ') + '</p>' : '');
   }
   document.addEventListener('click', e => {

@@ -102,6 +102,10 @@
   const pills = n => n === 1 ? 'حبة وحدة' : n === 2 ? 'حبتين' : n + (n <= 10 && Number.isInteger(n) ? ' حبات' : ' حبة');
   const runOut = x => x.stock == null ? null : Math.floor(x.stock / ((x.per || 1) * medTimes(x).length));
   MW.register('meds', {
+    today: w => {
+      const T = today(), tk = (w.taken || {})[T] || {}, now = new Date();
+      return doses(w, T).filter(d => !tk[d.k]).map(d => { const [a, b] = d.t.split(':').map(Number), at = new Date(); at.setHours(a, b, 0, 0); return { at, t: d.x.t, s: d.x.per && d.x.per !== 1 ? pills(d.x.per) : '', late: now - at > 60000, act: 'take', data: { k: d.k, id: d.x.id }, lbl: 'أخذت ' + d.x.t }; });
+    },
     cat: 'health', name: 'الأدوية', icon: 'pill', hue: 'var(--c-sport)', hint: 'جرعات اليوم، وكم باقي بالعلبة', title: 'أدويتي', tick: 60,
     init: w => { w.items = []; w.taken = {}; },
     render: w => {
