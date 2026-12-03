@@ -354,7 +354,7 @@
           '<button class="nt' + (l.notes || l.link || l.fileId ? ' has' : '') + '" data-edit aria-label="ملاحظات">' + icon(l.fileId ? 'i-file' : l.link ? 'i-link' : 'i-note') + '</button>' +
           '</div>').join('') + '</div></div>';
     }
-    $('#lecTable').innerHTML = html || '<div class="empty">' + icon('i-book') + (onlyLeft ? 'خلصت كل شي هنا، عاش!' : 'ما فيه محاضرات. قول للمساعد: «اضف محاضرة Physiology of pain لمادة الفسيو»') + '</div>';
+    $('#lecTable').innerHTML = html || '<div class="empty">' + icon('i-book') + (onlyLeft ? 'خلصت كل شي هنا، عاش!' : 'ما فيه محاضرات. قول للمساعد: «أضف محاضرة الفصل الأول لمادة الأحياء»') + '</div>';
   }
   $('#modSelect').addEventListener('change', e => { D().module = e.target.value; subjFilter = '*'; S.save(); });
   $('#subjChips').addEventListener('click', e => { const b = e.target.closest('[data-sf]'); if (b) { subjFilter = b.dataset.sf; renderLectures(); } });

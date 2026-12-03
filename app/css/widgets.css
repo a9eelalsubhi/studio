@@ -3,7 +3,7 @@
 ::selection { background: color-mix(in srgb, var(--coral) 45%, transparent); color: #fff; }
 .wi { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
 
-.wdg { --wc: var(--coral); position: relative; overflow: hidden; flex-shrink: 0; }
+.wdg { --wc: var(--wch, var(--coral)); position: relative; overflow: hidden; flex-shrink: 0; }
 .wdg::before { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
   background: radial-gradient(120% 70% at 100% 0%, color-mix(in srgb, var(--wc) 16%, transparent), transparent 60%); }
 .wdg > * { position: relative; }
@@ -525,11 +525,11 @@ body.editing .pg [data-blk].blk-off > :not(.blk-tools) { opacity: .3; }
 @media (max-width: 760px) { .pg-grid > .wdg[data-type="matches"]:has(.mt-blk + .mt-blk) { grid-column: auto; } }
 
 /* ===== حالة البداية لكل قسم ===== */
-.w-emp { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 18px 12px 14px; border-radius: 14px; background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--wc) 14%, transparent), transparent 70%); }
-.w-emp-ic { width: 52px; height: 52px; border-radius: 17px; display: grid; place-items: center; color: var(--wc); background: color-mix(in srgb, var(--wc) 16%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--wc) 32%, transparent), 0 10px 24px -14px var(--wc); margin-bottom: 4px; }
-.w-emp-ic .wi { width: 26px; height: 26px; }
-.w-emp b { font-size: 15.5px; color: var(--ink); }
-.w-emp small { font-size: 12.5px; color: var(--ink-2); line-height: 1.7; max-width: 30ch; }
+.w-emp { display: flex; align-items: center; gap: 10px; padding: 4px 0 6px; }
+.w-emp > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.w-emp .art { width: 124px; height: 99px; flex-shrink: 0; filter: drop-shadow(0 10px 10px rgba(0, 0, 0, .28)); }
+.w-emp b { font-size: 16px; line-height: 1.5; color: var(--ink); text-wrap: balance; }
+.w-emp small { font-size: 13px; color: var(--ink-2); line-height: 1.75; text-wrap: pretty; }
 .wdg.is-empty .w-list:empty { display: none; }
 .wdg.is-empty .w-form { margin-top: 2px; }
 

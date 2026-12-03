@@ -89,7 +89,7 @@
   const REG = {};
   const CATS = [['deen', 'أذكاري', 'crescent'], ['prod', 'إنتاجيتي', 'timer'], ['health', 'صحتي', 'leaf'], ['money', 'فلوسي', 'wallet'], ['fun', 'هواياتي', 'spark'], ['life', 'حياتي', 'cart'], ['study', 'دراستي', 'cap'], ['creator', 'صناع المحتوى', 'users'], ['basic', 'أساسي', 'note']];
   const MW = window.MW = {
-    register(id, def) { REG[id] = Object.assign({ cat: 'basic', icon: 'spark', hint: '', title: def.name, hue: 'var(--coral)' }, def); },
+    register(id, def) { REG[id] = Object.assign({ cat: 'basic', icon: 'spark', hint: '', title: def.name, hue: 'var(--coral)' }, def, window.MWHue && MWHue(id) ? { hue: MWHue(id) } : {}); },
     get: id => REG[id], all: () => REG, CATS,
     // أدوات مشتركة للأقسام
     util: {
@@ -110,7 +110,7 @@
       dateIn: (attrs, val, ph) => pickIn('date', attrs, val, ph || 'اختر التاريخ'),
       timeIn: (attrs, val, ph) => pickIn('time', attrs, val, ph || 'الوقت'),
       // حالة البداية: أيقونة القسم + جملة + شرح
-      empty: (t, h) => '<div class="w-emp"><span class="w-emp-ic">%IC%</span><b>' + esc(t) + '</b>' + (h ? '<small>' + esc(h) + '</small>' : '') + '</div>',
+      empty: (t, h) => '<div class="w-emp"><div><b>' + esc(t) + '</b>' + (h ? '<small>' + esc(h) + '</small>' : '') + '</div>%ART%</div>',
       fmtTime,
       fmtDay: v => fmtDay(v),
       // اختيار إيموجي أو لون: جاهزة + «اللي تبيه»
@@ -169,7 +169,7 @@
   const EMPTY = {
     list: ['قائمتك فاضية', 'اكتب أول شي تبي تشطب عليه'], links: ['روابطك المفضلة', 'المواقع اللي تفتحها كثير، توصلها بضغطة'],
     goals: ['وش أهدافك هالسنة؟', 'اكتب هدف وتابع تقدمك فيه'], wins: ['إنجازاتك الصغيرة', 'كل يوم اكتب شي سويته وتفخر فيه'], ideas: ['صندوق أفكارك', 'أي فكرة تجيك اكتبها هنا قبل لا تطير'],
-    meds: ['أدويتك', 'اكتب الدواء وأوقاته وكم حبة بالعلبة، ونقولك قبل ما تخلص'], subs: ['اشتراكاتك', 'نتفلكس، شاهد، سبوتيفاي… ونحسب لك كم تدفع بالشهر'], debts: ['السلف والديون', 'لك أو عليك، عشان ما تنسى ولا أحد ينسى'],
+    meds: ['أدويتك', 'اكتب الدواء وأوقاته وكم حبة بالعلبة، ونقولك قبل ما تخلص'], subs: ['اشتراكاتك', 'ثمانية، أمازون، يوتيوب… ونحسب لك كم تدفع بالشهر'], debts: ['السلف والديون', 'لك أو عليك، عشان ما تنسى ولا أحد ينسى'],
     reading: ['وش تقرأ هالأيام؟', 'اكتب اسم الكتاب وعدد صفحاته، وسجّل وين وصلت'], occasions: ['مناسباتك', 'أعياد الميلاد والذكريات، ونذكرك قبلها بيومين'],
     shopping: ['المقاضي', 'اكتب اللي ناقصك، أو قل للمساعد: «ضيف حليب للمقاضي»'], car: ['سيارتك', 'الزيت والاستمارة والتأمين، ونذكرك قبل الموعد'], docs: ['وثائقك', 'الهوية والجواز والرخصة، ونذكرك قبل ما تنتهي'],
     lectures: ['محاضراتك', 'اكتبها هنا، أو ارفع ملف المحاضرات بزر 📎 عند المساعد ويضيفها كلها'], classes: ['جدولك الدراسي', 'اكتب موادك، أو صوّر جدولك وارفعه بزر 📎 عند المساعد'], gpa: ['معدلك', 'اكتب موادك ودرجاتها ونحسب معدلك'],
@@ -186,13 +186,14 @@
     // أول مرة والقسم فاضي: شرح صغير بأيقونته بدل خانة كتابة لحالها
     const em = EMPTY[w.type];
     if (em && T && Array.isArray(w.items) && !w.items.length) b.html = MW.util.empty(em[0], em[1]) + b.html;
-    if (T && b.html.includes('%IC%')) b.html = b.html.split('%IC%').join(MWI(T.icon));
+    const art = window.MWArt ? MWArt(w.type) : '', emp = b.html.includes('%ART%');
+    if (emp) b.html = b.html.split('%ART%').join(art);
     b.html = b.html.split('type="number"').join('type="text" data-num inputmode="decimal" autocomplete="off"');
     el.classList.toggle('is-empty', !!(em && Array.isArray(w.items) && !w.items.length) || b.html.includes('class="w-emp"'));
-    el.dataset.type = w.type; el.style.setProperty('--wc', (T && T.hue) || 'var(--coral)');
+    el.dataset.type = w.type; el.style.setProperty('--wch', (T && T.hue) || 'var(--coral)');
     el._dirty = false;
     if (!flagsOn && /\p{Regional_Indicator}/u.test(b.html.split('🇸🇦').join(''))) flags();
-    el.innerHTML = '<div class="panel-h"><h2><span class="w-hic">' + MWI(T ? T.icon : 'spark') + '</span>' + esc(NUM(w.title || (T && T.title) || '')) + '</h2><span class="muted w-meta">' + (b.meta || '') + '</span></div><div class="w-body">' + b.html + '</div>';
+    el.innerHTML = '<div class="panel-h"><h2><span class="w-hic' + (emp || !art ? '' : ' pic') + '">' + (emp || !art ? MWI(T ? T.icon : 'spark') : art) + '</span>' + esc(NUM(w.title || (T && T.title) || '')) + '</h2><span class="muted w-meta">' + (b.meta || '') + '</span></div><div class="w-body">' + b.html + '</div>';
     if (editing()) decorateOne(el);
   }
   function renderWidgets() {
@@ -251,7 +252,8 @@
     let nav = $('#lgNav');
     if (!nav) { nav = document.createElement('nav'); nav.id = 'lgNav'; nav.className = 'lg-nav'; nav.setAttribute('aria-label', 'الأقسام'); $('.page-head').after(nav); }
     const ed = editing();
-    const items = pagesList().filter(p => ed || !p.hidden).map(p => [p.id, p.name, p.icon, p.hidden]);
+    const full = new Set((D().widgets || []).map(pageOf)), now = curPage(); // صفحة طفّى كل أقسامها ما تاخذ مكان بالشريط
+    const items = pagesList().filter(p => ed || (!p.hidden && (p.id === 'home' || p.id === now || full.has(p.id) || !CATS.some(c => c[0] === p.id)))).map(p => [p.id, p.name, p.icon, p.hidden]);
     items.forEach(([k]) => { if (k !== 'home') pageGrid(k); });
     const cur = curPage();
     // أكثر من 5؟ نعرض أول 5 + «المزيد» (والصفحة الحالية دايماً ظاهرة)
@@ -455,7 +457,7 @@
   function renderPicker() {
     $('#wCats').innerHTML = CATS.map(([k, n, ic]) => '<button type="button" data-wc="' + k + '" class="' + (k === addCat ? 'on' : '') + '">' + MWI(ic) + n + '</button>').join('');
     const list = Object.entries(REG).filter(([, v]) => v.cat === addCat);
-    $('#wTypes').innerHTML = list.map(([k, v]) => '<button type="button" class="w-type' + (k === addType ? ' on' : '') + '" data-wt="' + k + '"><span class="w-ic" style="--wc:' + v.hue + '">' + MWI(v.icon) + '</span><b>' + v.name + '</b><small>' + v.hint + '</small></button>').join('') || '<div class="empty">قريباً</div>';
+    $('#wTypes').innerHTML = list.map(([k, v]) => '<button type="button" class="w-type' + (k === addType ? ' on' : '') + '" data-wt="' + k + '"><span class="w-ic" style="--wc:' + v.hue + '">' + (MWArt(k) || MWI(v.icon)) + '</span><b>' + v.name + '</b><small>' + v.hint + '</small></button>').join('') || '<div class="empty">قريباً</div>';
   }
   function openAdd(col, page) {
     addCol = col; addType = null; addPage = page || 'home'; if (addPage !== 'home' && CATS.some(x => x[0] === addPage)) addCat = addPage; $('#wTitle').value = ''; renderPicker();

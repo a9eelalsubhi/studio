@@ -106,13 +106,13 @@
     act: { pd: (w, el, ctx) => { (ctx.D.money = ctx.D.money || {}).payday = Math.min(28, Math.max(1, +el.value || 27)); } }
   });
 
-  const BRANDS = [[/نتفل|netflix/i, '#e50914', 'N'], [/شاهد|shahid/i, '#00b26b', 'ش'], [/سبوتي|spotify/i, '#1db954', 'S'], [/يوتيوب|youtube/i, '#ff0000', '▶'], [/أمازون|امازون|برايم|prime|amazon/i, '#00a8e1', 'a'], [/آبل|ابل|apple|icloud|آيكلاود/i, '#a2aaad', ''], [/ديزني|disney/i, '#113ccf', 'D'],
+  const BRANDS = [[/ثماني|thmanyah/i, '#1b1b1b', '8'], [/نتفل|netflix/i, '#e50914', 'N'], [/شاهد|shahid/i, '#00b26b', 'ش'], [/سبوتي|spotify/i, '#1db954', 'S'], [/يوتيوب|youtube/i, '#ff0000', '▶'], [/أمازون|امازون|برايم|prime|amazon/i, '#00a8e1', 'a'], [/آبل|ابل|apple|icloud|آيكلاود/i, '#a2aaad', ''], [/ديزني|disney/i, '#113ccf', 'D'],
     [/أنغامي|انغامي|anghami/i, '#a020f0', 'A'], [/ستارز|starz/i, '#111', 'S'], [/osn/i, '#e2001a', 'O'], [/chatgpt|شات|openai/i, '#10a37f', 'G'], [/claude|كلود/i, '#d97757', 'C'], [/جيم|نادي|gym|فتنس/i, '#ff9a3c', '💪'], [/جوال|stc|موبايلي|زين|نت/i, '#6a3df0', '📶']];
   const brandOf = t => { for (const [re, c, l] of BRANDS) if (re.test(t)) return [c, l || [...t.trim()][0]]; return ['#5b6b8c', [...String(t).trim()][0] || '•']; };
   MW.register('subs', {
     feeds: ['budget'],
     today: w => (w.items || []).map(x => ({ x, dl: days(new Date(), window.Links.nextRenewal(x)) })).filter(o => o.dl <= 2).map(({ x, dl }) => ({ t: x.t, s: (dl === 0 ? 'يتجدد اليوم' : dl === 1 ? 'يتجدد بكرة' : 'يتجدد بعد يومين') + ' · ' + money(+x.p) })),
-    cat: 'money', name: 'الاشتراكات', icon: 'repeat', hue: 'var(--violet)', hint: 'نتفلكس وشاهد… متى تتجدد وكم تكلفك', title: 'اشتراكاتي',
+    cat: 'money', name: 'الاشتراكات', icon: 'repeat', hue: 'var(--violet)', hint: 'ثمانية وأمازون ويوتيوب… متى تتجدد وكم تكلفك', title: 'اشتراكاتي',
     init: w => { w.items = []; },
     render: w => {
       const now = new Date();
@@ -125,7 +125,7 @@
           return '<div class="sb-top"><button type="button" class="sb-tot" data-a="per" title="بدّل شهري/سنوي"><small>تدفع ' + (per === 'y' ? 'بالسنة' : 'بالشهر') + ' ⇅</small><b>' + money(tot) + '</b></button>' +
             '<div class="sb-nx" style="--bc:' + bc0 + '"><small>أقرب تجديد</small><b>' + esc(nx.t) + '</b><span>' + (dl0 === 0 ? 'اليوم' : dl0 === 1 ? 'بكرة' : 'بعد ' + dl0 + ' يوم') + ' · ' + money(+nx.p) + '</span></div></div>'; })() : '') +
           '<ul class="w-list">' + its.map(x => { const dl = days(now, x.n); const [bc, bl] = brandOf(x.t); return '<li class="sb-i' + (dl <= 3 ? ' soon' : '') + '"><span class="sb-b" style="background:' + bc + '">' + esc(bl) + '</span><span>' + esc(x.t) + ' <small>' + money(+x.p) + (x.cyc === 'y' ? '/سنة' : '/شهر') + '</small></span><small' + (dl <= 3 ? ' style="color:var(--wc)"' : '') + '>' + (dl === 0 ? 'يتجدد اليوم' : dl === 1 ? 'بكرة' : 'بعد ' + NUM(dl) + ' يوم') + '</small><button type="button" class="w-x" data-a="del" data-id="' + x.id + '">' + I('x') + '</button></li>'; }).join('') + '</ul>' +
-          '<form class="w-form sub-f" data-a="add"><input class="w-in" name="t" placeholder="نتفلكس"><input type="number" class="w-in" name="p" placeholder="السعر" style="max-width:70px"><select class="w-in" name="c"><option value="m">شهري</option><option value="y">سنوي</option></select>' + MW.util.dateIn('name="d"', today(), 'التاريخ') + '<button class="wb ic">' + I('plus') + '</button></form>'
+          '<form class="w-form sub-f" data-a="add"><input class="w-in" name="t" placeholder="ثمانية"><input type="number" class="w-in" name="p" placeholder="السعر" style="max-width:70px"><select class="w-in" name="c"><option value="m">شهري</option><option value="y">سنوي</option></select>' + MW.util.dateIn('name="d"', today(), 'التاريخ') + '<button class="wb ic">' + I('plus') + '</button></form>'
       };
     },
     act: { per: w => { w.per = w.per === 'y' ? 'm' : 'y'; }, del: MW.listAct.del, add: (w, f) => { const t = f.t.value.trim(), p = +f.p.value; if (!t || !p) return false; (w.items = w.items || []).push({ id: uid(), t, p, cyc: f.c.value, d: f.d.value || today() }); } }

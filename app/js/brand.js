@@ -68,12 +68,14 @@
   ].map(([family, label, w, kind]) => ({ family, label, w, kind }));
   const loaded = {};
   function loadFont(family) {
-    const f = FONTS.find(x => x.family === family); if (!f || loaded[family] || family === 'Almarai') return Promise.resolve();
-    loaded[family] = true;
+    const f = FONTS.find(x => x.family === family); if (!f || family === 'Almarai') return Promise.resolve();
+    if (loaded[family]) return loaded[family]; // نفس الوعد: اللي يطلبه ثاني ينتظر لين يوصل فعلاً
     const l = document.createElement('link'); l.rel = 'stylesheet';
     l.href = 'https://fonts.googleapis.com/css2?family=' + family.replace(/ /g, '+') + ':wght@' + f.w + '&display=swap';
-    document.head.appendChild(l);
-    return new Promise(r => { l.onload = () => document.fonts.load('700 40px "' + family + '"').then(r, r); l.onerror = r; });
+    return loaded[family] = new Promise(r => {
+      l.onload = () => document.fonts.load('700 40px "' + family + '"', 'أبجد').then(r, r); l.onerror = () => { delete loaded[family]; l.remove(); r(); };
+      document.head.appendChild(l);
+    });
   }
 
   // ---------- صانع الشعار ----------
@@ -89,7 +91,9 @@
   };
   const BRAND_DEF = { style: 'word', text: '', sub: '', font: 'Aref Ruqaa', shape: 'squircle', c1: '#ffffff', c2: '#7fb8ff', fg: '#ffffff', grad: false, weight: 700, imode: 'word', ib1: '#1b1f3a', ib2: '#3a2f7a', igrad: true, ifg: '#ffffff' };
   // النص الافتراضي = الاسم كامل (للتوقيع) أو أول حرف (للعلامة)
-  const brand = () => { const s = Object.assign({}, BRAND_DEF, D().brand || {}); const nm = (D().name || 'مدار').trim(); if (!s.text) s.text = s.style === 'word' ? nm : [...nm.replace(/\s+/g, '')][0]; return s; };
+  const brand = () => { const s = Object.assign({}, BRAND_DEF, D().brand || {}); const nm = (D().name || 'مدار').trim(), th = D().theme || {};
+    if (!(D().brand || {}).font && (th.fontHead || th.fontUi)) s.font = th.fontHead || th.fontUi; // ما اختار خط للشعار؟ ياخذ خط موقعه
+    if (!s.text) s.text = s.style === 'word' ? nm : [...nm.replace(/\s+/g, '')][0]; return s; };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   function wordSVG(b) {
     const t = (b.text || 'مدار').trim(), sub = (b.sub || '').trim(), len = [...t].length;
@@ -114,7 +118,10 @@
   }
   async function iconPNG(size, b) {
     b = Object.assign(brand(), b || {}); await loadFont(b.font);
-    try { await document.fonts.load(b.weight + ' 100px "' + b.font + '"'); } catch (e) { }
+    // لازم نمرر النص نفسه: بدونه المتصفح يحمّل الحروف الإنجليزية بس، والعربي ينرسم بخط الجهاز
+    const tx = ((D().name || '') + ' ' + (b.text || '') + ' مدار'), ft = b.weight + ' 100px "' + b.font + '"';
+    try { await document.fonts.load(ft, tx); } catch (e) { }
+    iconPNG.ok = b.font === 'Almarai' || [...document.fonts].some(f => f.family.replace(/["']/g, '') === b.font && f.status === 'loaded');
     const cv = document.createElement('canvas'); cv.width = cv.height = size; const x = cv.getContext('2d');
     // الخلفية (أيقونة التطبيق مربعة والجوال يدورها)
     const g = x.createLinearGradient(0, 0, size, size); g.addColorStop(0, b.ib1); g.addColorStop(1, b.igrad ? b.ib2 : b.ib1);
@@ -142,6 +149,8 @@
   async function applyIcons() {
     const b = brand(), sig = JSON.stringify(b); if (sig === iconSig) return; iconSig = sig;
     const i180 = await iconPNG(180), i192 = await iconPNG(192), i512 = await iconPNG(512);
+    if (sig !== iconSig) return; // تغيّر التصميم وإحنا نرسم
+    if (!iconPNG.ok) { iconSig = ''; clearTimeout(applyIcons.t); applyIcons.n = (applyIcons.n || 0) + 1; if (applyIcons.n < 6) applyIcons.t = setTimeout(applyIcons, 4000); } else applyIcons.n = 0;
     window.__brandIcons = { 180: i180, 192: i192, 512: i512 };
     let l = document.querySelector('link[rel="apple-touch-icon"]'); if (!l) { l = document.createElement('link'); l.rel = 'apple-touch-icon'; document.head.appendChild(l); } l.href = i180;
     let f = document.querySelector('link[rel="icon"]'); if (!f) { f = document.createElement('link'); f.rel = 'icon'; document.head.appendChild(f); } f.href = i192;
@@ -151,7 +160,7 @@
   // ---------- التطبيق ----------
   function apply() {
     const t = D().theme || {}, sc = SCENES[t.bg] || SCENES.night;
-    root.dataset.tone = sc.tone;
+    root.dataset.tone = sc.tone; root.dataset.cards = t.cards || 'color';
     const img = t.bg === 'photo' ? (PHOTOS.find(p => p.id === t.photo) || PHOTOS[0]) : null;
     root.style.setProperty('--photo', img ? 'url("' + img.url + '")' : 'none');
     root.style.setProperty('--bg-blur', (t.blur || 0) + 'px'); root.style.setProperty('--bg-dim', String(t.dim ?? .35));

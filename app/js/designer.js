@@ -41,18 +41,8 @@
   const ICON_FG = ['#ffffff', '#ffd28a', '#7fb8ff', '#ff8fc7', '#7be0a6', '#1a1a2e'];
   const CATSUI = [['deen', 'أذكاري', '🕌', 'تسبيح، ورد، أذكار، كهف، صيام، قبلة'], ['prod', 'إنتاجيتي', '⏱️', 'تركيز، أهم 3، خطة الأسبوع، أهداف'], ['health', 'صحتي', '💪', 'ماء، نوم، خطوات، أدوية، وزن'], ['money', 'فلوسي', '💰', 'مصاريف، ميزانية، راتب، اشتراكات'],
     ['fun', 'هواياتي', '🎉', 'مباريات، كتب، عجلة، عداد، ذكريات'], ['life', 'حياتي', '🏠', 'مقاضي، طقس، سيارة، وثائق'], ['study', 'دراستي', '🎓', 'محاضرات، اختبار، جدول، معدل'], ['creator', 'صناع المحتوى', '🎬', 'متابعين، جدول نشر، سكربت، إعلانات']];
-  // البداية السريعة: [المعرّف، الاسم، الأيقونة، الوصف، الأقسام (الأول يطلع في الرئيسية)، الثيم]
-  const STARTS = [
-    ['uni', 'طالب', '🎓', 'اختباراتك وجدولك ومعدلك', ['examcd', 'classes', 'lectures', 'gpa', 'focus'], 'night-blue'],
-    ['work', 'موظف', '💼', 'الراتب والميزانية وخطة أسبوعك', ['payday', 'budget', 'expenses', 'subs', 'weekplan', 'top3'], 'ocean-teal'],
-    ['creator', 'صانع محتوى', '🎬', 'متابعينك وأفكارك وإعلاناتك', ['followers', 'pipeline', 'ccal', 'hooks', 'deals'], 'galaxy-pink'],
-    ['fit', 'رياضي', '💪', 'ماء ووزن وخطوات ونوم', ['streak', 'water', 'steps', 'weight', 'sleep'], 'forest-green'],
-    ['home', 'بيت وعائلة', '🏡', 'مقاضي ومناسبات ووثائق', ['shopping', 'occasions', 'docs', 'car', 'weather'], 'rose-gold'],
-    ['deen', 'وردي وأذكاري', '🌙', 'ورد وأذكار وتسبيح وصيام', ['wird', 'azkar', 'tasbeeh', 'kahf', 'fasting'], 'dunes-teal'],
-    ['fun', 'هوايات ووناسة', '⚽', 'فريقك وكتبك وعداداتك', ['countdown', 'matches', 'reading', 'wheel', 'memories'], 'sunset-pink'],
-    ['simple', 'شي بسيط وهادي', '🍃', 'أهم 3 مهام وملاحظة وبس', ['top3', 'note'], 'photo-lake']
-  ];
-  const HOME_BLKS = [['next', 'يومك'], ['day', 'جدول اليوم'], ['habits', 'العادات'], ['tasks', 'المهام'], ['pray', 'الصلاة'], ['cal', 'التقويم'], ['hadith', 'حديث اليوم'], ['lec', 'المحاضرات'], ['exam', 'الامتحان']];
+  const HOME_BLKS = [['next', 'يومك', 'أقرب موعد، وكل اللي عليك اليوم', 'spark'], ['day', 'جدول اليوم', 'مواعيدك مع أوقات الصلاة', 'clock'], ['habits', 'العادات', 'أذكارك وقرآنك ورياضتك كل يوم', 'check'], ['tasks', 'المهام', 'اكتبها واشطبها', 'three'], ['pray', 'الصلاة', 'مواقيت مدينتك بطريقة أم القرى', 'crescent'], ['cal', 'التقويم', 'الشهر كامل، هجري وميلادي', 'week'], ['hadith', 'حديث اليوم', 'حديث صحيح كل يوم', 'book'], ['lec', 'المحاضرات', 'جدول مذاكرتك ومراجعتك', 'cap'], ['exam', 'الامتحان', 'كم باقي على أقرب اختبار', 'exam']];
+  const GROUPS = [['home', 'الرئيسية', '🏡']].concat(CATSUI, [['basic', 'أساسي', '📝']]);
   const SVG = {
     safari: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>',
     chrome: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M12 8.5h8.2M9 13.8 4.9 6.6M15 13.8l-4.1 7.1"/></svg>',
@@ -85,57 +75,51 @@
     const card = (p, cur) => '<button type="button" class="dz-tcard' + (cur === p.id ? ' on' : '') + '" data-dz="preset" data-v="' + p.id + '"><div class="dz-tv">' + mini(p) + '</div><span>' + esc(p.name) + '</span></button>';
     const presetById = id => { if (id.startsWith('photo-')) { const p = A.Brand.PHOTOS.find(x => 'photo-' + x.id === id); return p && { id, name: p.name, bg: 'photo', accent: p.accent, thumb: p.thumb }; } return A.Brand.PRESETS.find(p => p.id === id); };
 
-    // ---------- البداية: اختر اللي يشبهك والموقع يجهز ----------
-    const picked = () => (D().starter || []).filter(k => STARTS.some(s => s[0] === k));
-    const clean = w => JSON.stringify(w, (k, v) => ['id', 'title', 'page', 'col'].includes(k) || v === null || v === false || v === '' || v === 0 || (v && typeof v === 'object' && !Object.keys(v).length) ? undefined : v);
-    const snaps = {};
-    function start() {
-      const on = picked(), n = (D().widgets || []).length;
-      return '<h2>وش يشبهك؟</h2><p class="dz-lead">اختر واحد أو أكثر، ويجهز موقعك قدامك بأقسامه وألوانه. وكل شي تقدر تغيّره بعدين.</p>' +
-        '<label class="dz-flbl">اسمك<input class="dz-fld" data-dz-in="name" value="' + esc(D().name || '') + '" placeholder="مثلاً: عبد الرحمن" maxlength="24" autocomplete="off"></label>' +
-        '<div class="dz-starts">' + STARTS.map(([k, t, ic, d]) => '<button type="button" class="dz-st' + (on.includes(k) ? ' on' : '') + '" data-dz="start" data-v="' + k + '" aria-pressed="' + on.includes(k) + '"><span class="dz-ci">' + ic + '</span><b>' + t + '</b><small>' + d + '</small></button>').join('') + '</div>' +
-        '<p class="dz-hint" role="status">' + (on.length ? '✓ موقعك فيه ' + NUM(n) + ' ' + (n > 10 ? 'قسم' : 'أقسام') + ' الحين، غير الرئيسية. شوفه في المعاينة.' : 'تبي تبنيه قسم قسم؟ اضغط «التالي».') + '</p>';
+    // ---------- الأقسام: كلها في قائمة وحدة، وكل قسم له زر تشغيل ----------
+    const hid = () => T().hidden || ['lec', 'exam'];
+    const typesOf = c => Object.keys(A.MW.all()).filter(k => A.MW.get(k).cat === c);
+    const isOn = t => (D().widgets || []).some(w => w.type === t);
+    // القسم اللي ينطفي ينحفظ باللي فيه، ولو رجّعه يرجع زي ما كان
+    function turn(t, on) {
+      if (on === isOn(t)) return null;
+      const box = D().offW = D().offW || {};
+      if (!on) { box[t] = D().widgets.filter(w => w.type === t); D().widgets = D().widgets.filter(w => w.type !== t); return null; }
+      const back = box[t]; delete box[t];
+      if (back && back.length) { D().widgets = (D().widgets || []).concat(back); return back[0]; }
+      return addWidget(t);
     }
-    function toggleStart(k) {
-      const S = STARTS.find(s => s[0] === k), on = picked(), th = T();
-      if (!S) return;
-      if (!on.includes(k)) {
-        D().starter = on.concat(k);
-        const have = new Set((D().widgets || []).map(w => w.type));
-        S[4].filter(t => !have.has(t)).forEach(t => { const w = addWidget(t); if (w && t === S[4][0]) { w.page = 'home'; w.col = 1; } if (w) setTimeout(() => { snaps[w.id] = clean(w); }, 300); });
-        // الثيم يتغير بس لو ما اختار ثيم بنفسه
-        if (th.preset ? th.preset === D().starterTheme : (!th.bg || th.bg === 'night') && (!th.accent || th.accent === '#7fb8ff')) { D().starterTheme = S[5]; A.Brand.setPreset(S[5]); }
-        save(); toast('جهزت لك «' + S[1] + '» ✨');
-      } else {
-        const left = on.filter(x => x !== k), need = new Set(STARTS.filter(s => left.includes(s[0])).flatMap(s => s[4]));
-        D().starter = left;
-        const used = w => { const f = { type: w.type }, def = A.MW.get(w.type); if (def && def.init) def.init(f, Object.assign({}, A.MW.util, { D: D() })); const c = clean(w); return c !== snaps[w.id] && c !== clean(f); };
-        const out = (D().widgets || []).filter(w => S[4].includes(w.type) && !need.has(w.type)), keep = out.filter(used);
-        D().widgets = D().widgets.filter(w => !out.includes(w) || keep.includes(w));
-        if (left.length && th.preset === D().starterTheme) { const n = STARTS.find(s => s[0] === left[left.length - 1]); D().starterTheme = n[5]; A.Brand.setPreset(n[5]); }
-        save(); toast(keep.length ? 'شلتها، وخليت الأقسام اللي كتبت فيها' : 'شلت «' + S[1] + '»');
-      }
-      showPage('home'); re();
+    const grpOn = c => c === 'home' ? HOME_BLKS.filter(([id]) => !hid().includes(id)).length : typesOf(c).filter(isOn).length;
+    const grpAll = c => c === 'home' ? HOME_BLKS.length : typesOf(c).length;
+    function turnGroup(c, on) { if (c === 'home') T().hidden = on ? [] : HOME_BLKS.map(x => x[0]); else typesOf(c).forEach(t => turn(t, on)); }
+    // موقع جديد: كل الأقسام مضافة، وهو يطفي اللي ما يبيه
+    function seed() {
+      const d = D(); if (d.seeded || (d.widgets || []).length || (d.name || '').trim() || d.events.length || d.tasks.length) return;
+      d.seeded = 1; GROUPS.forEach(([c]) => turnGroup(c, true)); save();
     }
-
-    // ---------- الأقسام ----------
+    const sw = on => '<i class="dz-sw' + (on ? ' on' : '') + '" aria-hidden="true"></i>';
     function secs() {
-      const all = A.MW.all(), ws = D().widgets || [], have = new Set(ws.map(w => w.type)), hid = T().hidden || ['lec', 'exam'];
-      const homeOn = HOME_BLKS.filter(([id]) => !hid.includes(id)).length;
-      let h = '<h2>الأقسام</h2><p class="dz-lead">ضيف الأقسام اللي تبغاها وتصفّحها. اضغط على أي مجموعة تنضاف كلها، وشيل اللي ما تبيه.</p>' +
-        (lastUndo ? '<div class="dz-undo">✓ ' + esc(lastUndo.msg) + ' <button type="button" class="dz-btn dz-gh dz-sm" data-dz="undo">تراجع</button></div>' : '') +
-        '<div class="dz-cgrid">' +
-        '<div class="dz-ccard added' + (open === 'home' ? ' open' : '') + '"><button type="button" class="dz-ch" data-dz="cat" data-v="home" aria-expanded="' + (open === 'home') + '"><span class="dz-ci">🏡</span><span class="dz-ct"><b>الرئيسية</b><small>' + NUM(homeOn) + ' من ' + NUM(HOME_BLKS.length) + ' ظاهرة · يومك، الصلاة، حديث اليوم…</small></span><span class="dz-cs">' + (open === 'home' ? '−' : '✎') + '</span></button>' +
-        (open === 'home' ? '<div class="dz-chips">' + HOME_BLKS.map(([id, n]) => { const on = !hid.includes(id); return '<button type="button" class="dz-chip' + (on ? ' on' : '') + '" data-dz="blk" data-v="' + id + '" aria-pressed="' + on + '">' + (on ? '✓ ' : '+ ') + n + '</button>'; }).join('') + '</div>' : '') + '</div>' +
-        CATSUI.map(([c, n, ic, d]) => {
-          const list = Object.entries(all).filter(([, v]) => v.cat === c), on = list.filter(([id]) => have.has(id)).length;
-          return '<div class="dz-ccard' + (on ? ' added' : '') + (open === c ? ' open' : '') + '"><button type="button" class="dz-ch" data-dz="cat" data-v="' + c + '" aria-expanded="' + (open === c) + '"><span class="dz-ci">' + ic + '</span><span class="dz-ct"><b>' + n + '</b><small>' + (on ? NUM(on) + ' من ' + NUM(list.length) + ' مضافة · اضغط للتعديل' : d) + '</small></span><span class="dz-cs">' + (on ? (open === c ? '−' : '✓') : '+') + '</span></button>' +
-            (open === c ? '<div class="dz-chips">' + list.map(([id, v]) => '<button type="button" class="dz-chip' + (have.has(id) ? ' on' : '') + '" data-dz="wt" data-v="' + id + '" aria-pressed="' + have.has(id) + '" title="' + esc(v.hint) + '">' + (have.has(id) ? '✓ ' : '+ ') + esc(v.name) + '</button>').join('') +
-              (on ? '<button type="button" class="dz-chip dz-off" data-dz="catoff" data-v="' + c + '">شيل المجموعة كلها</button>' : '') + '</div>' : '') + '</div>';
-        }).join('') + '</div>';
-      if (mode === 'app') h += '<button type="button" class="dz-btn dz-gh dz-wide" data-dz="arrange">' + SVG.arrange + 'رتّب الأقسام وغيّر أسماءها</button>';
-      return h;
+      const all = GROUPS.reduce((s, [c]) => s + grpAll(c), 0), on = GROUPS.reduce((s, [c]) => s + grpOn(c), 0);
+      const row = (act, id, name, hint, pic, hue, v) => '<button type="button" role="switch" class="dz-sec' + (v ? ' on' : '') + '" data-dz="' + act + '" data-v="' + id + '" aria-checked="' + v + '" style="--wc:' + hue + '"><span class="dz-pic">' + pic + '</span><span class="dz-ct"><b>' + esc(name) + '</b><small>' + esc(hint) + '</small></span>' + sw(v) + '</button>';
+      return '<h2>الأقسام</h2><p class="dz-lead">' + (on === all ? 'كل الأقسام شغالة في موقعك. طفّ اللي ما تبيه، وترجعه متى ما بغيت.' : 'شغّل اللي تبيه وطفّ الباقي. لو رجّعت قسم، يرجع باللي كتبته فيه.') + '</p>' +
+        '<div class="dz-sum"><span><b>' + NUM(on) + '</b> من ' + NUM(all) + ' شغالة</span>' + (on < all ? '<button type="button" class="dz-btn dz-gh dz-sm" data-dz="allon">شغّل الكل</button>' : '') + (mode === 'app' ? '<button type="button" class="dz-btn dz-gh dz-sm" data-dz="arrange">' + SVG.arrange + 'رتّبها</button>' : '') + '</div>' +
+        '<nav class="dz-jump" aria-label="المجموعات">' + GROUPS.map(([c, n, ic]) => '<button type="button" data-dz="jump" data-v="' + c + '"' + (c === (open || 'home') ? ' class="on"' : '') + '><span aria-hidden="true">' + ic + '</span>' + n + '</button>').join('') + '</nav>' +
+        GROUPS.map(([c, n, ic]) => {
+          const k = grpOn(c), m = grpAll(c);
+          return '<section class="dz-grp" data-grp="' + c + '"><header><h3><span aria-hidden="true">' + ic + '</span>' + n + '<small>' + NUM(k) + ' من ' + NUM(m) + '</small></h3><button type="button" class="dz-all" data-dz="grp" data-v="' + c + '">' + (k === m ? 'طفّ الكل' : 'شغّل الكل') + '</button></header>' +
+            (c === 'home' ? HOME_BLKS.map(([id, t, h, i]) => row('blk', id, t, h, A.MWI(i), 'var(--dz-acc)', !hid().includes(id))).join('')
+              : typesOf(c).map(t => { const d = A.MW.get(t), w = (D().widgets || []).find(x => x.type === t); return row('wt', t, (w && w.title) || d.title, d.hint, A.MWArt(t) || A.MWI(d.icon), d.hue, !!w); }).join('')) + '</section>';
+        }).join('');
     }
+    const scroller = () => root.scrollHeight > root.clientHeight + 4 && /auto|scroll/.test(doc.defaultView.getComputedStyle(root).overflowY) ? root : null;
+    function mark(c) { open = c; qa('.dz-jump button').forEach(b => { const on = b.dataset.v === c; if (on !== b.classList.contains('on')) { b.classList.toggle('on', on); if (on) { const n = b.parentElement, r = b.getBoundingClientRect(), p = n.getBoundingClientRect(); n.scrollBy({ left: r.left + r.width / 2 - p.left - p.width / 2, behavior: 'smooth' }); } } }); }
+    let jumping = 0;
+    root.addEventListener('scroll', () => { if (key !== 'secs' || Date.now() < jumping) return; const top = root.getBoundingClientRect().top + 90, g = qa('.dz-grp').filter(x => x.getBoundingClientRect().top <= top).pop(); if (g) mark(g.dataset.grp); }, { passive: true });
+    function jump(c) {
+      const g = q('[data-grp="' + c + '"]'), s = scroller(); if (!g) return; jumping = Date.now() + 700; mark(c);
+      if (s) s.scrollTo({ top: s.scrollTop + g.getBoundingClientRect().top - s.getBoundingClientRect().top - 66, behavior: 'smooth' }); else g.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      showPage(c);
+    }
+    function reKeep(act, v) { re(); const b = q('[data-dz="' + act + '"][data-v="' + v + '"]'); if (b) b.focus({ preventScroll: true }); }
 
     // ---------- الثيم ----------
     function theme() {
@@ -172,7 +156,7 @@
         (t.bg === 'image' ? '<h3>صورتك</h3><label class="dz-btn dz-gh">اختر صورة من جهازك<input type="file" data-dz-in="img" accept="image/*" hidden></label><p class="dz-hint">الصورة تنحفظ في هذا الجهاز بس.</p>' + rng('تعتيم', 'dim', 0, .8, .05, t.dim ?? .35) : '') +
         '<h3>المؤثرات</h3>' + [['stars', 'النجوم'], ['aurora', 'الشفق'], ['ridge', 'الجبال']].map(([k, n]) => '<div class="dz-fx"><span class="dz-lbl">' + n + '</span>' + seg('fx', [['auto', 'تلقائي'], ['on', 'يظهر'], ['off', 'مخفي']], fxv(fx[k]), ' data-k="' + k + '"') + '</div>').join('') +
         '<h3>اللون الأساسي</h3><div class="dz-dots">' + dots('acc', t.accent, COLORS.slice(0, 10)) + pick('accp', t.accent || '#7fb8ff') + '</div>' +
-        '<h3>البطاقات</h3>' + rng('الشفافية', 'glass', 0, 2.5, .1, t.glass ?? 1) + rng('استدارة الزوايا', 'radius', 0, 28, 1, t.radius ?? 14) +
+        '<h3>البطاقات</h3><div class="dz-fx"><span class="dz-lbl">ألوان الأقسام</span>' + seg('cards', [['color', 'كل قسم بلونه'], ['calm', 'لون واحد هادي']], t.cards || 'color') + '</div>' + rng('الشفافية', 'glass', 0, 2.5, .1, t.glass ?? 1) + rng('استدارة الزوايا', 'radius', 0, 28, 1, t.radius ?? 14) +
         '<h3>احفظه كثيم خاص فيك</h3><div class="dz-save"><input class="dz-fld" data-dz-in="thname" placeholder="اسم ثيمك، مثلاً: هدوء الليل" maxlength="20" aria-label="اسم الثيم"><button type="button" class="dz-btn dz-pri" data-dz="savetheme">احفظ كثيم</button></div>';
     }
     function toHex(c) { if (!c) return null; if (c[0] === '#') return c.slice(0, 7); const m = c.match(/\d+/g); return m ? '#' + m.slice(0, 3).map(x => (+x).toString(16).padStart(2, '0')).join('') : null; }
@@ -250,7 +234,7 @@
         '<p class="dz-hint" style="text-align:center">مدار · يشتغل بدون نت · بياناتك لك</p>';
     }
 
-    const VIEWS = { start, secs, theme, bg, font, id: ident, devices, go: devices, general };
+    const VIEWS = { secs, theme, bg, font, id: ident, devices, go: devices, general };
     function render(k, keepScroll) {
       if (k) { if (k !== key) keepScroll = false; key = k; }
       const sc = keepScroll ? root.scrollTop : 0;
@@ -306,7 +290,7 @@
         } catch (e) { }
       }, 350);
     }
-    const catName = c => (CATSUI.find(x => x[0] === c) || [, c])[1];
+    const catName = c => (GROUPS.find(x => x[0] === c) || [, c])[1];
 
     // ---------- الأحداث ----------
     let tmr;
@@ -344,36 +328,13 @@
       const b = e.target.closest('[data-dz]'); if (!b || !root.contains(b)) return;
       const a = b.dataset.dz, v = b.dataset.v;
       switch (a) {
-        case 'start': return toggleStart(v);
         // الأقسام
-        case 'cat': {
-          if (v === 'home') { open = open === 'home' ? null : 'home'; showPage('home'); return re(); }
-          const have = new Set((D().widgets || []).map(w => w.type)), list = Object.entries(A.MW.all()).filter(([, d]) => d.cat === v).map(([id]) => id);
-          if (!list.some(id => have.has(id))) {
-            const added = list.map(addWidget).filter(Boolean);
-            if (v === 'study') { const th = T(); th.hidden = (th.hidden || []).filter(x => x !== 'lec' && x !== 'exam'); }
-            save(); lastUndo = { msg: 'ضفت ' + NUM(added.length) + ' أقسام في «' + catName(v) + '»', ids: added.map(w => w.id) };
-            toast('ضفت ' + NUM(added.length) + ' أقسام ✨'); open = v; showPage(v); if (added[0]) flash(added[0].id);
-          } else { open = open === v ? null : v; showPage(v); }
-          return re();
-        }
-        case 'catoff': {
-          const gone = (D().widgets || []).filter(w => (A.MW.get(w.type) || {}).cat === v);
-          D().widgets = D().widgets.filter(w => !gone.includes(w)); lastUndo = { msg: 'شلت «' + catName(v) + '»', back: gone }; save(); toast('شلت «' + catName(v) + '»'); showPage('home'); return re();
-        }
-        case 'wt': {
-          const ex = (D().widgets || []).find(w => w.type === v), def = A.MW.get(v);
-          if (ex) { D().widgets = D().widgets.filter(w => w !== ex); lastUndo = { msg: 'شلت «' + def.name + '»', back: [ex] }; toast('شلت «' + def.name + '»'); showPage(ex.page || def.cat); }
-          else { const w = addWidget(v); lastUndo = { msg: 'ضفت «' + def.name + '»', ids: [w.id] }; toast('ضفت «' + def.name + '»'); showPage(w.page); flash(w.id); }
-          save(); return re();
-        }
-        case 'blk': { const th = T(), hid = th.hidden || ['lec', 'exam']; th.hidden = hid.includes(v) ? hid.filter(x => x !== v) : hid.concat(v); save(); showPage('home'); return re(); }
-        case 'undo': {
-          if (!lastUndo) return;
-          if (lastUndo.ids) { const s = new Set(lastUndo.ids); D().widgets = D().widgets.filter(w => !s.has(w.id)); }
-          if (lastUndo.back) (D().widgets = D().widgets || []).push(...lastUndo.back);
-          lastUndo = null; save(); toast('رجعتها زي ما كانت'); return re();
-        }
+        case 'jump': return jump(v);
+        case 'allon': GROUPS.forEach(([c]) => turnGroup(c, true)); save(); toast('شغّلت كل الأقسام'); return re();
+        case 'grp': { const on = grpOn(v) < grpAll(v); turnGroup(v, on); save(); toast((on ? 'شغّلت «' : 'طفّيت «') + catName(v) + '»'); showPage(on || v === 'home' ? v : 'home'); return reKeep(a, v); }
+        case 'wt': { const on = !isOn(v), w = turn(v, on), c = A.MW.get(v).cat; save(); showPage(w ? w.page || c : grpOn(c) ? c : 'home'); if (w) flash(w.id); return reKeep(a, v); }
+        case 'blk': { const h = hid(); T().hidden = h.includes(v) ? h.filter(x => x !== v) : h.concat(v); save(); showPage('home'); return reKeep(a, v); }
+        case 'cards': T().cards = v; save(); return re();
         case 'arrange': return o.onArrange && o.onArrange();
         // الثيم والخلفية
         case 'preset': A.Brand.setPreset(v); qa('[data-dz="preset"]').forEach(x => x.classList.toggle('on', x.dataset.v === v)); return;
@@ -411,7 +372,7 @@
     });
 
     root.classList.add('dz');
-    return { render, get key() { return key; }, refresh: re, setWin: w => { A = w; } };
+    return { seed, render, get key() { return key; }, refresh: re, setWin: w => { A = w; } };
   }
 
   window.MadarDesigner = { create, mini, SCENE_BG, firstName };

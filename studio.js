@@ -23,7 +23,7 @@
   }
 
   // ---------- الخطوات ----------
-  const STEPS = [['start', 'البداية'], ['secs', 'الأقسام'], ['look', 'الشكل'], ['id', 'هويتك'], ['go', 'موقعك']];
+  const STEPS = [['secs', 'الأقسام'], ['look', 'الشكل'], ['id', 'هويتك'], ['go', 'موقعك']];
   // «الشكل»: الثيم والخلفية والخط في خطوة وحدة
   const LOOK = [['theme', 'الثيم'], ['bg', 'الخلفية'], ['font', 'الخط']]; let look = 'theme';
   const view = () => STEPS[step][0] === 'look' ? look : STEPS[step][0];
@@ -32,7 +32,11 @@
   function renderSteps() {
     $('#steps').innerHTML = STEPS.map(([k, n], i) => '<button type="button" role="tab" data-step="' + i + '" class="' + (i === step ? 'on' : '') + (seen.has(i) && i !== step ? ' done' : '') + '" aria-selected="' + (i === step) + '"><b>' + (seen.has(i) && i !== step ? '✓' : i + 1) + '</b>' + n + '</button>').join('');
   }
-  const navBtns = () => '<div class="nav-btns">' + (step > 0 ? '<button type="button" class="btn gh" data-go="-1">السابق</button>' : '<span></span>') + (step < STEPS.length - 1 ? '<button type="button" class="btn pri" data-go="1">التالي: ' + STEPS[step + 1][1] + '</button>' : '') + '</div>';
+  // الترتيب الكامل: الأقسام ← الثيم ← الخلفية ← الخط ← هويتك ← موقعك
+  const FLOW = STEPS.flatMap(([k, n]) => k === 'look' ? LOOK : [[k, n]]);
+  const at = () => FLOW.findIndex(x => x[0] === view());
+  const navBtns = () => '<div class="nav-btns">' + (at() > 0 ? '<button type="button" class="btn gh" data-go="-1">السابق</button>' : '<span></span>') + (at() < FLOW.length - 1 ? '<button type="button" class="btn pri" data-go="1">التالي: ' + FLOW[at() + 1][1] + '</button>' : '') + '</div>';
+  function move(d) { const k = (FLOW[at() + d] || FLOW[at()])[0], l = LOOK.some(x => x[0] === k); if (l) look = k; go(STEPS.findIndex(x => x[0] === (l ? 'look' : k))); if (innerWidth <= 980) $('#build').scrollIntoView(); }
   function showHome() { try { const h = A.location.hash.match(/&k=[^&]*/); A.location.hash = '#/home' + (h ? h[0] : ''); } catch (e) { } }
   function go(i) {
     step = Math.max(0, Math.min(STEPS.length - 1, i)); seen.add(step); renderSteps();
@@ -40,8 +44,8 @@
     if (STEPS[step][0] === 'go') celebrate();
     if (STEPS[step][0] !== 'secs') showHome();
   }
-  $('#steps').addEventListener('click', e => { const b = e.target.closest('[data-step]'); if (b) go(+b.dataset.step); });
-  $('#panel').addEventListener('click', e => { const l = e.target.closest('[data-look]'); if (l) { look = l.dataset.look; des.render(look); return; } const g = e.target.closest('[data-go]'); if (g) go(step + +g.dataset.go); });
+  $('#steps').addEventListener('click', e => { const b = e.target.closest('[data-step]'); if (b) { look = 'theme'; go(+b.dataset.step); } });
+  $('#panel').addEventListener('click', e => { const l = e.target.closest('[data-look]'); if (l) { look = l.dataset.look; des.render(look); return; } const g = e.target.closest('[data-go]'); if (g) move(+g.dataset.go); });
 
   // جوال / كمبيوتر (الأزرار برا الإطار عشان دايماً تقدر ترجع)
   $$('[data-dev]').forEach(b => b.onclick = () => { $$('[data-dev]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); $('#device').classList.toggle('phone', b.dataset.dev === 'phone'); });
@@ -63,6 +67,7 @@
     // نسخة قديمة من موقعه محفوظة في المتصفح؟ نحمّل الجديدة مرة وحدة
     if (!A.Brand.PHOTOS || !A.MW.get('pipeline')) { if (!ready.retried) { ready.retried = true; frame.src = 'app/index.html?u=' + Date.now(); } return; }
     if (des) des.setWin(A); else des = MadarDesigner.create({ win: A, root: $('#panel'), mode: 'studio', toast, header: lookTabs, footer: navBtns });
+    des.seed();
     if (!started) { started = true; hero(); setInterval(hero, 4200); }
     try { $('#devUrl').textContent = A.location.host + A.location.pathname.replace(/index\.html$/, ''); } catch (e) { }
     renderSteps(); des.render(view());

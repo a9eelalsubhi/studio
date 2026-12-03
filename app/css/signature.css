@@ -427,3 +427,13 @@ button.hb-ic { border: 0; padding: 0; cursor: pointer; color: inherit; } .hb-f .
 .dash > .col-off { display: none; }
 @media (min-width: 1101px) { .dash:has(> .col-off) { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); } }
 .cd-tpl .wb { font-family: var(--font-ui, Almarai), 'Apple Color Emoji', 'Noto Color Emoji', sans-serif; }
+
+/* ============ v19: كل قسم بلونه ورسمته ============ */
+.w-hic.pic { width: 44px; height: 35px; background: none !important; box-shadow: none !important; border-radius: 0; } .w-hic.pic .art { width: 100%; height: 100%; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .3)); }
+.w-types .w-ic .art { width: 100%; } .w-types .w-ic { width: 52px; height: 42px; background: none; }
+html[data-tone="light"] .wdg { --wc: color-mix(in srgb, var(--wch, var(--coral)) 60%, #2b1d33); }
+html[data-cards="color"] .glass.wdg.wdg { border-color: color-mix(in srgb, var(--wch) 34%, transparent);
+  background: linear-gradient(170deg, color-mix(in srgb, var(--wch) 36%, rgba(13, 15, 34, calc(.5 + .2 * var(--ga)))), color-mix(in srgb, var(--wch) 13%, rgba(13, 15, 34, calc(.46 + .2 * var(--ga)))) 78%); }
+html[data-cards="color"] .wdg::before { display: none; }
+html[data-cards="color"][data-tone="light"] .glass.wdg.wdg { background: linear-gradient(170deg, color-mix(in srgb, var(--wch) 42%, rgba(255, 255, 255, .92)), color-mix(in srgb, var(--wch) 14%, rgba(255, 255, 255, .92)) 78%); }
+.wdg .art { --wc: var(--wch); }
