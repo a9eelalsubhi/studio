@@ -3,8 +3,8 @@
   const { esc, NUM, uid, today, ymd, vibrate, bar, money, days } = MW.util;
   const I = window.MWI;
   const GOLD = 'var(--c-match)', MINT = 'var(--mint)';
-  const ECAT = [['أكل وقهوة', /قهو|كوفي|مطعم|غدا|عشا|فطور|اكل|أكل|برجر|بيتزا|شاورما|كافيه|حلا|ماك|ستاربكس|بقاله|سوبر/, '#e9b56c'], ['مواصلات', /بنزين|اوبر|كريم|تاكسي|موقف|سياره|غسيل/, '#7eafe5'], ['فواتير', /فاتور|كهرب|ماء|نت|جوال|اتصالات|موبايلي|زين|ايجار/, '#b4a0e6'], ['تسوق', /ملابس|نون|امازون|شي ان|عطر|جزم|هديه|هدية/, '#e58fb3'], ['صحة', /صيدلي|دوا|دكتور|مستشفى|عياده/, '#82c8b5']];
-  const ecat = t => { for (const [n, re, c] of ECAT) if (re.test(t)) return [n, c]; return ['أخرى', '#8aa0c8']; };
+  const ECAT = [['أكل وقهوة', /قهو|كوفي|مطعم|غدا|عشا(?!ن)|فطور|(^| )(ال)?اكل|برجر|بيتزا|شاورما|كافيه|حلا(?!ق)|(^| )ماك( |$)|ستاربكس|بقال|سوبر|مقاضي/, '#e9b56c'], ['مواصلات', /بنزين|اوبر|(^| )كريم( |$)|تاكسي|موقف|سيار|غسيل|مواصلات|قطار|مترو/, '#7eafe5'], ['فواتير', /فاتور|فواتير|كهرب|(^| )(ال)?(ماء|مويه|نت|انترنت|زين)( |$)|جوال|اتصالات|موبايلي|ايجار/, '#b4a0e6'], ['تسوق', /تسوق|ملابس|(^| )نون( |$)|امازون|شي ان|عطر|جزم|هديه/, '#e58fb3'], ['صحة', /صيدلي|(^| )(ال)?(دوا|دواء|ادويه)( |$)|دكتور|مستشفي|عياده/, '#82c8b5']];
+  const ecat = t => { t = window.Links.norm(t); for (const [n, re, c] of ECAT) if (re.test(t)) return [n, c]; return ['أخرى', '#8aa0c8']; };
   const dayOf = x => x.at ? ymd(new Date(x.at)) : '';
   const monthKey = d => ymd(d).slice(0, 7);
   const exps = D => D.expenses || (D.expenses = []);
@@ -41,13 +41,13 @@
           (cats.length ? '<div class="ex-bar">' + cats.map(([n, o]) => '<i style="flex:' + o.v + ';background:' + o.c + '" title="' + n + '"></i>').join('') + '</div><div class="ex-leg">' + cats.map(([n, o]) => '<span><i style="background:' + o.c + '"></i>' + n + ' ' + NUM(Math.round(o.v / total * 100)) + '%</span>').join('') + '</div>' : '') +
           '<ul class="w-list">' + L.slice(-5).reverse().map(x => '<li><span>' + esc(x.title || 'مصروف') + '</span><small>' + money(+x.amount) + '</small><button type="button" class="w-x" data-a="del" data-id="' + x.id + '">' + I('x') + '</button></li>').join('') + '</ul>' +
           '<div class="ex-q">' + [['☕', 'قهوة'], ['🍔', 'أكل'], ['⛽', 'بنزين'], ['🛒', 'مقاضي'], ['🛍️', 'تسوق'], ['🧾', 'فاتورة'], ['🚕', 'مواصلات'], ['🎁', 'هدية']].map(([ic, n]) => '<button type="button" data-a="qc" data-v="' + n + '">' + ic + ' ' + n + '</button>').join('') + '</div>' +
-          '<form class="w-form" data-a="add"><input type="number" step="0.01" inputmode="decimal" class="w-in" name="a" placeholder="المبلغ" style="max-width:90px"><input class="w-in" name="t" placeholder="على وش؟ قهوة، بنزين…"><button class="wb ic">' + I('plus') + '</button></form>'
+          '<form class="w-form" data-a="add"><input type="number" step="0.01" inputmode="decimal" class="w-in" name="a" placeholder="المبلغ" style="max-width:90px"><input class="w-in" name="t" placeholder="على وش؟"><button class="wb ic">' + I('plus') + '</button></form>'
       };
     },
     act: {
       del: (w, el, ctx) => { ctx.D.expenses = exps(ctx.D).filter(x => x.id !== el.dataset.id); },
       qc: (w, el) => { const f = el.closest('.wdg').querySelector('form[data-a="add"]'); if (!f) return false; f.t.value = el.dataset.v; el.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === el)); f.a.focus(); return false; },
-      add: (w, f, ctx) => { const a = +f.a.value; if (!a) return false; exps(ctx.D).push({ id: uid(), amount: a, title: f.t.value.trim() || 'مصروف', at: new Date().toISOString() }); vibrate(15); }
+      add: (w, f, ctx) => { const a = +f.a.value; if (!(a > 0)) { MW.util.toast('اكتب المبلغ'); return false; } exps(ctx.D).push({ id: uid(), amount: a, title: f.t.value.trim() || 'مصروف', at: new Date().toISOString() }); vibrate(15); }
     }
   });
 
@@ -82,7 +82,7 @@
       };
     },
     act: {
-      set: (w, f, ctx) => { const b = +f.b.value, x = Math.max(0, +f.x.value || 0); if (!b) return false; if (x >= b) { MW.util.toast('الالتزامات أكثر من الميزانية'); return false; } const M = ctx.D.money = ctx.D.money || {}; M.budget = b; M.fixed = x; M.payday = Math.min(28, Math.max(1, +f.p.value || 27)); delete mui[w.id]; },
+      set: (w, f, ctx) => { const b = +f.b.value, x = Math.max(0, +f.x.value || 0); if (!(b > 0)) { MW.util.toast('اكتب ميزانيتك'); return false; } if (x >= b) { MW.util.toast('الالتزامات أكثر من الميزانية'); return false; } const M = ctx.D.money = ctx.D.money || {}; M.budget = b; M.fixed = x; M.payday = Math.min(28, Math.max(1, +f.p.value || 27)); delete mui[w.id]; },
       subs: (w, el, ctx) => { const M = ctx.D.money; M.subs = M.subs === false; },
       spend: (w, f, ctx) => { const a = +f.a.value; if (!(a > 0)) return false; exps(ctx.D).push({ id: uid(), amount: a, title: f.t.value.trim() || 'مصروف', at: new Date().toISOString() }); vibrate(15); },
       reset: w => { mui[w.id] = 1; }, cancel: w => { delete mui[w.id]; }
@@ -94,11 +94,11 @@
     cat: 'money', name: 'عداد الراتب', icon: 'payday', hue: GOLD, hint: '«باقي 8 أيام على الراتب» 😄', title: 'الراتب',
     render: (w, ctx) => {
       const M = ctx.D.money = ctx.D.money || {}, c = cycle(ctx.D);
-      const msg = c.left === 0 ? 'اليوم الراتب 🎉' : c.left === 1 ? 'بكرة الراتب 🤑' : c.left <= 3 ? 'شد حيلك، قربت 😅' : c.left > c.total - 3 ? 'توّه نازل، الله يبارك فيه' : 'صبر جميل';
+      const msg = c.left === c.total ? 'الله يبارك لك فيه' : c.left === 1 ? 'بكرة الراتب 🤑' : c.left <= 3 ? 'شد حيلك، قربت 😅' : c.left > c.total - 3 ? 'توّه نازل، الله يبارك فيه' : 'صبر جميل';
       const R = 8, cols = Math.min(c.total, 31);
       return {
         meta: 'يوم ' + NUM(M.payday || 27),
-        html: '<div class="w-big">' + NUM(c.left) + '<small>' + (c.left === 1 ? 'يوم' : 'يوم على الراتب') + '</small></div>' +
+        html: (c.left === c.total ? '<div class="w-big" style="font-size:26px">اليوم الراتب 🎉</div>' : '<div class="w-big">' + c.left + '<small>' + (c.left >= 3 && c.left <= 10 ? 'أيام' : 'يوم') + ' على الراتب</small></div>') +
           '<div class="pd">' + [...Array(cols)].map((_, i) => '<i class="' + (i < c.total - c.left ? 'gone' : '') + '"></i>').join('') + '</div>' +
           '<div class="w-row sp"><span class="w-sub">' + msg + '</span><label class="w-sub w-row">يوم الراتب<input type="number" min="1" max="28" class="w-in" data-a="pd" value="' + (M.payday || 27) + '" style="width:60px"></label></div>'
       };
@@ -107,7 +107,7 @@
   });
 
   const BRANDS = [[/ثماني|thmanyah/i, '#1b1b1b', '8'], [/نتفل|netflix/i, '#e50914', 'N'], [/شاهد|shahid/i, '#00b26b', 'ش'], [/سبوتي|spotify/i, '#1db954', 'S'], [/يوتيوب|youtube/i, '#ff0000', '▶'], [/أمازون|امازون|برايم|prime|amazon/i, '#00a8e1', 'a'], [/آبل|ابل|apple|icloud|آيكلاود/i, '#a2aaad', ''], [/ديزني|disney/i, '#113ccf', 'D'],
-    [/أنغامي|انغامي|anghami/i, '#a020f0', 'A'], [/ستارز|starz/i, '#111', 'S'], [/osn/i, '#e2001a', 'O'], [/chatgpt|شات|openai/i, '#10a37f', 'G'], [/claude|كلود/i, '#d97757', 'C'], [/جيم|نادي|gym|فتنس/i, '#ff9a3c', '💪'], [/جوال|stc|موبايلي|زين|نت/i, '#6a3df0', '📶']];
+    [/أنغامي|انغامي|anghami/i, '#a020f0', 'A'], [/ستارز|starz/i, '#111', 'S'], [/osn/i, '#e2001a', 'O'], [/chatgpt|شات|openai/i, '#10a37f', 'G'], [/claude|كلود/i, '#d97757', 'C'], [/جيم|نادي|gym|فتنس/i, '#ff9a3c', '💪'], [/جوال|stc|موبايلي|(^|\s)(ال)?(زين|نت|انترنت)(\s|$)/i, '#6a3df0', '📶']];
   const brandOf = t => { for (const [re, c, l] of BRANDS) if (re.test(t)) return [c, l || [...t.trim()][0]]; return ['#5b6b8c', [...String(t).trim()][0] || '•']; };
   MW.register('subs', {
     feeds: ['budget'],
@@ -120,15 +120,15 @@
       const its = (w.items || []).map(x => Object.assign({ n: nextOf(x) }, x)).sort((a, b) => a.n - b.n);
       const yearly = its.reduce((s, x) => s + (x.cyc === 'y' ? +x.p : +x.p * 12), 0);
       return {
-        meta: its.length ? its.length + ' اشتراكات' : '',
+        meta: !its.length ? '' : its.length === 1 ? 'اشتراك واحد' : its.length === 2 ? 'اشتراكين' : its.length + (its.length <= 10 ? ' اشتراكات' : ' اشتراك'),
         html: (its.length ? (() => { const per = w.per === 'y' ? 'y' : 'm', tot = per === 'y' ? yearly : yearly / 12, nx = its[0], dl0 = days(now, nx.n), [bc0] = brandOf(nx.t);
           return '<div class="sb-top"><button type="button" class="sb-tot" data-a="per" title="بدّل شهري/سنوي"><small>تدفع ' + (per === 'y' ? 'بالسنة' : 'بالشهر') + ' ⇅</small><b>' + money(tot) + '</b></button>' +
-            '<div class="sb-nx" style="--bc:' + bc0 + '"><small>أقرب تجديد</small><b>' + esc(nx.t) + '</b><span>' + (dl0 === 0 ? 'اليوم' : dl0 === 1 ? 'بكرة' : 'بعد ' + dl0 + ' يوم') + ' · ' + money(+nx.p) + '</span></div></div>'; })() : '') +
-          '<ul class="w-list">' + its.map(x => { const dl = days(now, x.n); const [bc, bl] = brandOf(x.t); return '<li class="sb-i' + (dl <= 3 ? ' soon' : '') + '"><span class="sb-b" style="background:' + bc + '">' + esc(bl) + '</span><span>' + esc(x.t) + ' <small>' + money(+x.p) + (x.cyc === 'y' ? '/سنة' : '/شهر') + '</small></span><small' + (dl <= 3 ? ' style="color:var(--wc)"' : '') + '>' + (dl === 0 ? 'يتجدد اليوم' : dl === 1 ? 'بكرة' : 'بعد ' + NUM(dl) + ' يوم') + '</small><button type="button" class="w-x" data-a="del" data-id="' + x.id + '">' + I('x') + '</button></li>'; }).join('') + '</ul>' +
+            '<div class="sb-nx" style="--bc:' + bc0 + '"><small>أقرب تجديد</small><b>' + esc(nx.t) + '</b><span>' + (dl0 === 0 ? 'اليوم' : dl0 === 1 ? 'بكرة' : 'بعد ' + MW.util.dn(dl0)) + ' · ' + money(+nx.p) + '</span></div></div>'; })() : '') +
+          '<ul class="w-list">' + its.map(x => { const dl = days(now, x.n); const [bc, bl] = brandOf(x.t); return '<li class="sb-i' + (dl <= 3 ? ' soon' : '') + '"><span class="sb-b" style="background:' + bc + '">' + esc(bl) + '</span><span>' + esc(x.t) + ' <small>' + money(+x.p) + (x.cyc === 'y' ? '/سنة' : '/شهر') + '</small></span><small' + (dl <= 3 ? ' style="color:var(--wc)"' : '') + '>' + (dl === 0 ? 'يتجدد اليوم' : dl === 1 ? 'بكرة' : 'بعد ' + MW.util.dn(dl)) + '</small><button type="button" class="w-x" data-a="del" data-id="' + x.id + '">' + I('x') + '</button></li>'; }).join('') + '</ul>' +
           '<form class="w-form sub-f" data-a="add"><input class="w-in" name="t" placeholder="ثمانية"><input type="number" class="w-in" name="p" placeholder="السعر" style="max-width:70px"><select class="w-in" name="c"><option value="m">شهري</option><option value="y">سنوي</option></select>' + MW.util.dateIn('name="d"', today(), 'التاريخ') + '<button class="wb ic">' + I('plus') + '</button></form>'
       };
     },
-    act: { per: w => { w.per = w.per === 'y' ? 'm' : 'y'; }, del: MW.listAct.del, add: (w, f) => { const t = f.t.value.trim(), p = +f.p.value; if (!t || !p) return false; (w.items = w.items || []).push({ id: uid(), t, p, cyc: f.c.value, d: f.d.value || today() }); } }
+    act: { per: w => { w.per = w.per === 'y' ? 'm' : 'y'; }, del: MW.listAct.del, add: (w, f) => { const t = f.t.value.trim(), p = +f.p.value; if (!t || !(p > 0)) { MW.util.toast('اكتب الاشتراك وسعره'); return false; } (w.items = w.items || []).push({ id: uid(), t, p, cyc: f.c.value, d: f.d.value || today() }); } }
   });
 
   MW.register('savings', {
@@ -161,7 +161,7 @@
     act: (() => {
       const put = (w, v) => { if (!v) return false; const was = w.saved || 0; v = Math.max(-was, v); if (!v) return false; w.saved = Math.round((was + v) * 100) / 100; w.log = (w.log || []).concat({ d: today(), v }).slice(-60); const hit = was < w.goal && w.saved >= w.goal; vibrate(hit ? [60, 40, 60, 40, 120] : 25); if (hit) MW.util.toast('وصلت هدفك 🎉 مبروك'); };
       return {
-        setup: (w, f) => { const g = +f.g.value; if (!g) return false; w.goal = g; w.name = f.n.value.trim(); w.by = f.by.value || ''; delete mui[w.id]; },
+        setup: (w, f) => { const g = +f.g.value; if (!(g > 0)) { MW.util.toast('اكتب المبلغ'); return false; } w.goal = g; w.name = f.n.value.trim(); w.by = f.by.value || ''; delete mui[w.id]; },
         edit: w => { mui[w.id] = 1; }, cancel: w => { delete mui[w.id]; },
         quick: (w, el) => put(w, +el.dataset.v), add: (w, f) => put(w, Math.abs(+f.v.value)), sub: (w, el) => put(w, -Math.abs(+el.closest('form').v.value))
       };
@@ -181,6 +181,6 @@
           '<form class="w-form" data-a="add"><input class="w-in" name="n" placeholder="الاسم"><input type="number" class="w-in" name="v" placeholder="المبلغ" style="max-width:80px"><select class="w-in" name="k"><option value="them">لي</option><option value="me">علي</option></select><button class="wb ic">' + I('plus') + '</button></form>'
       };
     },
-    act: { del: MW.listAct.del, paid: (w, el) => { const x = w.items.find(i => i.id === el.dataset.id); if (x) { x.done = true; vibrate(30); MW.util.toast('تسدد ✓'); } }, add: (w, f) => { const n = f.n.value.trim(), v = +f.v.value; if (!n || !v) return false; (w.items = w.items || []).push({ id: uid(), n, v, k: f.k.value }); } }
+    act: { del: MW.listAct.del, paid: (w, el) => { const x = w.items.find(i => i.id === el.dataset.id); if (x) { x.done = true; vibrate(30); MW.util.toast('تسدد ✓'); } }, add: (w, f) => { const n = f.n.value.trim(), v = +f.v.value; if (!n || !(v > 0)) { MW.util.toast('اكتب الاسم والمبلغ'); return false; } (w.items = w.items || []).push({ id: uid(), n, v, k: f.k.value }); } }
   });
 })();

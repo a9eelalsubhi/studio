@@ -48,7 +48,7 @@ html[data-bg="image"] .sky::after { content: ""; position: absolute; inset: 0; b
 html[data-bg="image"] #stars, html[data-bg="image"] .ridge { display: none; }
 
 /* فاتح */
-html[data-tone="light"] { --tint-rgb: 255, 255, 255; --ink: #2b2420; --ink-2: rgba(43, 36, 32, .72); --ink-3: rgba(43, 36, 32, .66); --line: rgba(60, 40, 20, .1); --line-2: rgba(60, 40, 20, .16); --hover: rgba(60, 40, 20, .05); color-scheme: light; }
+html[data-tone="light"] { --tint-rgb: 84, 56, 30; --ink: #2b2420; --ink-2: rgba(43, 36, 32, .72); --ink-3: rgba(43, 36, 32, .66); --line: rgba(60, 40, 20, .1); --line-2: rgba(60, 40, 20, .16); --hover: rgba(60, 40, 20, .05); color-scheme: light; }
 html[data-tone="light"] body { background: #f3ece2; }
 html[data-tone="light"] .sky { background: radial-gradient(80% 50% at 80% 0%, rgba(255, 210, 170, .55), transparent 70%), linear-gradient(180deg, #f8f3ec 0%, #f1e7da 100%); }
 html[data-tone="light"] #stars, html[data-tone="light"] .ridge { display: none; }
@@ -115,12 +115,12 @@ body.editing .dash .col { overflow: visible; }
 body.editing .dash [data-blk].blk-off > :not(.blk-tools) { opacity: .3; }
 .blk-tools { position: absolute; top: 6px; inset-inline-end: 6px; z-index: 5; display: flex; gap: 3px; padding: 3px; border-radius: 10px; background: rgba(15, 10, 25, .82); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 6px 18px -8px rgba(0, 0, 0, .6); }
 .blk-tools button { min-width: 28px; height: 28px; padding: 0 6px; border: 0; border-radius: 7px; background: rgba(255, 255, 255, .08); color: #fff; font: inherit; font-size: 13px; cursor: pointer; display: grid; place-items: center; }
-.blk-tools button:hover { background: var(--coral); color: #1a1020; }
+.blk-tools button:hover { background: var(--coral); color: var(--on-acc, #06172f); }
 .blk-tools svg { width: 14px; height: 14px; }
 .edit-bar { position: fixed; z-index: 60; bottom: 16px; inset-inline: 0; margin: 0 auto; width: max-content; max-width: calc(100vw - 32px); display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 14px; background: rgba(20, 12, 30, .9); color: #fff; box-shadow: 0 16px 40px -16px rgba(0, 0, 0, .7); font-size: 13.5px; }
 .edit-bar[hidden] { display: none; }
 .edit-bar .muted { color: rgba(255, 255, 255, .65); }
-#btnEdit.on, body.editing #btnEdit { background: var(--coral); color: #1a1020; }
+#btnEdit.on, body.editing #btnEdit { background: var(--coral); color: var(--on-acc, #06172f); }
 
 /* ---------- نافذة القسم الجديد ---------- */
 .w-types { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin-bottom: 12px; }
@@ -140,7 +140,7 @@ body.editing .dash [data-blk].blk-off > :not(.blk-tools) { opacity: .3; }
 .w-list li.done span { text-decoration: line-through; color: var(--ink-3); }
 .w-list .tick { width: 20px; height: 20px; flex-shrink: 0; border-radius: 6px; border: 1.5px solid var(--line-2); background: transparent; display: grid; place-items: center; padding: 0; cursor: pointer; color: transparent; }
 .w-list .tick svg { width: 13px; height: 13px; }
-.w-list .tick.on { background: var(--coral); border-color: var(--coral); color: #1a1020; }
+.w-list .tick.on { background: var(--coral); border-color: var(--coral); color: var(--on-acc, #06172f); }
 .w-x { border: 0; background: transparent; color: var(--ink-3); padding: 2px; display: grid; cursor: pointer; opacity: 0; }
 .w-x svg { width: 13px; height: 13px; }
 li:hover .w-x, .w-link:hover .w-x, .w-x:focus-visible { opacity: 1; }
@@ -185,7 +185,7 @@ html[data-tone="light"] .w-date input, html[data-tone="light"] .w-note, html[dat
 .prop-opts button { border: 1px solid var(--line-2); background: transparent; color: var(--ink-2); border-radius: 99px; padding: 3px 10px; font: inherit; font-size: 12px; cursor: pointer; }
 .prop-opts button.on { background: color-mix(in srgb, var(--coral) 22%, transparent); border-color: color-mix(in srgb, var(--coral) 60%, transparent); color: var(--ink); }
 .prop .acts { margin-top: 2px; }
-.prop .acts button[data-ok] { background: var(--coral); color: #14101c; border-color: transparent; font-weight: 600; }
+.prop .acts button[data-ok] { background: var(--coral); color: var(--on-acc, #06172f); border-color: transparent; font-weight: 600; }
 .prop.done { opacity: .6; }
 .prop .ok { color: var(--mint, #7be0a6); font-size: 12.5px; }
 .crew-meta { display: block; margin-top: 4px; font-size: 12px; }

@@ -1,5 +1,5 @@
 /* يخلي مدار يشتغل بدون نت: يحفظ ملفات التطبيق في الجهاز */
-const CACHE = 'studio-v19';
+const CACHE = 'studio-v20';
 const FILES = ["./", "index.html", "manifest.webmanifest", "css/calendar.css", "css/layout.css", "css/scenes.css", "css/sky.css", "css/style.css", "css/theme.css", "css/widgets.css", "css/designer.css", "css/signature.css", "js/app.js", "js/brain.js", "js/brand.js", "js/custom.js", "js/links.js", "js/parser.js", "js/prayer.js", "js/prayloc.js", "js/sky.js", "js/store.js", "js/sync.js", "js/theme.js", "js/widgets/basic.js", "js/widgets/creator.js", "js/widgets/deen.js", "js/widgets/fun.js", "js/widgets/health.js", "js/widgets/icons.js", "js/widgets/art.js", "js/widgets/life.js", "js/widgets/money.js", "js/widgets/prod.js", "js/reader.js", "../engine/agent/understand.js", "js/designer.js", "js/dz-app.js", "assets/img/icon-180.png", "assets/img/icon-192.png", "assets/img/icon-512.png", "../engine/agent/agent.js", "../engine/agent/crew.js", "../engine/agent/talk.js", "../engine/agent/nlu.js", "../engine/prayer.js"];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
@@ -13,7 +13,7 @@ self.addEventListener('fetch', e => {
   // شعارات الفرق: تنحفظ أول مرة وبعدها تطلع بدون نت
   if (url.hostname === 'a.espncdn.com' || url.hostname === 'cdnjs.cloudflare.com') {
     e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).then(res => {
-      const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); return res;
+      if (res.ok || res.type === 'opaque') { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); } return res;
     })));
     return;
   }
@@ -21,8 +21,7 @@ self.addEventListener('fetch', e => {
   // النت أولاً (عشان التحديثات توصلك)، وإذا ما فيه نت → النسخة المحفوظة
   e.respondWith(
     fetch(e.request, { cache: 'no-cache' }).then(res => {
-      const copy = res.clone();
-      caches.open(CACHE).then(c => c.put(e.request, copy));
+      if (res.ok && res.status === 200) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
       return res;
     }).catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match('index.html')))
   );

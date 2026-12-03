@@ -5,7 +5,7 @@
   'use strict';
   const KEY = 'studio.aseel.v1';
 
-  // ألوان المواد باهتة وقريبة من ألوان جدولك
+  // مواد نعرفها لو جات في ملف مرفوع. كل واحد يكتب مواده بنفسه
   const DEFAULT_SUBJECTS = [
     { id: 'anatomy', name: 'Anatomy', ar: 'تشريح', c: '#d4ab7e' },
     { id: 'embryo', name: 'Embryology', ar: 'أجنة', c: '#d29d9d' },
@@ -19,58 +19,6 @@
     { id: 'immuno', name: 'Immunology', ar: 'مناعة', c: '#ab9dc9' }
   ];
 
-  // موديول المخ والأعصاب — كلها تبدأ بدون ✓
-  const NBS = 'Neurological and Behavioural Sciences';
-  const NBS_LIST = [
-    ['anatomy', 'W1', 'Functional areas of cerebral cortex', 0],
-    ['anatomy', 'W2', 'Brain stem: Anatomy, structural and functional', 0],
-    ['anatomy', 'W2', 'Cranial nerves', 0],
-    ['anatomy', 'W3', 'Cerebellum', 0],
-    ['anatomy', 'W3', 'Basal ganglia', 0],
-    ['anatomy', 'W3', 'The Visual Pathway', 0],
-    ['anatomy', 'W3', 'Eye anatomy', 0],
-    ['anatomy', 'W3', 'Ear and central auditory system', 0],
-    ['anatomy', 'W5', 'Ascending tracts', 0],
-    ['anatomy', 'W6', 'Descending tracts', 0],
-    ['anatomy', 'W6', 'Clinical Anatomy of the CNS', 0],
-    ['anatomy', 'W6', 'Vasculature of the CNS', 0],
-    ['embryo', 'W1', 'Brain and spinal cord embryology', 0],
-    ['embryo', 'W2', 'Head and neck embryology', 0],
-    ['histo', 'W1', 'Histology of the nervous system', 0],
-    ['biochem', 'W1', 'Metabolic integration of CNS', 0],
-    ['biochem', 'W4', 'Biochemical aspects of CSF', 0],
-    ['physio', 'W1', 'Neurons and their action', 0],
-    ['physio', 'W1', 'Neuronal communications', 0],
-    ['physio', 'W2', 'Physiology of Vision', 0],
-    ['physio', 'W2', 'Physiology of Hearing', 0],
-    ['physio', 'W2', 'Glia and their functions', 0],
-    ['physio', 'W3', 'Regulation of body functions', 0],
-    ['physio', 'W3', 'Coordination', 0],
-    ['physio', 'W3', 'Movement control', 0],
-    ['physio', 'W4', 'CSF and Blood brain barrier', 0],
-    ['physio', 'W4', 'States of consciousness, sleep and coma', 0],
-    ['physio', 'W5', 'Physiology of pain', 0],
-    ['physio', 'W5', 'Emotion, reward, learning, memory', 0],
-    ['physio', 'W6', 'Autonomic nervous system', 0],
-    ['physio', 'W6', 'Physiology of reflex', 0],
-    ['patho', 'W1', 'Patterns of injury in nervous system', 0],
-    ['patho', 'W2', 'Epilepsy (CBL)', 0],
-    ['patho', 'W3', 'Diseases of myelin', 0],
-    ['patho', 'W3', 'Demyelination Disorder (CBL)', 0],
-    ['patho', 'W4', 'Infections of the nervous system', 0],
-    ['patho', 'W4', 'Meningitis', 0],
-    ['patho', 'W5', 'Neurodegenerative diseases', 0],
-    ['patho', 'W6', 'Cerebrovascular diseases', 0],
-    ['patho', 'W6', 'Stroke (vascular and trauma pathology) (CBL)', 0],
-    ['pharma', 'W2', 'Drugs used in epilepsy', 0],
-    ['pharma', 'W4', 'Antidepressants', 0],
-    ['pharma', 'W4', 'Sedative-hypnotic Drugs', 0],
-    ['pharma', 'W5', 'Drugs used in movement disorders', 0],
-    ['pharma', 'W5', 'Opioid analgesics', 0],
-    ['pharma', 'W6', 'Antipsychotic Drugs', 0],
-    ['radio', 'W3', 'Radiological Anatomy of Head and Neck Disease', 0]
-  ];
-
   // العادات اليومية
   const DEFAULT_HABITS = [
     { id: 'azkar-am', name: 'أذكار الصباح', icon: 'h-sun', type: 'check' },
@@ -80,48 +28,82 @@
     { id: 'water', name: 'شرب الماء', icon: 'h-drop', type: 'count', target: 8 }
   ];
 
-  // المحاضرات اللي انحذفت (أصيل طلب شيلها) ما ترجع حتى لو جهاز قديم دمج بياناته
-  const lecKey = l => (l.module || '') + '|' + String(l.title || '').toLowerCase().trim();
-  const REMOVED_SEED = ['functional areas of cerebral cortex', 'brain stem: anatomy, structural and functional', 'cerebellum', 'basal ganglia', 'head and neck embryology', 'neurons and their action', 'neuronal communications', 'physiology of hearing', 'regulation of body functions', 'patterns of injury in nervous system', 'epilepsy (cbl)'].map(t => NBS + '|' + t);
-
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-  const empty = () => ({ v: 2, name: '', events: [], tasks: [], lectures: [], subjects: DEFAULT_SUBJECTS.slice(), notified: {} });
+  const empty = () => ({ v: 2, name: '', events: [], tasks: [], lectures: [], subjects: [], notified: {} });
 
-  let data;
-  try { data = JSON.parse(localStorage.getItem(KEY)) || empty(); } catch (e) { data = empty(); }
-  ['events', 'tasks', 'lectures'].forEach(k => { if (!Array.isArray(data[k])) data[k] = []; });
-  data.notified = data.notified || {};
+  let data, raw = null;
+  const isO = x => !!x && typeof x === 'object' && !Array.isArray(x);
+  try { raw = localStorage.getItem(KEY); } catch (e) { }
+  try { data = JSON.parse(raw, (k, v) => k === '__proto__' ? undefined : v); } catch (e) { try { localStorage.setItem(KEY + '.broken', raw); } catch (_) { } } // نسخة خربانة: نحتفظ بها وما نمسحها
+  if (!isO(data)) data = empty();
+
+  // معرّفات وألوان ندخلها داخل الصفحة: ما نقبل فيها رموز تكسر الصفحة (ملف أو رابط من شخص ثاني)
+  const RAW = new Set(['id', 'c', 'ic', 'type', 'page', 'cat', 'w', 'p', 'lg', 'team', 'icon', 'subject', 'fileId', 'day', 'd', 'time', 'date', 'by', 'start', 'end', 'on', 'unit', 'z', 'task', 'league', 'every', 'remindAt', 'due', 'target', 'cur', 'n', 'v', 'amount', 'remind', 'accent', 'bg', 'preset', 'font', 'color', 'scene', 'cyc', 'k']);
+  function scrub(o, deep) {
+    if (!o || typeof o !== 'object' || deep > 12) return;
+    Object.keys(o).forEach(k => {
+      const v = o[k];
+      if (/["'<>]/.test(k)) { delete o[k]; return; }
+      if (typeof v === 'string') { if (RAW.has(k) && /["'<>]/.test(v)) o[k] = v.replace(/["'<>]/g, ''); if ((k === 'ic' || k === 'emoji') && v.length > 24) o[k] = ''; } else scrub(v, (deep || 0) + 1);
+    });
+  }
+  const safe = (k, v) => k === '__proto__' ? undefined : v;
 
   function migrate() {
+    ['events', 'tasks', 'lectures'].forEach(k => { data[k] = Array.isArray(data[k]) ? data[k].filter(isO) : []; });
+    if (data.widgets != null) data.widgets = Array.isArray(data.widgets) ? data.widgets.filter(w => isO(w) && w.type && w.id) : [];
+    if (data.expenses != null && !Array.isArray(data.expenses)) data.expenses = [];
+    if (!isO(data.notified)) data.notified = {};
     // v1 → v2: مواد جديدة، وحالة المحاضرة صارت 3 خانات مثل جدولك
     if ((data.v || 1) < 2) {
-      data.subjects = DEFAULT_SUBJECTS.slice();
       data.lectures.forEach(l => {
         if (l.study == null) { l.study = l.status === 'done'; l.rev = false; l.mcq = false; }
         delete l.status; delete l.star;
       });
       data.v = 2;
     }
-    if (!data.subjects || !data.subjects.length) data.subjects = DEFAULT_SUBJECTS.slice();
+    data.subjects = Array.isArray(data.subjects) ? data.subjects.filter(isO) : [];
+    // النسخ الأولى كانت تبدأ بمواد طب جاهزة: نشيل اللي ما استخدمها صاحب الموقع
+    if (!data.subj2) { data.subjects = data.subjects.filter(s => !DEFAULT_SUBJECTS.some(d => d.id === s.id && d.name === s.name) || data.lectures.some(l => l.subject === s.id)); data.subj2 = true; }
     if (!Array.isArray(data.habits) || !data.habits.length) data.habits = DEFAULT_HABITS.map(h => Object.assign({}, h));
-    if (!data.habitLog || typeof data.habitLog !== 'object') data.habitLog = {};
+    if (!isO(data.habitLog)) data.habitLog = {};
     if (!Array.isArray(data.notes)) data.notes = [];
-    if (!Array.isArray(data.removedLectures)) data.removedLectures = [];
-    if (!data.removedSeed1) { REMOVED_SEED.forEach(k => { if (!data.removedLectures.includes(k)) data.removedLectures.push(k); }); data.removedSeed1 = true; }
-    if (false && !data.seedNBS) { // المنصة العامة: بدون محاضرات جاهزة
-      NBS_LIST.forEach(([s, w, t, done]) => data.lectures.push({ id: uid(), module: NBS, subject: s, week: w, title: t, study: !!done, rev: false, mcq: false, notes: '' }));
-      data.seedNBS = true;
-      data.module = NBS;
-    }
-    const gone = new Set(data.removedLectures);
-    data.lectures = data.lectures.filter(l => !gone.has(lecKey(l)));
   }
   migrate();
 
-  const listeners = [];
-  function save() {
-    try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { console.warn('save failed', e); }
-    listeners.forEach(fn => fn());
+  const listeners = [], before = [];
+  let failed = false, last = raw; // آخر نص كتبناه أو شفناه في الجهاز
+  // يكتب في الجهاز بس (بدون ما يعتبره تعديل جديد)
+  function persist() {
+    try { const t = JSON.stringify(data); localStorage.setItem(KEY, t); last = t; failed = false; return true; }
+    catch (e) {
+      if (!failed) { failed = true; const t = 'مساحة المتصفح ممتلية، وآخر تعديل ما انحفظ في جهازك. من الإعدادات نزّل نسخة احتياطية.'; if (root.MW && root.MW.util) root.MW.util.toast(t); else console.warn(t); }
+      return false;
+    }
+  }
+  function tell() { listeners.forEach(fn => { try { fn(); } catch (e) { console.error(e); } }); }
+  function save() { before.forEach(fn => fn()); persist(); tell(); }
+
+  // نحدّث نفس العناصر في مكانها (بدل نسخ جديدة)، عشان أي نافذة أو مؤقت مفتوح ما يكتب في نسخة قديمة
+  function adopt(cur, src) {
+    if (Array.isArray(cur) && Array.isArray(src)) {
+      const by = new Map(); cur.forEach(x => { if (isO(x) && x.id != null) by.set(x.id, x); });
+      const out = src.map(x => { const o = isO(x) && x.id != null && by.get(x.id); if (!o) return x; by.delete(x.id); return adopt(o, x); });
+      cur.length = 0; out.forEach(x => cur.push(x)); return cur;
+    }
+    if (isO(cur) && isO(src)) {
+      Object.keys(cur).forEach(k => { if (!(k in src)) delete cur[k]; });
+      Object.keys(src).forEach(k => { cur[k] = adopt(cur[k], src[k]); }); return cur;
+    }
+    return src;
+  }
+  // بيانات المزامنة تخص هذا الجهاز: التراجع أو النسخة الاحتياطية ما تغيرها
+  const META = ['_k', '_rev', '_dirty', '_updated'];
+  function replace(next, o) {
+    o = o || {}; const n = Object.assign(empty(), JSON.parse(JSON.stringify(next), safe)); scrub(n);
+    if (!o.raw) META.forEach(k => { delete n[k]; if (data[k] !== undefined) n[k] = data[k]; });
+    adopt(data, n); migrate();
+    if (o.quiet) tell(); else if (o.raw) { persist(); tell(); } else save();
   }
 
   // ---------- ملفات المحاضرات ----------
@@ -149,13 +131,54 @@
     return new Promise(res => { const t = d.transaction('files', 'readwrite'); t.objectStore('files').delete(id); t.oncomplete = res; t.onerror = res; });
   }
 
+  // ---------- التكرار: كل يوم / أسبوع / شهر / سنة ----------
+  const DAY0 = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
+  function hits(rep, first, day) {
+    const a = DAY0(first), d = DAY0(day); if (d < a) return false; if (+d === +a) return true;
+    if (rep.every === 'day') return true; if (rep.every === 'week') return a.getDay() === d.getDay();
+    const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(), on = d.getDate() === Math.min(a.getDate(), last);
+    return rep.every === 'month' ? on : rep.every === 'year' ? on && a.getMonth() === d.getMonth() : false;
+  }
+  // نسخة الموعد في يوم معين (أو null)
+  const dkey = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  function occ(e, day) {
+    const s = new Date(e.start); if (isNaN(s)) return null;
+    if (e.repeat && Array.isArray(e.skip) && e.skip.includes(dkey(new Date(day)))) return null; // حذف هذا اليوم بس
+    if (!e.repeat || !e.repeat.every) return +DAY0(s) === +DAY0(day) ? e : null;
+    if (!hits(e.repeat, s, day)) return null; if (+DAY0(s) === +DAY0(day)) return e;
+    const n = DAY0(day); n.setHours(s.getHours(), s.getMinutes());
+    return Object.assign({}, e, { start: n.toISOString(), end: e.end ? new Date(+n + (new Date(e.end) - s)).toISOString() : null });
+  }
+  function expand(evs, from, to) {
+    const out = [], a = DAY0(from), z = Math.min(+new Date(to), +a + 400 * 864e5);
+    evs.forEach(e => { if (!e.repeat || !e.repeat.every) return out.push(e); for (let d = new Date(a), n = 0; +d <= z && n < 62; d.setDate(d.getDate() + 1)) { const o = occ(e, d); if (o) { out.push(o); n++; } } });
+    return out;
+  }
+  // مهمة متكررة خلصت؟ ننزّل الجاية لحالها، ولو رجع عنها نشيلها
+  function rollTasks() {
+    (data.tasks || []).slice().forEach(t => {
+      if (!t.repeat || !t.repeat.every) return; const nid = t.id + '+';
+      if (t.done && !t.rolled) {
+        t.rolled = 1; if (data.tasks.some(x => x.id === nid)) return;
+        const base = t.due || (t.date ? t.date + 'T00:00' : t.created), d = DAY0(new Date()); let k = 0; do d.setDate(d.getDate() + 1); while (!hits(t.repeat, base, d) && ++k < 400);
+        const b = new Date(base), timed = !!t.remindAt; if (timed) d.setHours(b.getHours(), b.getMinutes());
+        data.tasks.push({ id: nid, title: t.title, done: false, scope: t.scope, repeat: t.repeat, created: new Date().toISOString(), date: d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'), due: d.toISOString(), remindAt: timed ? d.toISOString() : undefined });
+      } else if (!t.done && t.rolled) { delete t.rolled; data.tasks = data.tasks.filter(x => x.id !== nid || x.done); }
+    });
+  }
+  before.push(rollTasks);
+
   root.Store = {
+    occ, expand,
     get data() { return data; },
-    uid, save,
+    uid, save, persist, replace, empty, KEY, META,
     onChange(fn) { listeners.push(fn); },
-    replace(newData) { data = Object.assign(empty(), newData); migrate(); save(); },
-    putFile, getFile, delFile, lecKey,
-    forgetLecture(l) { const k = lecKey(l); if (!data.removedLectures.includes(k)) data.removedLectures.push(k); },
-    DEFAULT_SUBJECTS, NBS
+    beforeSave(fn) { before.push(fn); },
+    putFile, getFile, delFile,
+    // تبويب ثاني حفظ شي ما شفناه؟
+    outside() { let cur = null; try { cur = localStorage.getItem(KEY); } catch (e) { } return cur && last && cur !== last ? { last, cur } : null; },
+    seen(t) { const was = last; last = t; return was; },
+    blend(next) { const n = JSON.parse(JSON.stringify(next), safe); adopt(data, n); },
+    DEFAULT_SUBJECTS, DEFAULT_HABITS
   };
 })(window);

@@ -29,13 +29,15 @@
     const midDay = t => fix(12 - sunPos(jd + t).eqt, 24);
     const angleTime = (angle, t, ccw) => {
       const p = sunPos(jd + t);
-      const T = darccos((-dsin(angle) - dsin(p.decl) * dsin(loc.lat)) / (dcos(p.decl) * dcos(loc.lat))) / 15;
+      const T = darccos((-dsin(angle) - dsin(p.decl) * dsin(lat)) / (dcos(p.decl) * dcos(lat))) / 15;
       return midDay(t) + (ccw ? -T : T);
     };
     const asrTime = (factor, t) => {
       const p = sunPos(jd + t);
-      return angleTime(-darccot(factor + dtan(Math.abs(loc.lat - p.decl))), t);
+      return angleTime(-darccot(factor + dtan(Math.abs(lat - p.decl))), t);
     };
+    // أقصى الشمال والجنوب: لو الشمس ما تشرق أو ما تغيب نحسب على أقرب خط عرض معتدل
+    let lat = loc.lat; if (isNaN(angleTime(0.833, .25, true))) lat = Math.sign(lat) * 48.5;
     // تقدير أولي ثم تصحيح مرة
     let t = { fajr: 5, sunrise: 6, dhuhr: 12, asr: 13, maghrib: 18 };
     for (let i = 0; i < 2; i++) {
@@ -47,10 +49,13 @@
         maghrib: angleTime(0.833, t.maghrib / 24)
       };
     }
+    // الفجر ما له علامة في ليالي الصيف القصيرة: نأخذ نصيبه من الليل (الزاوية/60)
+    const night = fix(t.sunrise - t.maghrib, 24), first = t.sunrise - night * 18.5 / 60;
+    if (isNaN(t.fajr)) t.fajr = first;
     const adj = h => h + loc.tz - loc.lng / 15;
     let ramadan = false;
     try { ramadan = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { month: 'numeric' }).format(date) === '9'; } catch (e) { }
-    const toDate = (h, up) => { const d = new Date(date); d.setHours(0, 0, 0, 0); return new Date(d.getTime() + (up ? Math.ceil(h * 60) : Math.round(h * 60)) * 60000); };
+    const toDate = (h, up) => { const d = new Date(date); d.setHours(0, up ? Math.ceil(h * 60) : Math.round(h * 60), 0, 0); return d; };
     const out = {
       fajr: toDate(adj(t.fajr)), sunrise: toDate(adj(t.sunrise)), dhuhr: toDate(adj(t.dhuhr)),
       asr: toDate(adj(t.asr), true), maghrib: toDate(adj(t.maghrib))

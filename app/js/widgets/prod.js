@@ -6,7 +6,9 @@
   const mmss = s => { s = Math.max(0, Math.round(s)); return NUM(String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0')); };
 
   // ---------- أصوات التركيز (تتولد في المتصفح) ----------
-  let actx = null, src = null, gain = null, curSound = null;
+  let actx = null, src = null, gain = null, lfo = null, curSound = null;
+  // الآيفون يوقف الصوت لين نشغله بنفسنا
+  const wake = () => { try { if (actx && actx.state !== 'running') actx.resume(); } catch (e) { } };
   function noise(kind) {
     actx = actx || new (window.AudioContext || window.webkitAudioContext)();
     const len = actx.sampleRate * 4, buf = actx.createBuffer(1, len, actx.sampleRate), d = buf.getChannelData(0);
@@ -21,17 +23,17 @@
   }
   function playSound(kind) {
     stopSound(); if (!kind) return;
-    const b = noise(kind); src = actx.createBufferSource(); src.buffer = b; src.loop = true;
+    const b = noise(kind); wake(); src = actx.createBufferSource(); src.buffer = b; src.loop = true;
     gain = actx.createGain(); gain.gain.value = 0;
     let node = src;
     const f = actx.createBiquadFilter(); f.type = kind === 'waves' ? 'lowpass' : kind === 'cafe' ? 'bandpass' : 'highpass'; f.frequency.value = kind === 'waves' ? 600 : kind === 'cafe' ? 900 : 400; node.connect(f); node = f;
-    if (kind === 'waves') { const lfo = actx.createOscillator(), lg = actx.createGain(); lfo.frequency.value = 0.12; lg.gain.value = 0.35; lfo.connect(lg); lg.connect(gain.gain); lfo.start(); }
+    if (kind === 'waves') { lfo = actx.createOscillator(); const lg = actx.createGain(); lfo.frequency.value = 0.12; lg.gain.value = 0.35; lfo.connect(lg); lg.connect(gain.gain); lfo.start(); }
     node.connect(gain); gain.connect(actx.destination); src.start();
     gain.gain.linearRampToValueAtTime(kind === 'waves' ? 0.4 : 0.32, actx.currentTime + 1.2);
     curSound = kind;
   }
-  function stopSound() { try { if (src) src.stop(); } catch (e) { } src = null; curSound = null; }
-  function chime() { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); [880, 1320].forEach((fq, i) => { const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = fq; o.connect(g); g.connect(actx.destination); const t = actx.currentTime + i * .25; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.2, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + 1.2); o.start(t); o.stop(t + 1.3); }); } catch (e) { } }
+  function stopSound() { try { if (src) src.stop(); } catch (e) { } try { if (lfo) lfo.stop(); } catch (e) { } src = lfo = null; curSound = null; }
+  function chime() { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); wake(); [880, 1320].forEach((fq, i) => { const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = fq; o.connect(g); g.connect(actx.destination); const t = actx.currentTime + i * .25; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.2, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + 1.2); o.start(t); o.stop(t + 1.3); }); } catch (e) { } }
 
   // ---------- مؤقت التركيز ----------
   // شجرة التركيز: بذرة ← نبتة ← شجيرة ← شجرة (وتذبل لو تركت الجلسة)
@@ -47,7 +49,7 @@
   MW.register('focus', {
     cat: 'prod', name: 'مؤقت التركيز', icon: 'timer', hue: 'var(--mint)', hint: 'جلسات تركيز تنحسب لمهمة أو هدف أو مادة', title: 'مؤقت التركيز',
     init: w => { w.len = 25; w.brk = 5; w.state = 'idle'; w.mode = 'focus'; w.log = {}; },
-    tick: 1,
+    tick: 1, live: w => w.state === 'run',
     render: (w, ctx) => {
       const D = ctx.D, tasks = (D.tasks || []).filter(t => !t.done), K = window.Links, hm = m => m >= 60 ? Math.floor(m / 60) + ' س' + (m % 60 ? ' ' + m % 60 + ' د' : '') : m + ' د';
       const total = (w.mode === 'focus' ? w.len : w.brk) * 60;
@@ -84,7 +86,7 @@
       };
     },
     act: {
-      start: w => { w.dead = false; const total = (w.mode === 'focus' ? w.len : w.brk) * 60; w.end = Date.now() + (w.state === 'pause' ? w.left : total) * 1000; w.state = 'run'; },
+      start: w => { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); wake(); } catch (e) { } w.dead = false; const total = (w.mode === 'focus' ? w.len : w.brk) * 60; w.end = Date.now() + (w.state === 'pause' ? w.left : total) * 1000; w.state = 'run'; },
       pause: w => { w.left = (w.end - Date.now()) / 1000; w.state = 'pause'; },
       reset: w => { if (w.state !== 'idle' && w.mode === 'focus') { const tot = w.len * 60, left = w.state === 'run' ? (w.end - Date.now()) / 1000 : w.left; if (left < tot * .9) { w.dead = true; MW.util.toast('🥀 ذبلت الشجرة… المرة الجاية كمّل للنهاية'); } } w.state = 'idle'; },
       swap: w => { w.mode = w.mode === 'focus' ? 'break' : 'focus'; w.state = 'idle'; },
@@ -156,11 +158,11 @@
       return {
         meta: '',
         html: '<div class="wp">' + daysL.map(d => { const k = ymd(d), its = (w.items || []).filter(x => x.d === k); return '<div class="wp-d' + (k === tk ? ' now' : '') + '"><div class="wp-h">' + DN[d.getDay()] + '<span>' + NUM(d.getDate()) + '</span></div>' +
-          its.map(x => '<button type="button" class="wp-i' + (x.done ? ' done' : '') + '" data-a="tog" data-id="' + x.id + '">' + esc(x.t) + '</button>').join('') +
+          its.map(x => '<div class="wp-r"><button type="button" class="wp-i' + (x.done ? ' done' : '') + '" data-a="tog" data-id="' + x.id + '">' + esc(x.t) + '</button><button type="button" class="w-x" data-a="del" data-id="' + x.id + '" aria-label="احذف ' + esc(x.t) + '">' + I('x') + '</button></div>').join('') +
           '<form data-a="add" data-d="' + k + '"><input class="wp-in" name="t" placeholder="+" aria-label="أضف لـ' + DN[d.getDay()] + '"></form></div>'; }).join('') + '</div>'
       };
     },
-    act: { tog: MW.listAct.tog, add: (w, f) => { const t = f.t.value.trim(); if (!t) return false; (w.items = w.items || []).push({ id: uid(), t, d: f.dataset.d, done: false }); } }
+    act: { tog: MW.listAct.tog, del: MW.listAct.del, add: (w, f) => { const t = f.t.value.trim(); if (!t) return false; (w.items = w.items || []).push({ id: uid(), t, d: f.dataset.d, done: false }); } }
   });
 
   // ---------- أهداف السنة ----------
@@ -184,7 +186,7 @@
         html: '<div class="gl2">' + its.map(x => '<div class="gl2-i ' + (x.done ? 'done' : x.ahead ? 'ok' : 'late') + '">' +
           '<div class="w-row sp"><b>' + esc(x.t) + '</b><span class="gl2-st">' + (x.done ? '🏆 تم' : x.ahead ? 'على الخط' : 'متأخر') + '</span></div>' +
           '<div class="gl2-bar"><i style="width:' + (x.p * 100).toFixed(1) + '%"></i><em style="inset-inline-start:' + (x.tp * 100).toFixed(1) + '%" title="المفروض توصل هنا اليوم"></em></div>' +
-          '<div class="w-row sp gl2-n"><span>' + fmt(x.cur) + ' / ' + fmt(x.target) + ' ' + esc(x.unit) + '</span><span>' + (x.done ? 'كفو 🎉' : x.daysLeft > 0 ? (x.need ? 'تحتاج ' + fmt(Math.round(x.need * 10) / 10) + ' ' + esc(x.unit) + ' بالأسبوع · ' : '') + 'باقي ' + x.daysLeft + ' يوم' : 'انتهى الوقت') + '</span></div>' + (x.spent ? '<div class="w-sub">⏱ ركزت عليه ' + (x.spent >= 60 ? fmt(Math.round(x.spent / 6) / 10) + ' ساعة' : x.spent + ' دقيقة') + '</div>' : '') +
+          '<div class="w-row sp gl2-n"><span>' + fmt(x.cur) + ' / ' + fmt(x.target) + ' ' + esc(x.unit) + '</span><span>' + (x.done ? 'كفو 🎉' : x.daysLeft > 0 ? (x.need ? 'تحتاج ' + fmt(Math.round(x.need * 10) / 10) + ' ' + esc(x.unit) + ' بالأسبوع · ' : '') + 'باقي ' + MW.util.dn(x.daysLeft) : 'انتهى الوقت') + '</span></div>' + (x.spent ? '<div class="w-sub">⏱ ركزت عليه ' + (x.spent >= 60 ? fmt(Math.round(x.spent / 6) / 10) + ' ساعة' : x.spent + ' دقيقة') + '</div>' : '') +
           '<div class="w-row gl2-a"><button type="button" class="wb sm" data-a="inc" data-id="' + x.id + '" data-v="-1">−</button><button type="button" class="wb sm pri" data-a="inc" data-id="' + x.id + '" data-v="1">+1</button>' + (x.target >= 20 ? '<button type="button" class="wb sm" data-a="inc" data-id="' + x.id + '" data-v="' + Math.round(x.target / 10) + '">+' + Math.round(x.target / 10) + '</button>' : '') + '<button type="button" class="w-x" data-a="del" data-id="' + x.id + '" aria-label="احذف">' + I('x') + '</button></div></div>').join('') + '</div>' +
           '<form class="w-form w-stack" data-a="add"><label class="w-fl" style="flex-basis:100%">الهدف<input class="w-in" name="t" placeholder="أقرأ 24 كتاب، أنزل 8 كيلو، أوفر 10000…"></label><label class="w-fl">الرقم<input type="number" class="w-in" name="n" placeholder="24"></label><label class="w-fl">الوحدة<input class="w-in" name="u" placeholder="كتاب"></label><span class="w-fl">لين<span>' + MW.util.dateIn('name="by"', y + '-12-31', 'نهاية السنة') + '</span></span><button class="wb pri">أضف</button></form>'
       };

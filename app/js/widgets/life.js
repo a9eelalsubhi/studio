@@ -43,7 +43,7 @@
         const soon = its.filter(x => x.dl <= 30).length;
         return {
           meta: soon ? NUM(soon) + ' قرب موعدها' : '',
-          html: '<ul class="w-list ex-l">' + its.map(x => '<li class="' + (x.dl < 0 ? 'late' : x.dl <= 30 ? 'soon' : '') + '"><span>' + esc(x.t) + '</span><small>' + (x.dl < 0 ? 'منتهي من ' + NUM(-x.dl) + ' يوم' : x.dl === 0 ? 'اليوم' : 'بعد ' + NUM(x.dl) + ' يوم') + '</small><button type="button" class="w-x" data-a="del" data-id="' + x.id + '">' + I('x') + '</button></li>').join('') + '</ul>' +
+          html: '<ul class="w-list ex-l">' + its.map(x => '<li class="' + (x.dl < 0 ? 'late' : x.dl <= 30 ? 'soon' : '') + '"><span>' + esc(x.t) + '</span><small>' + (x.dl < 0 ? 'منتهي من ' + MW.util.dn(-x.dl) : x.dl === 0 ? 'اليوم' : 'بعد ' + MW.util.dn(x.dl)) + '</small><button type="button" class="w-x" data-a="del" data-id="' + x.id + '">' + I('x') + '</button></li>').join('') + '</ul>' +
             '<form class="w-form" data-a="add"><input class="w-in" name="t" list="dl' + w.id + '" placeholder="' + def.ph + '"><datalist id="dl' + w.id + '">' + presets.map(p => '<option value="' + p + '">').join('') + '</datalist>' + MW.util.dateIn('name="d"', '', 'الانتهاء') + '<button class="wb ic">' + I('plus') + '</button></form>'
         };
       },
@@ -55,20 +55,20 @@
 
   // ---------- الطقس ----------
   const WMO = c => c === 0 ? ['صحو', 'sunrise'] : c <= 2 ? ['غائم جزئياً', 'cloud'] : c === 3 ? ['غائم', 'cloud'] : c <= 48 ? ['ضباب', 'cloud'] : c <= 67 ? ['مطر', 'rain'] : c <= 77 ? ['ثلج', 'cloud'] : c <= 82 ? ['زخات مطر', 'rain'] : ['عواصف رعدية', 'rain'];
-  const wcache = {}, wfly = {};
+  const wcache = {}, wfly = {}, wbad = {};
   MW.register('weather', {
     cat: 'life', name: 'الطقس', icon: 'cloud', hue: CYAN, hint: 'مع تنبيه الغبار والحر', title: 'الطقس', tick: 900,
     init: w => { w.city = null; },
     render: (w, ctx) => {
       if (!w.city) return { meta: '', html: MW.util.empty('طقس مدينتك', 'اكتب مدينتك أو استخدم موقعك، ونجيب لك الحرارة والأيام الجاية') + '<form class="w-form" data-a="city"><input class="w-in" name="q" placeholder="مدينتك: مكة، جدة، الرياض…"><button class="wb pri">تم</button></form><button type="button" class="wb" data-a="gps" style="align-self:center">' + I('compass') + 'موقعي الحالي</button>' };
-      const k = w.city.lat + ',' + w.city.lng; let c = wcache[k]; try { c = c || JSON.parse(localStorage.getItem('mw.wx.' + k)); } catch (e) { }
+      const k = w.city.lat + ',' + w.city.lng; let c = wcache[k]; try { c = c || JSON.parse(localStorage.getItem('mw.wx.' + k)); } catch (e) { } if (c && !(c.f && c.f.current && c.f.daily && c.f.daily.time)) c = null;
       if ((!c || Date.now() - c.at > 30 * 60000) && !(wfly[k] && Date.now() - wfly[k] < 300000)) {
         wfly[k] = Date.now();
         Promise.all([fetch('https://api.open-meteo.com/v1/forecast?latitude=' + w.city.lat + '&longitude=' + w.city.lng + '&current=temperature_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=4').then(r => r.json()),
           fetch('https://air-quality-api.open-meteo.com/v1/air-quality?latitude=' + w.city.lat + '&longitude=' + w.city.lng + '&hourly=dust&forecast_days=2&timezone=auto').then(r => r.json()).catch(() => null)])
-          .then(([f, a]) => { const v = { at: Date.now(), f, a }; wcache[k] = v; try { localStorage.setItem('mw.wx.' + k, JSON.stringify(v)); } catch (e) { } wfly[k] = 0; ctx.rerender(); }).catch(() => { });
+          .then(([f, a]) => { if (!f || !f.current || !f.daily || !f.daily.time) throw 0; const v = { at: Date.now(), f, a }; wcache[k] = v; try { localStorage.setItem('mw.wx.' + k, JSON.stringify(v)); } catch (e) { } wfly[k] = 0; wbad[k] = 0; ctx.rerender(); }).catch(() => { wbad[k] = 1; ctx.rerender(); });
       }
-      if (!c) return { meta: esc(w.city.name), html: '<div class="w-empty">' + (navigator.onLine ? 'أجيب الطقس…' : 'يحتاج نت') + '</div>' };
+      if (!c) return { meta: esc(w.city.name), html: '<div class="w-empty">' + (!navigator.onLine ? 'الطقس يحتاج نت' : wbad[k] ? 'ما قدرت أجيب الطقس الحين. بحاول مرة ثانية لحالي بعد شوي' : 'أجيب الطقس…') + '</div><button type="button" class="wb sm ghost" data-a="reset" style="align-self:flex-start">' + I('edit') + 'غيّر المدينة</button>' };
       const cur = c.f.current, d = c.f.daily, [desc, ic] = WMO(cur.weather_code);
       let dust = 0; if (c.a && c.a.hourly) { const hs = c.a.hourly.time.map((t, i) => [t, c.a.hourly.dust[i]]).filter(([t]) => t.slice(0, 10) === d.time[1]); dust = Math.max(0, ...hs.map(x => x[1] || 0)); }
       const alerts = []; if (dust > 150) alerts.push('بكرة غبار، خذ احتياطك 😷'); if (d.temperature_2m_max[1] >= 45) alerts.push('بكرة حر شديد، اشرب ماء كثير'); if (WMO(d.weather_code[1])[1] === 'rain') alerts.push('بكرة فيه أمطار ☔');
@@ -93,9 +93,9 @@
   MW.register('quicklinks', {
     cat: 'life', name: 'روابط سريعة', icon: 'link', hue: 'var(--mint)', hint: 'أبشر وتوكلنا وبنكك بضغطة', title: 'روابطي',
     init: w => { w.items = QL.slice(0, 4).map(([t, url]) => ({ id: uid(), t, url })); },
-    render: w => ({ meta: '', html: '<div class="ql">' + (w.items || []).map(x => '<a href="' + esc(x.url) + '" target="_blank" rel="noopener" class="ql-a"><span>' + esc(x.t.slice(0, 1)) + '</span><small>' + esc(x.t) + '</small></a>').join('') + '</div>' +
-      '<form class="w-form" data-a="add"><input class="w-in" name="t" list="ql' + w.id + '" placeholder="بنكي، أبشر…"><datalist id="ql' + w.id + '">' + QL.map(q => '<option value="' + q[0] + '">').join('') + '</datalist><input class="w-in" name="u" placeholder="الرابط (اختياري)" dir="ltr"><button class="wb ic">' + I('plus') + '</button></form>' }),
-    act: { add: (w, f) => { const t = f.t.value.trim(); let u = f.u.value.trim() || (QL.find(q => q[0] === t) || [])[1]; if (!t || !u) return false; if (!/^https?:/i.test(u)) u = 'https://' + u; (w.items = w.items || []).push({ id: uid(), t, url: u }); } }
+    render: w => ({ meta: '', html: '<div class="ql">' + (w.items || []).filter(x => /^https?:/i.test(x.url)).map(x => '<div class="ql-c"><a href="' + esc(x.url) + '" target="_blank" rel="noopener" class="ql-a"><span>' + esc([...x.t][0] || '•') + '</span><small>' + esc(x.t) + '</small></a><button type="button" class="w-x" data-a="del" data-id="' + x.id + '" aria-label="شيل ' + esc(x.t) + '">' + I('x') + '</button></div>').join('') + '</div>' +
+      '<form class="w-form" data-a="add"><input class="w-in" name="t" list="ql' + w.id + '" placeholder="بنكي، أبشر…"><datalist id="ql' + w.id + '">' + QL.map(q => '<option value="' + q[0] + '">').join('') + '</datalist><input class="w-in" name="u" placeholder="الرابط" dir="ltr"><button class="wb ic">' + I('plus') + '</button></form>' }),
+    act: { del: MW.listAct.del, add: (w, f) => { const t = f.t.value.trim(); let u = f.u.value.trim() || (QL.find(q => q[0] === t) || [])[1]; if (!t || !u) { MW.util.toast(t ? 'حط رابط «' + t + '» بعد' : 'اكتب الاسم والرابط'); return false; } if (!/^https?:/i.test(u)) u = 'https://' + u.replace(/^[a-z][a-z0-9+.-]*:(?!\d)/i, ''); try { new URL(u); } catch (e) { MW.util.toast('الرابط مو صحيح'); return false; } (w.items = w.items || []).push({ id: uid(), t, url: u }); } }
   });
 
   // ================= للطلاب =================
@@ -180,7 +180,7 @@
       return {
         meta: ds.length && day === dow ? (ds.length === 1 ? 'محاضرة وحدة' : ds.length === 2 ? 'محاضرتين' : ds.length + ' محاضرات') + ' اليوم' : '',
         html: card + (its.length ? '<div class="cl-tabs">' + tabs.map(d => '<button type="button" data-a="day" data-v="' + d + '" class="' + (d === day ? 'on' : '') + (d === dow ? ' now' : '') + '" aria-pressed="' + (d === day) + '">' + DN[d].replace(/^ال/, '') + '<i>' + (its.filter(x => x.day === d).length || '') + '</i></button>').join('') + '</div>' + (rows ? '<ul class="cl-l">' + rows + '</ul>' : '<div class="w-sub cl-no">ما عندك محاضرات ' + DN[day] + ' 🎉</div>') : '') +
-          (its.length && !e && !V.add ? '<button type="button" class="wb" data-a="open" style="align-self:flex-start">' + I('plus') + 'محاضرة</button>' : '<form class="w-form w-stack cl-f" data-a="add"><label class="w-fl">المادة<input class="w-in" name="t" placeholder="تشريح" value="' + (e ? esc(e.t) : '') + '" list="cls' + w.id + '"><datalist id="cls' + w.id + '">' + subs.map(s => '<option value="' + esc(s) + '">').join('') + '</datalist></label><label class="w-fl">القاعة<input class="w-in" name="r" placeholder="اختياري" value="' + (e ? esc(e.room || '') : '') + '"></label>' +
+          (its.length && !e && !V.add ? '<button type="button" class="wb" data-a="open" style="align-self:flex-start">' + I('plus') + 'محاضرة</button>' : '<form class="w-form w-stack cl-f" data-a="add"><label class="w-fl">المادة<input class="w-in" name="t" placeholder="رياضيات" value="' + (e ? esc(e.t) : '') + '" list="cls' + w.id + '"><datalist id="cls' + w.id + '">' + subs.map(s => '<option value="' + esc(s) + '">').join('') + '</datalist></label><label class="w-fl">القاعة<input class="w-in" name="r" placeholder="اختياري" value="' + (e ? esc(e.room || '') : '') + '"></label>' +
           '<div class="cl-when"><select class="w-in" name="d" aria-label="اليوم">' + DN.map((n, i) => '<option value="' + i + '"' + (i === (e ? e.day : day) ? ' selected' : '') + '>' + n + '</option>').join('') + '</select><span>من</span>' + MW.util.timeIn('name="h"', e ? e.time : '08:00', 'البداية') + '<span>إلى</span>' + MW.util.timeIn('name="e"', e ? e.end || '' : '', 'النهاية') + '<button class="wb pri">' + (e ? 'احفظ' : I('plus') + 'أضف') + '</button>' + (its.length ? '<button type="button" class="wb" data-a="noedit">إلغاء</button>' : '') + '</div></form>')
       };
     },
@@ -208,12 +208,12 @@
       const label = g => g >= 4.5 ? 'ممتاز مرتفع' : g >= 4.25 ? 'ممتاز' : g >= 3.75 ? 'جيد جداً مرتفع' : g >= 3.5 ? 'جيد جداً' : g >= 2.75 ? 'جيد' : g >= 2 ? 'مقبول' : 'إنذار';
       return {
         meta: h ? 'الفصل ' + NUM(sem.toFixed(2)) : '',
-        html: '<div class="w-big">' + (cum ? NUM(cum.toFixed(2)) : '—') + '<small>' + (cum ? label(cum) : 'التراكمي') + '</small></div>' +
+        html: (cum ? '<div class="w-big">' + NUM(cum.toFixed(2)) + '<small>' + label(cum) + '</small></div>' : '') +
           '<ul class="w-list">' + its.map(x => '<li><span>' + esc(x.t) + '</span><small>' + NUM(x.h) + ' س · ' + GRADES.find(g => g[1] === x.g)[0] + '</small><button type="button" class="w-x" data-a="del" data-id="' + x.id + '">' + I('x') + '</button></li>').join('') + '</ul>' +
           '<form class="w-form" data-a="add"><input class="w-in" name="t" placeholder="المادة"><input type="number" class="w-in" name="h" placeholder="ساعات" min="1" max="10" style="max-width:70px"><select class="w-in" name="g">' + GRADES.map(g => '<option value="' + g[1] + '">' + g[0] + '</option>').join('') + '</select><button class="wb ic">' + I('plus') + '</button></form>' +
-          '<div class="w-row w-sub">السابق:<input type="number" step="0.01" class="w-in" data-a="pg" placeholder="المعدل" value="' + (w.prevG || '') + '" style="width:76px"><input type="number" class="w-in" data-a="ph" placeholder="الساعات" value="' + (w.prevH || '') + '" style="width:76px"></div>'
+          '<div class="w-row w-sub">السابق:<input type="number" step="0.01" class="w-in" data-a="pg" placeholder="المعدل" value="' + (w.prevG || '') + '" style="width:92px"><input type="number" class="w-in" data-a="ph" placeholder="الساعات" value="' + (w.prevH || '') + '" style="width:92px"></div>'
       };
     },
-    act: { del: MW.listAct.del, add: (w, f) => { const t = f.t.value.trim(), h = +f.h.value; if (!t || !h) return false; (w.items = w.items || []).push({ id: uid(), t, h, g: +f.g.value }); }, pg: (w, el) => { w.prevG = +el.value || 0; }, ph: (w, el) => { w.prevH = +el.value || 0; } }
+    act: { del: MW.listAct.del, add: (w, f) => { const t = f.t.value.trim(), h = +f.h.value; if (!t || !h) return false; (w.items = w.items || []).push({ id: uid(), t, h, g: +f.g.value }); }, pg: (w, el) => { const v = +el.value || 0; if (v < 0 || v > 5) { MW.util.toast('المعدل من 5'); return; } w.prevG = v; }, ph: (w, el) => { w.prevH = Math.max(0, Math.min(400, +el.value || 0)); } }
   });
 })();

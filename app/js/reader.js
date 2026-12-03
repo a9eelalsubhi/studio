@@ -193,7 +193,8 @@
     }
     let r;
     if (x.ics) r = { lectures: [], classes: x.ics.classes, events: x.ics.events, tasks: [], newSubjects: [], module: '', subjects: D().subjects, kind: x.ics.events.length ? 'events' : 'classes' };
-    else r = Understand.read({ rows: x.rows, hint, name: file.name, subjects: D().subjects || [] });
+    else r = Understand.read({ rows: x.rows, hint, name: file.name, subjects: (D().subjects || []).concat(S.DEFAULT_SUBJECTS.filter(d => !(D().subjects || []).some(s => s.id === d.id))) });
+    if (!x.ics) r.newSubjects = (r.newSubjects || []).concat(S.DEFAULT_SUBJECTS.filter(d => !(D().subjects || []).some(s => s.id === d.id) && (r.lectures || []).some(l => l.subject === d.id)));
     r.raw = (x.rows || []).map(z => z.text).join('\n');
     last = r;
     const parts = [[r.lectures.length, 'محاضرة', 'محاضرات'], [r.classes.length, 'كلاس', 'كلاسات'], [r.events.filter(e => e.cat === 'exam').length, 'اختبار', 'اختبارات'], [r.events.filter(e => e.cat !== 'exam').length, 'موعد', 'مواعيد']].filter(p => p[0]);
@@ -220,9 +221,9 @@
     const catSel = v => '<select data-f="cat" aria-label="النوع">' + Object.entries(CATN).map(([k, n]) => '<option value="' + k + '"' + (k === v ? ' selected' : '') + '>' + n + '</option>').join('') + '</select>';
     const sec = (key, title, icon, items, row, on) => items.length ? '<section class="rv-s" data-sec="' + key + '"><header><label><input type="checkbox" data-all checked' + (on === false ? '' : '') + '> <b>' + icon + ' ' + title + '</b> <small>' + items.length + '</small></label></header>' +
       '<div class="rv-l">' + items.map((x, i) => '<div class="rv-i" data-i="' + i + '"><input type="checkbox" data-pick' + (on === false ? '' : ' checked') + ' aria-label="اختر">' + row(x, i) + '</div>').join('') + '</div></section>' : '';
-    dlg.innerHTML = '<form method="dialog" class="rv-f"><header class="sheet-h"><h2>راجع قبل ما أضيف</h2><button value="cancel" class="icon-btn" aria-label="إغلاق"><svg><use href="#i-x"/></svg></button></header>' +
+    dlg.innerHTML = '<form method="dialog" class="rv-f"><header class="sheet-h"><h2>راجع قبل ما أضيف</h2><button type="button" data-dlgx class="icon-btn" aria-label="إغلاق"><svg><use href="#i-x"/></svg></button></header>' +
       '<div class="rv-body">' +
-      (r.lectures.length ? '<label class="rv-mod">اسم الموديول / المادة<input data-mod value="' + esc(r.module) + '" maxlength="60"></label>' : '') +
+      (r.lectures.length ? '<label class="rv-mod">اسم المقرر أو الترم (اختياري)<input data-mod value="' + esc(r.module) + '" maxlength="60"></label>' : '') +
       sec('lectures', 'محاضرات', '📚', r.lectures, x => '<input data-f="title" value="' + esc(x.title) + '" aria-label="عنوان المحاضرة">' + subSel(x.subject || '') + '<input data-f="week" class="rv-sm" value="' + esc(x.week || '') + '" placeholder="أسبوع" aria-label="الأسبوع">') +
       sec('classes', 'جدولك الأسبوعي', '🗓️', r.classes, x => '<input data-f="t" value="' + esc(x.t) + '" aria-label="المادة">' + daySel(x.day) + '<input data-f="time" type="time" value="' + esc(x.time) + '" aria-label="البداية"><input data-f="end" type="time" value="' + esc(x.end || '') + '" aria-label="النهاية">') +
       sec('events', 'اختبارات ومواعيد', '⏰', r.events, x => '<input data-f="title" value="' + esc(x.title) + '" aria-label="العنوان"><input data-f="date" type="date" value="' + esc(x.date) + '" aria-label="التاريخ"><input data-f="time" type="time" value="' + esc(x.time || '') + '" aria-label="الوقت">' + catSel(x.cat)) +

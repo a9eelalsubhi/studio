@@ -33,29 +33,29 @@
     cat: 'creator', name: 'متابعيني', icon: 'users', hue: 'var(--c-social)', hint: 'عدد متابعينك في كل المنصات ونموك', title: 'متابعيني', tick: 1800,
     init: w => { w.items = []; w.ytKey = ''; },
     render: (w, ctx) => {
-      const its = w.items || [];
+      const its = (w.items || []).filter(a => PL[a.p]);
       // تحديث تلقائي للمنصات المسموحة (كل 30 دقيقة)
       its.forEach(a => {
         const P = PL[a.p]; if (!P.auto || (P.auto === 'key' && !w.ytKey) || fly[a.id] || (a.at && Date.now() - a.at < 30 * 60000)) return;
-        fly[a.id] = 1; fetchCount(a, w.ytKey).then(n => { fly[a.id] = 0; if (n != null && !isNaN(n)) { record(a, +n); ctx.save(); ctx.rerender(); } else { a.err = 1; } }).catch(() => { fly[a.id] = 0; a.at = Date.now(); });
+        fly[a.id] = 1; fetchCount(a, w.ytKey).then(n => { fly[a.id] = 0; if (n != null && !isNaN(n)) { record(a, +n); ctx.save(); ctx.rerender(); } else { a.err = 1; a.at = Date.now(); } }).catch(() => { fly[a.id] = 0; a.at = Date.now(); });
       });
       const total = its.reduce((s, a) => s + (+a.n || 0), 0), wk = its.reduce((s, a) => s + growth(a, 7), 0);
       const hasYT = its.some(a => a.p === 'youtube');
       return {
-        meta: wk ? (wk > 0 ? '+' : '') + short(Math.abs(wk)) + ' هالأسبوع' : '',
+        meta: wk ? (wk > 0 ? '+' : '−') + short(Math.abs(wk)) + ' هالأسبوع' : '',
         html: (its.length ? '<div class="w-big">' + short(total) + '<small>متابع في كل المنصات</small></div>' : '') +
           '<div class="cr-list">' + its.map(a => { const P = PL[a.p], g7 = growth(a, 7); return '<div class="cr-a" style="--pc:' + P.c + '"><span class="cr-g" style="background:' + P.bg + ';color:' + P.fg + '" aria-label="' + P.n + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + LOGO[a.p] + '"/></svg></span><div class="cr-t"><b>' + esc(a.h) + '</b><small>' + P.n + (P.auto && !(P.auto === 'key' && !w.ytKey) ? ' · تلقائي' : '') + '</small></div>' + spark(a) +
             '<div class="cr-n"><b>' + (a.n != null ? short(a.n) : '—') + '</b>' + (g7 ? '<small class="' + (g7 > 0 ? 'up' : 'down') + '">' + (g7 > 0 ? '▲ ' : '▼ ') + short(Math.abs(g7)) + '</small>' : '<small>&nbsp;</small>') + '</div>' +
             (!P.auto || (P.auto === 'key' && !w.ytKey) ? '<button type="button" class="wb ic" data-a="upd" data-id="' + a.id + '" aria-label="حدّث العدد">' + I('edit') + '</button>' : '') + '<button type="button" class="w-x" data-a="del" data-id="' + a.id + '">' + I('x') + '</button></div>'; }).join('') + '</div>' +
-          '<form class="w-form cr-f" data-a="add" style="flex-wrap:wrap"><div class="cr-pick" role="radiogroup" aria-label="المنصة">' + Object.entries(PL).map(([k, v], i) => '<label title="' + v.n + '"><input type="radio" name="p" value="' + k + '"' + (i === 0 ? ' checked' : '') + '><span style="background:' + v.bg + ';color:' + v.fg + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + LOGO[k] + '"/></svg></span></label>').join('') + '</div><input class="w-in" name="h" placeholder="@اسم_الحساب" dir="ltr"><input type="number" class="w-in" name="n" placeholder="العدد الحالي" style="max-width:110px"><button class="wb ic" aria-label="أضف">' + I('plus') + '</button></form>' +
+          '<form class="w-form cr-f" data-a="add" style="flex-wrap:wrap"><div class="cr-pick" role="radiogroup" aria-label="المنصة">' + Object.entries(PL).map(([k, v], i) => '<label title="' + v.n + '"><input type="radio" name="p" value="' + k + '"' + (i === 0 ? ' checked' : '') + '><span style="background:' + v.bg + ';color:' + v.fg + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + LOGO[k] + '"/></svg></span></label>').join('') + '</div><input class="w-in" name="h" placeholder="@الحساب" dir="ltr"><input type="number" class="w-in" name="n" placeholder="العدد الحالي" style="max-width:110px"><button class="wb ic" aria-label="أضف">' + I('plus') + '</button></form>' +
           (hasYT && !w.ytKey ? '<details class="cr-k"><summary>خلّ يوتيوب يتحدث لحاله</summary><ol><li>افتح <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">YouTube Data API</a> وفعّله (مجاني).</li><li>من «Credentials» سوّ <b>API key</b> وانسخه.</li><li>الصقه هنا:</li></ol><input class="w-in" data-a="ytk" placeholder="AIza…" dir="ltr"></details>' : '') +
           '<div class="w-src">تيك توك وإنستقرام وX وسناب ما يسمحون بقراءة العدد تلقائياً إلا بربط رسمي، فحدّثها بضغطة ✏️ ونحسب لك النمو.</div>'
       };
     },
     act: {
-      add: (w, f) => { const h = f.h.value.trim(); if (!h) return false; const a = { id: uid(), p: f.p.value, h: h.startsWith('@') || f.p.value === 'github' ? h : '@' + h, n: null }; if (+f.n.value) record(a, +f.n.value); (w.items = w.items || []).push(a); vibrate(20); },
+      add: (w, f) => { const h = f.h.value.trim(); if (!h) return false; const a = { id: uid(), p: f.p.value, h: h.startsWith('@') || f.p.value === 'github' ? h : '@' + h, n: null }; if (+f.n.value > 0) record(a, Math.round(+f.n.value)); (w.items = w.items || []).push(a); vibrate(20); },
       del: MW.listAct.del,
-      upd: (w, el) => { const a = w.items.find(x => x.id === el.dataset.id); if (!a) return false; const v = prompt('كم متابع عندك الحين في ' + PL[a.p].n + '؟', a.n || ''); if (v == null || isNaN(+v.replace(/[,٬]/g, ''))) return false; record(a, +v.replace(/[,٬]/g, '')); },
+      upd: (w, el) => { const a = w.items.find(x => x.id === el.dataset.id); if (!a || !PL[a.p]) return false; const v = prompt('كم متابع عندك الحين في ' + PL[a.p].n + '؟', a.n || ''); if (v == null) return false; const n = Math.round(+v.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[,٬\s]/g, '')); if (!v.trim() || !(n >= 0)) { MW.util.toast('اكتب العدد بالأرقام'); return false; } record(a, n); },
       ytk: (w, el) => { w.ytKey = el.value.trim(); (w.items || []).forEach(a => { if (a.p === 'youtube') a.at = 0; }); }
     }
   });
@@ -63,7 +63,7 @@
   const plg = (k, sm) => { const P = PL[k] || PL.tiktok; return '<span class="cr-g' + (sm ? ' sm' : '') + '" style="background:' + P.bg + ';color:' + P.fg + '" title="' + P.n + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + (LOGO[k] || '') + '"/></svg></span>'; };
   const plSel = (name, cur) => '<select class="w-in cx-sel" name="' + name + '" aria-label="المنصة">' + ['tiktok', 'instagram', 'youtube', 'snapchat', 'x', 'threads'].map(k => '<option value="' + k + '"' + (k === cur ? ' selected' : '') + '>' + PL[k].n + '</option>').join('') + '</select>';
   const DAYN = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
-  const copy = t => { try { navigator.clipboard.writeText(t); MW.util.toast('انتسخ ✓'); } catch (e) { prompt('انسخه من هنا:', t); } };
+  const copy = t => { const no = () => prompt('انسخه من هنا:', t); try { navigator.clipboard.writeText(t).then(() => MW.util.toast('انتسخ ✓'), no); } catch (e) { no(); } };
   const xb = (a, id) => '<button type="button" class="w-x" data-a="' + a + '" data-id="' + id + '" aria-label="حذف">' + I('x') + '</button>';
 
   // 1) مراحل المحتوى: من الفكرة للنشر
@@ -79,7 +79,7 @@
           '<ul class="w-list cx-pl">' + (list.length ? list.map(x => '<li>' + plg(x.p, 1) + '<span>' + esc(x.t) + '</span>' +
             (v > 0 ? '<button type="button" class="wb sm ghost" data-a="mv" data-d="-1" data-id="' + x.id + '" aria-label="رجّعه مرحلة">→</button>' : '') +
             (v < 4 ? '<button type="button" class="wb sm" data-a="mv" data-d="1" data-id="' + x.id + '">' + STG[v + 1] + ' ←</button>' : '') + xb('del', x.id) + '</li>').join('') : '<li class="w-empty">ما فيه شي في «' + STG[v] + '»' + (v === 0 ? '. اكتب أول فكرة تحت 👇' : '') + '</li>') + '</ul>' +
-          '<form class="w-form cx-f" data-a="add">' + plSel('p', w.lastP || 'tiktok') + '<input class="w-in" name="t" placeholder="فكرة مقطع جديد…" aria-label="فكرة مقطع"><button class="wb ic" aria-label="إضافة">' + I('plus') + '</button></form>'
+          '<form class="w-form cx-f" data-a="add">' + plSel('p', w.lastP || 'tiktok') + '<input class="w-in" name="t" placeholder="فكرة مقطع…" aria-label="فكرة مقطع"><button class="wb ic" aria-label="إضافة">' + I('plus') + '</button></form>'
       };
     },
     act: {
@@ -132,7 +132,7 @@
       return {
         meta: open ? NUM(open) + ' شغالة' : '',
         html: (its.length ? '<div class="cx-tot"><div><small>انقبض</small><b>' + MW.util.money(paid) + '</b></div><div><small>باقي ينقبض</small><b>' + MW.util.money(wait) + '</b></div></div>' : '') +
-          '<ul class="w-list cx-dl">' + its.map(x => { const dl = x.due ? MW.util.days(new Date(), x.due + 'T00:00') : null; return '<li class="st' + x.st + '"><span class="cx-dlt"><b>' + esc(x.brand) + '</b><small>' + (x.amt ? MW.util.money(+x.amt) : '') + (dl != null && x.st < 2 ? ' · ' + (dl < 0 ? 'متأخر ' + NUM(-dl) + ' يوم' : dl === 0 ? 'التسليم اليوم' : 'التسليم بعد ' + NUM(dl) + ' يوم') : '') + '</small></span><button type="button" class="cx-st" data-a="st" data-id="' + x.id + '" title="غيّر الحالة">' + DST[x.st] + '</button>' + xb('del', x.id) + '</li>'; }).join('') + '</ul>' +
+          '<ul class="w-list cx-dl">' + its.map(x => { const dl = x.due ? MW.util.days(new Date(), x.due + 'T00:00') : null; return '<li class="st' + x.st + '"><span class="cx-dlt"><b>' + esc(x.brand) + '</b><small>' + (x.amt ? MW.util.money(+x.amt) : '') + (dl != null && x.st < 2 ? ' · ' + (dl < 0 ? 'متأخر ' + MW.util.dn(-dl) : dl === 0 ? 'التسليم اليوم' : 'التسليم بعد ' + MW.util.dn(dl)) : '') + '</small></span><button type="button" class="cx-st" data-a="st" data-id="' + x.id + '" title="غيّر الحالة">' + DST[x.st] + '</button>' + xb('del', x.id) + '</li>'; }).join('') + '</ul>' +
           '<form class="w-form cx-f" data-a="add"><input class="w-in" name="b" placeholder="البراند" aria-label="البراند"><input class="w-in" name="a" type="number" min="0" inputmode="numeric" placeholder="المبلغ" aria-label="المبلغ" style="width:90px">' + MW.util.dateIn('name="d"', '', 'موعد التسليم') + '<button class="wb ic" aria-label="إضافة">' + I('plus') + '</button></form>'
       };
     },
@@ -149,7 +149,9 @@
     const t = o.querySelector('.cx-tp-t'); y = innerHeight * .45;
     const step = () => { if (!o.isConnected) return; if (run) { y -= sp; t.style.transform = 'translateY(' + y + 'px)'; } if (-y < t.offsetHeight) raf = requestAnimationFrame(step); };
     raf = requestAnimationFrame(step);
-    o.onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k; if (k === 'x') { cancelAnimationFrame(raf); o.remove(); } if (k === 'pp') { run = !run; b.textContent = run ? 'إيقاف' : 'كمّل'; } if (k === 'fast') sp = Math.min(5, sp + .4); if (k === 'slow') sp = Math.max(.3, sp - .4); };
+    const bye = () => { cancelAnimationFrame(raf); o.remove(); removeEventListener('keydown', esc1, true); }, esc1 = e => { if (e.key === 'Escape') { e.stopPropagation(); bye(); } };
+    addEventListener('keydown', esc1, true);
+    o.onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k; if (k === 'x') bye(); if (k === 'pp') { run = !run; b.textContent = run ? 'إيقاف' : 'كمّل'; } if (k === 'fast') sp = Math.min(5, sp + .4); if (k === 'slow') sp = Math.max(.3, sp - .4); };
   }
   MW.register('script', {
     cat: 'creator', name: 'سكربت المقطع', icon: 'note', hue: '#b4a0e6', hint: 'الهوك والمحتوى والختام، مع مدة المقطع وملقّن يمشي معك', title: 'السكربت',
@@ -175,7 +177,7 @@
     render: w => ({
       meta: '',
       html: '<div class="cx-hs">' + ((w.items || []).length ? w.items.map(x => '<div class="cx-h"><div class="w-row sp"><b>' + esc(x.n) + '</b><span class="w-row"><button type="button" class="wb sm" data-a="cp" data-id="' + x.id + '">انسخ</button>' + xb('del', x.id) + '</span></div><p dir="auto">' + esc(x.t) + '</p></div>').join('') : '<div class="w-empty">سوّ مجموعة لكل نوع محتوى، مثلاً: «طبخ» أو «سفر»</div>') + '</div>' +
-        '<form class="w-form cx-f" data-a="add"><input class="w-in" name="n" placeholder="اسم المجموعة" style="width:120px" aria-label="اسم المجموعة"><input class="w-in" name="t" placeholder="#سفر #السعودية …" dir="auto" aria-label="الهاشتاقات"><button class="wb ic" aria-label="إضافة">' + I('plus') + '</button></form>'
+        '<form class="w-form cx-f" data-a="add"><input class="w-in" name="n" placeholder="اسم المجموعة" style="width:120px" aria-label="اسم المجموعة"><input class="w-in" name="t" placeholder="الهاشتاقات" dir="auto" aria-label="الهاشتاقات"><button class="wb ic" aria-label="إضافة">' + I('plus') + '</button></form>'
     }),
     act: { cp: (w, el) => { const x = w.items.find(i => i.id === el.dataset.id); if (x) copy(x.t); return false; }, del: MW.listAct.del,
       add: (w, f) => { let t = f.t.value.trim(); if (!t) return false; t = t.split(/[\s,،]+/).filter(Boolean).map(s => s[0] === '#' ? s : '#' + s).join(' '); (w.items = w.items || []).push({ id: uid(), n: f.n.value.trim() || 'مجموعة', t }); } }
@@ -192,7 +194,7 @@
       return {
         meta: tg ? NUM(Math.min(100, Math.round(cur / tg * 100))) + '%' : '',
         html: '<div class="w-big">' + short(cur) + '<small>من ' + short(tg) + '</small></div>' + MW.util.bar(cur, tg, 'var(--wc)') +
-          '<p class="w-sub">' + (!left ? 'وصلت هدفك 🎉 حط هدف أكبر' : 'باقي ' + short(left) + (eta ? ' · توصله تقريباً بعد ' + (eta > 60 ? NUM(Math.round(eta / 30)) + ' شهر' : NUM(eta) + ' يوم') + ' بسرعتك الحالية' : '')) + '</p>' +
+          '<p class="w-sub">' + (!left ? 'وصلت هدفك 🎉 حط هدف أكبر' : 'باقي ' + short(left) + (eta ? ' · توصله تقريباً بعد ' + (eta > 60 ? (n => n === 2 ? 'شهرين' : n + (n <= 10 ? ' شهور' : ' شهر'))(Math.round(eta / 30)) : MW.util.dn(eta)) + ' بسرعتك الحالية' : '')) + '</p>' +
           '<div class="w-row"><label class="w-row w-sub">الهدف<input type="number" min="1" class="w-in" style="width:110px" data-a="tg" value="' + (tg || '') + '"></label>' +
           (fw ? '<small class="w-src">العدد يجي من قسم «متابعيني»</small>' : '<label class="w-row w-sub">عندك الحين<input type="number" min="0" class="w-in" style="width:110px" data-a="cur" value="' + (w.cur || '') + '"></label>') + '</div>'
       };

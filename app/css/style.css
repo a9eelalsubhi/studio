@@ -76,7 +76,7 @@ input::placeholder, textarea::placeholder { color: var(--ink-3); }
 .icon-btn { width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; background: transparent; border: 0; color: var(--ink-2); transition: background .15s, color .15s; flex-shrink: 0; }
 .icon-btn:hover { background: var(--hover); color: var(--ink); }
 .icon-btn.sm { width: 28px; height: 28px; }
-.btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px; border-radius: 8px; border: 0; background: var(--coral); color: #06172f; font-weight: 700; white-space: nowrap; transition: filter .15s, transform .1s; }
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px; border-radius: 8px; border: 0; background: var(--coral); color: var(--on-acc, #06172f); font-weight: 700; white-space: nowrap; transition: filter .15s, transform .1s; }
 .btn:hover { filter: brightness(1.07); }
 .btn:active { transform: scale(.97); }
 .btn svg { width: 15px; height: 15px; }
@@ -108,7 +108,7 @@ input::placeholder, textarea::placeholder { color: var(--ink-3); }
 .cmd:focus-within { border-color: rgba(127, 184, 255, .55); }
 .cmd input { flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; padding: 8px 6px; font-size: 16px; }
 .mic, .send, .hist { width: 36px; height: 36px; border-radius: 10px; border: 0; display: grid; place-items: center; flex-shrink: 0; transition: background .15s, transform .1s; }
-.mic { background: var(--coral); color: #06172f; }
+.mic { background: var(--coral); color: var(--on-acc, #06172f); }
 .mic:active, .send:active { transform: scale(.93); }
 .send { background: rgba(255, 255, 255, .1); }
 .hist { background: transparent; color: var(--ink-2); }
@@ -212,7 +212,7 @@ input::placeholder, textarea::placeholder { color: var(--ink-3); }
 .tasklist .empty { padding: 4px; }
 .tick { width: 17px; height: 17px; border-radius: 4px; border: 1.5px solid rgba(255, 255, 255, .35); background: transparent; display: grid; place-items: center; flex-shrink: 0; color: transparent; padding: 0; transition: background .15s; }
 .tick svg { width: 12px; height: 12px; stroke-width: 2.8; }
-.tick.on { background: var(--coral); border-color: var(--coral); color: #06172f; }
+.tick.on { background: var(--coral); border-color: var(--coral); color: var(--on-acc, #06172f); }
 .quickadd { display: flex; align-items: center; gap: 10px; padding: 5px 4px; margin-top: 2px; color: var(--ink-3); }
 .quickadd .plus { width: 17px; display: grid; place-items: center; }
 .quickadd input { flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; padding: 2px 0; font-size: 15px; }
@@ -286,7 +286,7 @@ input::placeholder, textarea::placeholder { color: var(--ink-3); }
 .cd .dots { display: flex; gap: 2px; height: 4px; }
 .cd .dots i { width: 4px; height: 4px; border-radius: 50%; background: var(--c); }
 .cd.out { opacity: .3; }
-.cd.today { background: var(--coral); color: #06172f; font-weight: 700; }
+.cd.today { background: var(--coral); color: var(--on-acc, #06172f); font-weight: 700; }
 .cd.today .dots i { background: #06172f; }
 .cd.sel:not(.today) { background: rgba(255, 255, 255, .1); }
 

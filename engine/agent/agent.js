@@ -110,6 +110,7 @@
     function reject(p) { if (!p) return { reply: 'تمام.', actions: [] }; p.status = 'rejected'; const next = pendingProps()[0]; return { reply: 'تمام، تركته.' + (next ? ' والجاي: ' + next.title + '. أعتمده؟' : ''), actions: [], ask: !!next }; }
 
     const get = k => (store.get(k) || []);
+    const span = (a, b) => store.expand ? store.expand(a, b) : get('events'); // المواعيد المتكررة بأيامها
     function apply(action, undoAction) {
       const r = store.apply(action);
       if (undoAction !== false) st.undo.push({ action, inverse: undoAction || null, result: r });
@@ -135,7 +136,8 @@
     }
     function sayEvent(ev, now) {
       const s = evStart(ev);
-      return '«' + ev.title + '» ' + describeDay(s, now) + (ev.allDay ? ' (طول اليوم)' : ' الساعة ' + fmtTime(s)) + (ev.repeat ? ' ويتكرر ' + ({ day: 'كل يوم', week: 'كل أسبوع', month: 'كل شهر', year: 'كل سنة' }[ev.repeat.every]) : '');
+      const mid = !ev.allDay && !s.getHours() && !s.getMinutes(); // ١٢ بالليل تنحسب على اليوم اللي قبلها، زي ما نقولها
+      return '«' + ev.title + '» ' + describeDay(mid ? addDays(s, -1) : s, now) + (ev.allDay ? ' (طول اليوم)' : ' الساعة ' + fmtTime(s)) + (ev.repeat ? ' ويتكرر ' + ({ day: 'كل يوم', week: 'كل أسبوع', month: 'كل شهر', year: 'كل سنة' }[ev.repeat.every]) : '');
     }
     function addEvent(text, now) {
       const { ev, t } = draftEvent(text, now);
@@ -163,11 +165,11 @@
       // "متى اجتماع X"
       const m = /(?:^|\s)متى\s+(.+)/.exec(text);
       if (m) {
-        const hit = bestMatch(get('events').filter(e => evEnd(e) >= now), m[1], e => e.title);
+        const hit = bestMatch(span(now, addDays(now, 60)).filter(e => evEnd(e) >= now), m[1], e => e.title);
         if (hit) { st.last = { kind: 'event', id: hit.id }; return { reply: sayEvent(hit, now) + '.', actions: [] }; }
         return { reply: 'ما لقيت موعد اسمه «' + m[1].trim() + '».', actions: [] };
       }
-      const evs = get('events').filter(e => evEnd(e) > from && evStart(e) < to && evEnd(e) >= now).sort((a, b) => evStart(a) - evStart(b));
+      const evs = span(from, to).filter(e => evEnd(e) > from && evStart(e) < to && evEnd(e) >= now).sort((a, b) => evStart(a) - evStart(b));
       if (!evs.length) return { reply: 'ما عندك شي ' + label + ' 🌿', actions: [] };
       const multiDay = to - from > 864e5 * 1.5;
       const lines = evs.slice(0, 12).map(e => '• ' + (multiDay ? describeDay(evStart(e), now) + ' ' : '') + (e.allDay ? 'طول اليوم' : fmtTime(evStart(e))) + ' — ' + e.title);
@@ -187,7 +189,7 @@
       const out = [];
       if (kinds.includes('event')) {
         const spans = [], t = when(text, now, spans);
-        let evs = get('events').filter(e => evEnd(e) >= addDays(now, -1));
+        let evs = get('events').filter(e => e.repeat || evEnd(e) >= addDays(now, -1));
         let scored = evs.map(e => ({ kind: 'event', item: e, s: sim(text, e.title) }));
         if (t.hasDate) scored.forEach(x => { if (sod(evStart(x.item)).getTime() === sod(t.start).getTime()) x.s += 0.6; });
         scored.forEach(x => { if (has(norm(text), [norm(catName(x.item.cat))]) || (x.item.cat === 'meeting' && /اجتماع|ميتنق/.test(nt)) || /موعد/.test(nt) && x.item.cat !== 'meeting') x.s += 0.15; });
@@ -199,7 +201,7 @@
       // «احذف الاجتماع» بدون اسم: كل الاجتماعات الجاية مرشحة
       if (!out.length && kinds.includes('event') && /(?:^|\s)(?:ال)?(?:اجتماع|موعد|ميتنق)(?:\s|$)/.test(nt) && !toks(text).length) {
         const isMeet = /اجتماع|ميتنق/.test(nt);
-        const ups = get('events').filter(e => evEnd(e) >= now && (!isMeet || e.cat === 'meeting')).sort((a, b) => evStart(a) - evStart(b));
+        const ups = get('events').filter(e => (e.repeat || evEnd(e) >= now) && (!isMeet || e.cat === 'meeting')).sort((a, b) => evStart(a) - evStart(b));
         if (ups.length) return ups.slice(0, 5).map(e => ({ kind: 'event', item: e, s: 0.5 }));
       }
       if (!out.length && pron && st.last) {
@@ -290,7 +292,7 @@
       if (t.repeat) task.repeat = t.repeat;
       apply({ type: 'task.add', task }, { type: 'task.remove', id: task.id });
       st.last = { kind: 'task', id: task.id };
-      return { reply: 'ضفت مهمة «' + title + '»' + (task.due ? ' ' + describeDay(new Date(task.due), now) + (t.hasTime ? ' الساعة ' + fmtTime(t.start) : '') : scope === 'week' ? ' لهالأسبوع' : '') + (t.hasTime ? ' وبذكرك فيها' : '') + '.', actions: [{ type: 'task.add', id: task.id }] };
+      return { reply: 'ضفت مهمة «' + title + '»' + (task.due ? ' ' + describeDay(new Date(task.due), now) + (t.hasTime ? ' الساعة ' + fmtTime(t.start) : '') : scope === 'week' ? ' لهالأسبوع' : '') + (task.repeat ? '، ' + ({ day: 'كل يوم', week: 'كل أسبوع', month: 'كل شهر', year: 'كل سنة' }[task.repeat.every]) : '') + (t.hasTime ? ' وبذكرك فيها' : '') + '.', actions: [{ type: 'task.add', id: task.id }] };
     }
     function doneItem(text, now) {
       const cands = resolve(text, now, ['task', 'habit']);
@@ -473,6 +475,9 @@
       const replies = [], actions = [], executed = []; let ask = false, unknown = [], crewOut = null;
       for (const p of parts) {
         let r;
+        // تاريخ أو وقت ما له وجود: نسأل بدل ما نحجز يوم غلط
+        const bad = !findAmount(p, []) && when(p, now, []).bad;
+        if (bad) { replies.push('«' + bad + '» ما له وجود. اكتب ' + (bad.includes(':') ? 'الوقت مثل 9:30' : 'اليوم والشهر مثل 14/12') + ' وأنا أسجله.'); ask = true; continue; }
         try { r = route(p, now); } catch (e) { r = null; if (opts.debug) console.error(e); }
         if (!r) { unknown.push(p); continue; }
         if (r.reply) replies.push(r.reply);

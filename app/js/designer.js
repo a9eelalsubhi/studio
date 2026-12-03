@@ -83,8 +83,8 @@
     function turn(t, on) {
       if (on === isOn(t)) return null;
       const box = D().offW = D().offW || {};
-      if (!on) { box[t] = D().widgets.filter(w => w.type === t); D().widgets = D().widgets.filter(w => w.type !== t); return null; }
-      const back = box[t]; delete box[t];
+      if (!on) { const now = D().widgets.filter(w => w.type === t), had = (box[t] || []).filter(x => !now.some(w => w.id === x.id)); box[t] = now.concat(had); D().widgets = D().widgets.filter(w => w.type !== t); return null; }
+      const back = (box[t] || []).filter(x => !(D().widgets || []).some(w => w.id === x.id)); delete box[t];
       if (back && back.length) { D().widgets = (D().widgets || []).concat(back); return back[0]; }
       return addWidget(t);
     }
@@ -216,6 +216,7 @@
       const lock = '<p class="dz-hint">🔒 بياناتك في جهازك، والمزامنة مشفرة بمفتاح داخل رابطك. لا نحن ولا غيرنا نقدر نقرأها.' + (studio ? ' وتقدر تغيّر أي شي بعدين من داخل موقعك: زر «تخصيص».' : '') + '</p>';
       if (studio) return '<div class="dz-center"><h2>موقعك جاهز 🎉</h2><p class="dz-lead">هذا رابطك الخاص. صوّر الرمز بكاميرا جوالك، وكل أجهزتك تتزامن تلقائياً.</p></div>' + linkBox + '<h3>ثبّته كتطبيق على جوالك</h3>' + steps() + lock;
       return '<h2>جوالك وأجهزتك</h2><p class="dz-lead">ثبّت موقعك كتطبيق بأيقونتك، وافتحه على أي جهاز ثاني ويتزامن تلقائياً.</p>' +
+        (A.Sync.prev ? '<div class="dz-undo"><span>فاتح موقع ثاني الحين، وموقعك السابق محفوظ.</span><button type="button" class="dz-btn dz-gh dz-sm" data-dz="back">ارجع لموقعي</button></div>' : '') +
         (standalone ? '<div class="dz-undo">' + SVG.check + ' موقعك مثبّت كتطبيق على هذا الجهاز</div>' : '<h3>ثبّته كتطبيق</h3>' + steps()) +
         '<h3>افتحه على جهاز ثاني</h3><p class="dz-hint" style="margin-top:0">صوّر الرمز من الجهاز الثاني، أو انسخ الرابط وافتحه فيه.</p>' + linkBox + lock;
     }
@@ -359,6 +360,7 @@
         case 'igrad': setBrand({ igrad: v === '1' }); return re();
         case 'ifg': setBrand({ ifg: v }); qa('[data-dz="ifg"]').forEach(x => x.classList.toggle('on', x === b)); return paintLogo();
         // جوالك
+        case 'back': A.Sync.back().then(ok => { if (ok) re(); }); return;
         case 'copy': { const l = A.Sync.link(); (navigator.clipboard ? navigator.clipboard.writeText(l) : Promise.reject()).then(() => toast('انتسخ الرابط ✓')).catch(() => { const i = q('[data-dz-in="link"]'); i && i.select(); }); return; }
         case 'plat': plat = v; return re();
         case 'install': { const p = A.__bip; if (!p) return; p.prompt(); p.userChoice.finally(() => { A.__bip = null; re(); }); return; }

@@ -15,10 +15,20 @@
   const setT = patch => { D().theme = Object.assign(T(), patch); S.save(); };
   let imgUrl = null;
 
+  // اللون اللي تختاره يبقى مقروء: نغمّقه على الخلفية الفاتحة ونفتّحه على الغامقة لو كان قريب منها
+  const lum = c => { const f = c.map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * f[0] + .7152 * f[1] + .0722 * f[2]; };
+  function readable(hex, light) {
+    if (!/^#[0-9a-f]{6}$/i.test(hex || '')) return [hex, '#06172f'];
+    let c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+    const ok = () => light ? 1.05 / (lum(c) + .05) >= 4.6 : (lum(c) + .05) / .0645 >= 3.6;
+    for (let i = 0; i < 40 && !ok(); i++) c = c.map(v => light ? v * .95 : v + (255 - v) * .06);
+    return ['#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join(''), lum(c) > .2 ? '#06172f' : '#ffffff'];
+  }
   async function apply() {
     const t = T(), root = document.documentElement;
     root.dataset.bg = t.bg;
-    root.style.setProperty('--coral', t.accent);
+    const [ac, on] = readable(t.accent, ['light', 'paper', 'daysky'].includes(t.bg));
+    root.style.setProperty('--coral', ac); root.style.setProperty('--on-acc', on);
     root.style.setProperty('--ga', String(t.glass));
     root.style.setProperty('--r', t.radius + 'px');
     root.style.setProperty('--zoom', { s: .92, m: 1, l: 1.08 }[t.size] || 1);

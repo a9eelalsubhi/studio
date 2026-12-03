@@ -22,7 +22,7 @@
   const fmtPick = (i) => i.type === 'time' ? fmtTime(i.value) : fmtDay(i.value);
   const ICAL = '<svg class="wi" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
   const ICLK = '<svg class="wi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
-  const pickIn = (type, attrs, val, ph) => '<label class="w-date' + (val ? ' has' : '') + '">' + (type === 'time' ? ICLK : ICAL) + '<span class="w-date-t" data-ph="' + esc(ph || 'اختر') + '">' + (val ? (type === 'time' ? fmtTime(val) : fmtDay(val)) : esc(ph || 'اختر')) + '</span><input type="' + type + '" ' + attrs + ' value="' + esc(val || '') + '" aria-label="' + esc(ph || '') + '"></label>';
+  const pickIn = (type, attrs, val, ph) => '<label class="w-date' + (val ? ' has' : '') + '">' + (type === 'time' ? ICLK : ICAL) + '<span class="w-date-t" data-ph="' + esc(ph || 'اختر') + '">' + (val ? esc(type === 'time' ? fmtTime(val) : fmtDay(val)) : esc(ph || 'اختر')) + '</span><input type="' + type + '" ' + attrs + ' value="' + esc(val || '') + '" aria-label="' + esc(ph || '') + '"></label>';
   document.addEventListener('click', e => { const i = e.target.closest('.w-date input'); if (i && i.showPicker) { try { i.showPicker(); } catch (er) { } } });
   const dateSync = e => { const i = e.target; if (!i.closest || !i.closest('.w-date')) return; const l = i.closest('.w-date'), t = l.querySelector('.w-date-t'); l.classList.toggle('has', !!i.value); t.textContent = i.value ? fmtPick(i) : t.dataset.ph; };
   document.addEventListener('input', dateSync, true); document.addEventListener('change', dateSync, true);
@@ -96,13 +96,17 @@
       esc, NUM, uid, pad, ymd,
       today: () => ymd(new Date()),
       sod: d => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; },
-      days: (a, b) => Math.round((new Date(new Date(b).setHours(0, 0, 0, 0)) - new Date(new Date(a).setHours(0, 0, 0, 0))) / 864e5),
+      days: (a, b) => { const z = v => { const d = typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v) ? new Date(v + 'T00:00') : new Date(v); return d.setHours(0, 0, 0, 0); }; return Math.round((z(b) - z(a)) / 864e5); },
       hijri(d) {
         try {
           const p = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(d);
           const g = t => +p.find(x => x.type === t).value; return { d: g('day'), m: g('month'), y: parseInt(p.find(x => x.type === 'year').value) };
         } catch (e) { return null; }
       },
+      // «يوم / يومين / 5 أيام / 12 يوم»
+      dn: n => n === 1 ? 'يوم' : n === 2 ? 'يومين' : n + (n >= 3 && n <= 10 ? ' أيام' : ' يوم'),
+      // أقرب مرة جاية لتاريخ يتكرر كل سنة (29 فبراير يصير 28 بالسنة العادية)
+      yearly: (d, from) => { const [, m, dd] = d.split('-').map(Number), mk = y => { const x = new Date(y, m - 1, dd); if (x.getMonth() !== m - 1) x.setDate(0); return x; }; const t = new Date(from || Date.now()); t.setHours(0, 0, 0, 0); const x = mk(t.getFullYear()); return x < t ? mk(t.getFullYear() + 1) : x; },
       money: n => NUM((Math.round(n * 100) / 100).toLocaleString('en-US')) + ' ﷼',
       bar: (v, max, color) => '<div class="w-bar"' + (color ? ' style="--bc:' + color + '"' : '') + '><i style="width:' + Math.max(0, Math.min(100, max ? v / max * 100 : 0)) + '%"></i></div>',
       vibrate: ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) { } },
@@ -118,7 +122,7 @@
       colors: (name, list, cur) => { const own = cur && !list.includes(cur); return list.map(c => '<label><input type="radio" name="' + name + '" value="' + c + '"' + (c === cur ? ' checked' : '') + '><i style="background:' + c + '"></i></label>').join('') + '<span class="sw-own" title="لون من اختيارك"><input type="radio" name="' + name + '" value="' + (own ? esc(cur) : '') + '" tabindex="-1" aria-hidden="true"' + (own ? ' checked' : '') + '><i' + (own ? ' style="background:' + esc(cur) + '"' : '') + '></i><input type="color" data-own value="' + esc(own ? cur : '#ff5fa2') + '" aria-label="لون من اختيارك"></span>'; },
       // لون فاتح؟ نكتب فوقه بغامق
       light: c => { const n = parseInt(String(c || '').slice(1), 16) || 0; return ((n >> 16) * 299 + (n >> 8 & 255) * 587 + (n & 255) * 114) / 1000 > 175; },
-      toast: t => { const el = $('#toast'); if (!el) return; el.textContent = t; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 2200); }
+      toast: (t, undo) => { const el = $('#toast'); if (!el) return; el.textContent = t; if (undo) { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'تراجع'; b.onclick = () => { el.classList.remove('show'); undo(); }; el.append(' ', b); } el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), undo ? 6000 : Math.max(2200, t.length * 60)); }
     }
   };
 
@@ -172,13 +176,24 @@
     meds: ['أدويتك', 'اكتب الدواء وأوقاته وكم حبة بالعلبة، ونقولك قبل ما تخلص'], subs: ['اشتراكاتك', 'ثمانية، أمازون، يوتيوب… ونحسب لك كم تدفع بالشهر'], debts: ['السلف والديون', 'لك أو عليك، عشان ما تنسى ولا أحد ينسى'],
     reading: ['وش تقرأ هالأيام؟', 'اكتب اسم الكتاب وعدد صفحاته، وسجّل وين وصلت'], occasions: ['مناسباتك', 'أعياد الميلاد والذكريات، ونذكرك قبلها بيومين'],
     shopping: ['المقاضي', 'اكتب اللي ناقصك، أو قل للمساعد: «ضيف حليب للمقاضي»'], car: ['سيارتك', 'الزيت والاستمارة والتأمين، ونذكرك قبل الموعد'], docs: ['وثائقك', 'الهوية والجواز والرخصة، ونذكرك قبل ما تنتهي'],
-    lectures: ['محاضراتك', 'اكتبها هنا، أو ارفع ملف المحاضرات بزر 📎 عند المساعد ويضيفها كلها'], classes: ['جدولك الدراسي', 'اكتب موادك، أو صوّر جدولك وارفعه بزر 📎 عند المساعد'], gpa: ['معدلك', 'اكتب موادك ودرجاتها ونحسب معدلك'],
+    lectures: ['محاضراتك', 'اكتبها هنا، أو ارفع ملف المحاضرات بزر المشبك عند المساعد ويضيفها كلها'], classes: ['جدولك الدراسي', 'اكتب موادك، أو صوّر جدولك وارفعه بزر المشبك عند المساعد'], gpa: ['معدلك', 'اكتب موادك ودرجاتها ونحسب معدلك'],
     followers: ['متابعينك في كل المنصات', 'اختر المنصة واكتب حسابك، ونتابع نموك'], deals: ['إعلاناتك وتعاوناتك', 'سجّل كل إعلان: المبلغ والموعد، وانقبض ولا لا']
   };
   const W = el => (D().widgets || []).find(w => w.id === (el.closest('[data-blk]') || {}).dataset?.blk);
   function ctxFor(w) { return Object.assign({}, MW.util, { D: D(), save, rerender: () => renderOne(w) }); }
-  function renderOne(w) {
+  // أي تحديث مو من ضغطة الشخص نفسه ما يمسح اللي قاعد يكتبه
+  const typing = el => { const a = document.activeElement; return !!(a && el && el.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !/^(checkbox|radio|button)$/.test(a.type)); };
+  const fkey = (i, n) => { const f = i.form; return [f ? [f.dataset.a, f.dataset.id, f.dataset.d, f.dataset.q].join() : '', i.name || i.dataset.a || '', /radio|checkbox/.test(i.type) ? i.value : '', n].join('|'); };
+  const fields = el => { const c = {}; return [...el.querySelectorAll('.w-body input, .w-body textarea, .w-body select')].filter(i => i.type !== 'file').map(i => { const k = fkey(i, ''); c[k] = (c[k] || 0) + 1; return [fkey(i, c[k]), i]; }); };
+  const typed = i => /radio|checkbox/.test(i.type) ? i.checked !== i.defaultChecked : i.tagName === 'SELECT' ? ![...i.options].every(o => o.selected === o.defaultSelected) && !(i.selectedIndex === 0 && ![...i.options].some(o => o.defaultSelected)) : i.value !== i.defaultValue;
+  document.addEventListener('focusout', e => { const el = e.target.closest && e.target.closest('.wdg'); if (el && el._stale) setTimeout(() => { const w = W(el); if (w && el._stale && !typing(el) && !el._down) renderOne(w); }, 250); });
+  // ما نعيد رسم البطاقة وإصبعه عليها، عشان الضغطة ما تضيع
+  document.addEventListener('pointerdown', e => { const el = e.target.closest && e.target.closest('.wdg'); if (!el) return; el._down = true; const up = () => { ['pointerup', 'pointercancel'].forEach(t => removeEventListener(t, up, true)); setTimeout(() => { el._down = false; if (el._stale && !typing(el)) { const w = W(el); w && renderOne(w); } }, 60); }; ['pointerup', 'pointercancel'].forEach(t => addEventListener(t, up, true)); }, true);
+  function renderOne(w, own) {
     const el = blkEl(w.id); if (!el) return;
+    if (!own && el.firstChild && (typing(el) || el._down)) { el._stale = true; return; }
+    el._stale = false;
+    const was = !own && el.firstChild ? fields(el).filter(([, i]) => typed(i)).map(([k, i]) => [k, /radio|checkbox/.test(i.type) ? i.checked : i.value, i]) : [], dirty = !own && el._dirty;
     const T = REG[w.type];
     let b;
     try { b = T ? T.render(w, ctxFor(w)) : { meta: '', html: '<div class="empty">قسم غير معروف</div>' }; }
@@ -191,9 +206,10 @@
     b.html = b.html.split('type="number"').join('type="text" data-num inputmode="decimal" autocomplete="off"');
     el.classList.toggle('is-empty', !!(em && Array.isArray(w.items) && !w.items.length) || b.html.includes('class="w-emp"'));
     el.dataset.type = w.type; el.style.setProperty('--wch', (T && T.hue) || 'var(--coral)');
-    el._dirty = false;
+    el._dirty = !!dirty;
     if (!flagsOn && /\p{Regional_Indicator}/u.test(b.html.split('🇸🇦').join(''))) flags();
     el.innerHTML = '<div class="panel-h"><h2><span class="w-hic' + (emp || !art ? '' : ' pic') + '">' + (emp || !art ? MWI(T ? T.icon : 'spark') : art) + '</span>' + esc(NUM(w.title || (T && T.title) || '')) + '</h2><span class="muted w-meta">' + (b.meta || '') + '</span></div><div class="w-body">' + b.html + '</div>';
+    if (was.length) { const now = new Map(fields(el)); was.forEach(([k, v, o]) => { let i = now.get(k); if (!i) { if (o.type === 'radio' && v && o.closest('label')) { const nm = [...el.querySelectorAll('input[type=radio]')].find(x => x.name === o.name); if (nm) { nm.closest('label').before(o.closest('label')); o.checked = true; } } return; } if (typeof v === 'boolean') i.checked = v; else if (i.value !== v) { i.value = v; if (i.closest('.w-date')) dateSync({ target: i }); } }); }
     if (editing()) decorateOne(el);
   }
   function renderWidgets() {
@@ -210,7 +226,7 @@
       renderOne(w);
     });
     // ترتيب داخل الصفحات حسب ترتيبها في البيانات
-    pagesList().forEach(({ id: k }) => { const g = document.querySelector('.pg[data-page="' + k + '"] .pg-grid'); if (!g) return; ws.filter(w => pageOf(w) === k).forEach(w => { const el = blkEl(w.id); if (el) g.appendChild(el); }); });
+    pagesList().forEach(({ id: k }) => { const g = document.querySelector('.pg[data-page="' + k + '"] .pg-grid'); if (!g) return; const els = ws.filter(w => pageOf(w) === k).map(w => blkEl(w.id)).filter(Boolean), cur = [...g.children].filter(x => x.classList.contains('wdg')); if (els.some((e, i) => e !== cur[i])) els.forEach(e => g.appendChild(e)); });
     renderNav();
   }
 
@@ -265,7 +281,7 @@
       if (ci >= MAX) vis[MAX - 1] = items[ci];
       more = items.filter(x => !vis.includes(x)); items.length = 0; items.push(...vis);
     }
-    const html = '<span class="lg-ind" aria-hidden="true"></span>' + items.map(([k, n, ic, hid]) => '<a href="#/' + k + '" class="lg-i' + (k === cur ? ' on' : '') + (hid ? ' hid' : '') + '" data-pg="' + k + '"' + (k === cur ? ' aria-current="page"' : '') + '>' + MWI(ic) + '<span>' + n + '</span></a>').join('') +
+    const html = '<span class="lg-ind" aria-hidden="true"></span>' + items.map(([k, n, ic, hid]) => '<a href="#/' + k + '" class="lg-i' + (k === cur ? ' on' : '') + (hid ? ' hid' : '') + (n.length > 9 ? ' lg-s' : '') + '" data-pg="' + k + '"' + (k === cur ? ' aria-current="page"' : '') + '>' + MWI(ic) + '<span>' + esc(n) + '</span></a>').join('') +
       (more.length ? '<button type="button" class="lg-i lg-more" data-more aria-haspopup="true" aria-label="المزيد من الصفحات">' + MWI('grid4') + '<span>المزيد</span></button><div class="lg-pop" id="lgPop" hidden>' + more.map(([k, n, ic]) => '<a href="#/' + k + '" class="lg-pi" data-pg="' + k + '">' + MWI(ic) + '<span>' + esc(n) + '</span></a>').join('') + '<button type="button" class="lg-pi" data-pgadd="' + (cur === 'home' ? 'home' : cur) + '">' + MWI('plus') + '<span>أضف قسم</span></button></div>' : '') +
       (more.length ? '' : ed ? '<button type="button" class="lg-i lg-plus" data-newpage aria-label="صفحة جديدة">' + MWI('plus') + '<span>صفحة جديدة</span></button>' : '<button type="button" class="lg-i lg-plus" data-pgadd="' + (cur === 'home' ? 'home' : cur) + '" aria-label="أضف قسم">' + MWI('plus') + '<span>أضف</span></button>');
     nav.classList.toggle('editing', ed);
@@ -297,7 +313,7 @@
     $$('.pg').forEach(p => p.hidden = p.dataset.page !== k);
     $$('#lgNav .lg-i[data-pg]').forEach(a => { const on = a.dataset.pg === k; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
     $$('#lgNav [data-pgadd]').forEach(x => { x.dataset.pgadd = k; });
-    if (lastPg && lastPg !== k) enter(k);
+    if (lastPg && lastPg !== k) { scrollTo({ top: 0, behavior: 'instant' }); enter(k); }
     lastPg = k;
     requestAnimationFrame(() => moveInd(quiet));
     if (!quiet) { try { localStorage.setItem('mw.page', k); } catch (e) { } const on = $('#lgNav .lg-i.on'), nv = $('#lgNav'); if (on && nv && nv.scrollWidth > nv.clientWidth + 2) { const a = on.getBoundingClientRect(), b = nv.getBoundingClientRect(); nv.scrollBy({ left: (a.left + a.width / 2) - (b.left + b.width / 2), behavior: 'smooth' }); } }
@@ -344,7 +360,7 @@
     let dlg = $('#pageDlg');
     if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'pageDlg'; dlg.className = 'sheet'; document.body.appendChild(dlg); }
     const i = pages.indexOf(p);
-    dlg.innerHTML = '<form method="dialog" id="pageForm"><header class="sheet-h"><h2>' + (isNew ? 'صفحة جديدة' : 'تعديل الصفحة') + '</h2><button value="cancel" class="icon-btn" aria-label="إغلاق"><svg><use href="#i-x"/></svg></button></header>' +
+    dlg.innerHTML = '<form method="dialog" id="pageForm"><header class="sheet-h"><h2>' + (isNew ? 'صفحة جديدة' : 'تعديل الصفحة') + '</h2><button type="button" data-dlgx class="icon-btn" aria-label="إغلاق"><svg><use href="#i-x"/></svg></button></header>' +
       '<label>اسم الصفحة<input name="n" maxlength="18" value="' + esc(p.name) + '" placeholder="شغلي، بيتي، عائلتي…" required></label>' +
       '<div class="pe-l">الأيقونة</div><div class="pe-ic">' + PAGE_ICONS.map(ic => '<button type="button" data-ic="' + ic + '" class="' + (ic === p.icon ? 'on' : '') + '" aria-label="' + ic + '">' + MWI(ic) + '</button>').join('') + '</div>' +
       (isNew ? '' : '<div class="pe-row"><button type="button" class="btn sm ghost" data-mvp="-1"' + (i <= 0 ? ' disabled' : '') + '>→ قبل</button><button type="button" class="btn sm ghost" data-mvp="1"' + (i >= pages.length - 1 ? ' disabled' : '') + '>بعد ←</button>' +
@@ -395,9 +411,18 @@
     if (kind === 'input' && !(el.dataset.on || '').includes('input')) return false;
     if (kind === 'change' && el.dataset.on && !el.dataset.on.includes('change')) return false;
     if (kind === 'submit') e.preventDefault();
+    const del = el.dataset.a === 'del' && w.type !== 'memories' ? [JSON.stringify(w), JSON.stringify(D().expenses || [])] : null;
     const r = fn(w, el, ctxFor(w), e);
     if (r === false) return true;
-    save(); if (r !== 'quiet') renderOne(w);
+    save(); if (r !== 'quiet') renderOne(w, true);
+    if (del && (del[0] !== JSON.stringify(w) || del[1] !== JSON.stringify(D().expenses || []))) MW.util.toast('انحذف', () => {
+      const x = (D().widgets || []).find(y => y.id === w.id); if (!x) return; const o = JSON.parse(del[0]); let put = 0;
+      // نرجّع المحذوف بس، واللي عدّلته بعده يبقى
+      Object.keys(o).forEach(k => { if (!Array.isArray(o[k]) || !Array.isArray(x[k])) return; o[k].forEach((it, i) => { if (it && it.id != null && !x[k].some(y => y && y.id === it.id)) { x[k].splice(Math.min(i, x[k].length), 0, it); put++; } }); });
+      if (!put) { Object.keys(x).forEach(k => { if (!(k in o)) delete x[k]; }); Object.assign(x, o); }
+      const have = new Set((D().expenses || []).map(y => y.id)), back = JSON.parse(del[1]).filter(y => !have.has(y.id)); if (back.length) D().expenses = back.concat(D().expenses || []);
+      save(); renderOne(x, true); if (T.feeds) MW.redraw(T.feeds, x);
+    });
     if (T.feeds) setTimeout(() => MW.redraw(T.feeds, w), 0);
     return true;
   }
@@ -412,7 +437,7 @@
         if (j >= 0 && j < same.length) { const a = ws.indexOf(w), b = ws.indexOf(same[j]); ws[a] = same[j]; ws[b] = w; save(); full(); }
         if (!tool.dataset.mv) { /* rename/rm below */ } else return;
       }
-      const ci = L.findIndex(a => a.includes(id)), k = L[ci].indexOf(id), mv = tool.dataset.mv;
+      const ci = L.findIndex(a => a.includes(id)), k = ci < 0 ? -1 : L[ci].indexOf(id), mv = ci < 0 ? '' : tool.dataset.mv; // أقسام الصفحات الثانية مو في ترتيب الرئيسية
       if (mv === 'up' && k > 0) { L[ci].splice(k, 1); L[ci].splice(k - 1, 0, id); return saveLayout(L); }
       if (mv === 'down' && k < L[ci].length - 1) { L[ci].splice(k, 1); L[ci].splice(k + 1, 0, id); return saveLayout(L); }
       if (mv === 'right' && ci > 0) { L[ci].splice(k, 1); L[ci - 1].push(id); return saveLayout(L); }
@@ -484,9 +509,8 @@
   S.onChange(() => {
     tidyCols();
     if (selfSave) return;
-    const a = document.activeElement;
-    if (a && a.closest && a.closest('.wdg') && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
     full();
+    const k = curPage(); if (document.body.dataset.page !== k) showPage(k, true);
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && editing() && !document.querySelector('dialog[open]')) setEditing(false); });
 
@@ -494,7 +518,7 @@
   let ticks = 0;
   setInterval(() => {
     ticks++;
-    (D().widgets || []).forEach(w => { const T = REG[w.type]; if (T && T.tick && ticks % T.tick === 0) { if ((blkEl(w.id) || {})._dirty) return; const a = document.activeElement; if (a && a.closest && a.closest('[data-blk="' + w.id + '"]') && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return; renderOne(w); } });
+    (D().widgets || []).forEach(w => { const T = REG[w.type]; if (T && T.tick && ticks % T.tick === 0) { const el = blkEl(w.id); if (!el || el._dirty || el._down || typing(el) || (T.live && !T.live(w))) return; renderOne(w); } });
   }, 1000);
   setInterval(full, 10 * 60 * 1000);
 
@@ -503,7 +527,6 @@
   // أي قسم عنده today(w, ctx) يطلع شغله في «يومك». والقسم اللي عنده feeds يحدّث الأقسام المربوطة فيه
   MW.redraw = (types, except) => (D().widgets || []).forEach(w => {
     if (w === except || !types.includes(w.type)) return;
-    const a = document.activeElement, el = blkEl(w.id); if (el && a && el.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
     renderOne(w);
   });
   MW.today = () => (D().widgets || []).flatMap(w => {
@@ -513,7 +536,7 @@
   MW.run = (id, act, el) => {
     const w = (D().widgets || []).find(x => x.id === id), T = w && REG[w.type]; if (!T || !T.act || !T.act[act]) return;
     if (T.act[act](w, el, ctxFor(w)) === false) return;
-    save(); renderOne(w); if (T.feeds) MW.redraw(T.feeds, w);
+    save(); renderOne(w, true); if (T.feeds) MW.redraw(T.feeds, w);
     const l = el.getAttribute('aria-label'); if (l) MW.util.toast('✓ ' + l);
   };
   MW.open = id => {

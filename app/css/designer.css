@@ -213,3 +213,6 @@
 .art .sy { stroke: #ffd25e; stroke-width: 4; } .art .syk { stroke: #c98f1c; stroke-width: 2; } .art .sr { stroke: #ff5468; stroke-width: 3.5; }
 .panel .dz-jump { top: -22px; margin-inline: -22px; padding-inline: 22px; }
 @media (max-width: 980px) { .panel .dz-jump { position: static; } }
+input::placeholder { line-height: inherit; overflow: visible; }
+.dz-set.col > div:first-child { flex: none; }
+.dz-row:has(> .dz-in-sm) { flex-wrap: nowrap; flex: 1 1 240px; } .dz-row > .dz-in-sm { flex: 1; min-width: 0; } .dz-row:has(> .dz-in-sm) .dz-btn { flex: none; }

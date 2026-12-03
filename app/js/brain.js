@@ -21,6 +21,7 @@
       if (k === 'notes') return d.notes || [];
       return [];
     },
+    expand: (a, b) => S.expand(D().events, a, b),
     profile: () => ({ name: D().name || '' }),
     habitStatus(id) { const h = D().habits.find(x => x.id === id) || {}; return { done: ((D().habitLog[todayKey()] || {})[id]) || 0, target: h.type === 'count' ? (h.target || 8) : 1 }; },
     timerStatus() { const t = D().focus; return t && t.end > Date.now() ? { running: true, label: t.label, leftMin: (t.end - Date.now()) / 60000 } : null; },
@@ -31,7 +32,7 @@
         case 'event.add': d.events.push(Object.assign({ notes: '' }, a.ev, { cat: cat(a.ev.cat) })); break;
         case 'event.update': { const e = d.events.find(x => x.id === a.id); if (e) Object.assign(e, a.patch, a.patch.cat ? { cat: cat(a.patch.cat) } : {}); break; }
         case 'event.remove': d.events = d.events.filter(x => x.id !== a.id); break;
-        case 'task.add': { const t = a.task; d.tasks.push({ id: t.id, title: t.title, done: !!t.done, date: t.due ? ymd(new Date(t.due)) : null, due: t.due || null, scope: t.scope || 'day', created: t.created || new Date().toISOString() }); break; }
+        case 'task.add': { const t = a.task; d.tasks.push({ id: t.id, title: t.title, done: !!t.done, date: t.due ? ymd(new Date(t.due)) : null, due: t.due || null, remindAt: t.remindAt || null, repeat: t.repeat || undefined, scope: t.scope || 'day', created: t.created || new Date().toISOString() }); break; }
         case 'task.update': { const t = d.tasks.find(x => x.id === a.id); if (t) { Object.assign(t, a.patch); if ('due' in a.patch) t.date = a.patch.due ? ymd(new Date(a.patch.due)) : null; } break; }
         case 'task.remove': d.tasks = d.tasks.filter(x => x.id !== a.id); break;
         case 'habit.log': { const k = todayKey(), h = d.habits.find(x => x.id === a.id); d.habitLog[k] = d.habitLog[k] || {}; const cur = d.habitLog[k][a.id] || 0; d.habitLog[k][a.id] = h && h.type === 'count' ? Math.max(0, cur + a.n) : (a.n > 0 ? 1 : 0); break; }
@@ -85,8 +86,8 @@
     if (m) {
       const d = D(); let w = (d.widgets || []).find(x => x.type === 'shopping');
       if (!w) return '<span class="muted">أضف قسم «قائمة المقاضي» من «تخصيص» وأنا أعبيه لك.</span>';
-      const items = m[1].split(/[،,]|\s+و(?=\S)/).map(s => s.trim()).filter(Boolean);
-      items.forEach(x => (w.items = w.items || []).push({ id: S.uid(), t: x, done: false })); S.save(); window.MW && MW.refresh();
+      const items = [...new Set(m[1].split(/[،,]|\s+و(?!رق|رد|جب|سا|ايت)(?=\S)/).map(s => s.trim()).filter(Boolean))];
+      w.items = w.items || []; items.forEach(x => { const o = w.items.find(i => i.t === x); if (o) o.done = false; else w.items.push({ id: S.uid(), t: x, done: false }); }); S.save(); window.MW && MW.refresh();
       return 'ضفت للمقاضي: ' + items.map(esc).join('، ') + ' 🛒';
     }
     return null;
@@ -101,8 +102,9 @@
     if (r.link && /^https:\/\//.test(r.link.url)) html += '<div class="acts"><a class="act-link" href="' + esc(r.link.url) + '" target="_blank" rel="noopener">' + esc(r.link.label) + ' ↗</a></div>';
     if (r.crew) html = esc(r.crew.reply.split('. ')[0]) + '.' + crewBlock(r.crew);
     const undoable = r.actions && r.actions.length && !r.crew;
+    if (undoable) document.querySelectorAll('[data-undo2]').forEach(b => b.closest('.acts').remove()); // التراجع لآخر أمر بس
     const m = say(html + (undoable ? '<div class="acts"><button data-undo2>↩ تراجع</button></div>' : ''));
-    if (undoable) m.querySelector('[data-undo2]').onclick = async () => { const u = await agent.handle('تراجع'); say(esc(u.reply)); };
+    if (undoable) m.querySelector('[data-undo2]').onclick = async e => { e.target.closest('.acts').remove(); const u = await agent.handle('تراجع'); say(esc(u.reply)); };
     if (ui.voice) speak(r.crew ? r.crew.reply : r.reply);
     return r;
   }

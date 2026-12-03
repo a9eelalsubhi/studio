@@ -40,7 +40,7 @@
   function cdWhen(x) {
     const t0 = new Date(); t0.setHours(0, 0, 0, 0);
     let d = new Date(x.d + 'T00:00');
-    if (x.rep === 'y' && !x.since) { d.setFullYear(t0.getFullYear()); if (d < t0) d.setFullYear(t0.getFullYear() + 1); }
+    if (x.rep === 'y' && !x.since && d < t0) d = MW.util.yearly(x.d, t0);
     if (x.time) { const [h, mi] = x.time.split(':').map(Number); d.setHours(h, mi); }
     return d;
   }
@@ -50,8 +50,8 @@
     const ms = d - now, unit = x.unit || 'd', a = Math.abs(dd);
     if (dd === 0 && x.time && ms > 0) { const h = Math.floor(ms / 36e5), m = Math.floor(ms / 6e4) % 60; return { n: h ? h + ':' + String(m).padStart(2, '0') : m, u: h ? 'ساعة' : 'دقيقة', dd, d }; }
     if (dd === 0) return { n: '🎉', u: 'اليوم', dd, d };
-    if (unit === 'w' && a >= 7) return { n: Math.floor(a / 7), u: a % 7 ? 'أسبوع و' + (a % 7) + ' يوم' : 'أسبوع', dd, d };
-    if (unit === 'm' && a >= 30) { const mo = Math.floor(a / 30.44); return { n: mo, u: mo > 2 && mo < 11 ? 'أشهر' : 'شهر', dd, d }; }
+    if (unit === 'w' && a >= 7) return { n: Math.floor(a / 7), u: a % 7 ? (Math.floor(a / 7) > 2 && Math.floor(a / 7) < 11 ? 'أسابيع و' : 'أسبوع و') + MW.util.dn(a % 7) : Math.floor(a / 7) > 2 && Math.floor(a / 7) < 11 ? 'أسابيع' : 'أسبوع', dd, d };
+    if (unit === 'm' && a >= 30) { const mo = Math.max(1, Math.floor(a / 30.44)); return { n: mo, u: mo > 2 && mo < 11 ? 'أشهر' : 'شهر', dd, d }; }
     return { n: a, u: a === 1 ? 'يوم' : a === 2 ? 'يومين' : a <= 10 ? 'أيام' : 'يوم', dd, d };
   }
   const cdEsc = s => esc(s);
@@ -64,13 +64,13 @@
       // اختباراتك في التقويم تطلع هنا لحالها (ما نكرر اللي كتبته بنفسك)
       const dk = t => MW.util.ymd(new Date(t)), EX = window.Links.exams(ctx.D, new Date()).filter(e => !w.items.some(x => x.d === dk(e.start) && window.Links.norm(x.t) === window.Links.norm(e.title)));
       const its = w.items.concat(w.noex ? [] : EX.map(e => ({ id: e.id, ex: 1, t: e.title, d: dk(e.start), time: e.allDay ? '' : new Date(e.start).toTimeString().slice(0, 5), c: CDC[5], ic: '📚' }))).map(x => Object.assign({ k: cdCount(x) }, x));
-      const fut = its.filter(x => x.since ? false : x.k.dd >= 0).sort((a, b) => a.k.d - b.k.d);
-      const past = its.filter(x => x.since || x.k.dd < 0).sort((a, b) => b.k.d - a.k.d);
+      const fut = its.filter(x => x.since ? x.k.dd > 0 : x.k.dd >= 0).sort((a, b) => a.k.d - b.k.d);
+      const past = its.filter(x => x.since ? x.k.dd <= 0 : x.k.dd < 0).sort((a, b) => b.k.d - a.k.d);
       const v = w.view === 'p' ? 'p' : 'f', list = v === 'p' ? past : fut;
       const row = x => '<div class="cd-r' + (MW.util.light(x.c) ? ' lt' : '') + '" style="--cc:' + (x.c || CDC[0]) + '">' +
         '<span class="cd-ic">' + (x.ic || '⏳') + '</span>' +
         '<button type="button" class="cd-tx" ' + (x.ex ? 'data-ev="' : 'data-a="edit" data-id="') + x.id + '"><b>' + cdEsc(x.t) + '</b><small>📅 ' + fmtCD.format(x.k.d) + (x.time ? ' · ' + x.time : '') + (x.rep === 'y' ? ' · 🔁 كل سنة' : '') + (x.ex ? ' · من تقويمك' : '') + '</small></button>' +
-        '<button type="button" class="cd-n" ' + (x.ex ? 'data-ev="' + x.id + '" title="افتح الاختبار"' : 'data-a="unit" data-id="' + x.id + '" title="غيّر الوحدة"') + '><b>' + x.k.n + '</b><small>' + ((x.since || x.k.dd < 0) && x.k.dd !== 0 ? 'مضى ' : '') + x.k.u + '</small></button></div>';
+        '<button type="button" class="cd-n" ' + (x.ex ? 'data-ev="' + x.id + '" title="افتح الاختبار"' : 'data-a="unit" data-id="' + x.id + '" title="غيّر الوحدة"') + '><b>' + x.k.n + '</b><small>' + (x.k.dd < 0 ? 'مضى ' : '') + x.k.u + '</small></button></div>';
       const ed = w.editing && w.items.find(x => x.id === w.editing), adding = w.adding || ed;
       const form = !adding ? '' : '<form class="cd-f" data-a="save" style="--cc:' + ((ed && ed.c) || w.pickC || CDC[w.items.length % CDC.length]) + '">' +
         '<div class="cd-fh"><b>' + (ed ? 'تعديل العداد' : 'عداد جديد') + '</b><button type="button" class="w-x" data-a="close" aria-label="إغلاق">' + I('x') + '</button></div>' +
@@ -95,14 +95,14 @@
       close: w => { w.adding = false; w.editing = null; },
       edit: (w, el) => { w.editing = el.dataset.id; w.adding = false; },
       unit: (w, el) => { const x = w.items.find(i => i.id === el.dataset.id); if (x) x.unit = { d: 'w', w: 'm', m: 'd' }[x.unit || 'd']; },
-      tpl: (w, el) => { const t = CDT.find(z => z[0] === el.dataset.n); if (!t) return false; const d = t[2](); if (!d) return false; (w.items = w.items || []).push({ id: uid(), t: t[0], ic: t[1], d, c: CDC[t[3]], rep: /الوطني|التأسيس|نهاية/.test(t[0]) ? 'y' : '' }); w.adding = false; w.view = 'f'; vibrate(15); },
-      del: (w, el) => { if (!confirm('تحذف العداد؟')) return false; w.items = w.items.filter(x => x.id !== el.dataset.id); w.editing = null; },
+      tpl: (w, el) => { const t = CDT.find(z => z[0] === el.dataset.n); if (!t) return false; const d = t[2](); if (!d) return false; if ((w.items || []).some(x => x.t === t[0] && x.d === d)) { MW.util.toast('«' + t[0] + '» موجود عندك'); return false; } (w.items = w.items || []).push({ id: uid(), t: t[0], ic: t[1], d, c: CDC[t[3]], rep: /الوطني|التأسيس|نهاية/.test(t[0]) ? 'y' : '' }); w.adding = false; w.view = 'f'; vibrate(15); },
+      del: (w, el) => { w.items = w.items.filter(x => x.id !== el.dataset.id); w.editing = null; },
       save: (w, f) => {
         const t = f.t.value.trim(), d = f.d.value; if (!t || !d) { MW.util.toast('اكتب الاسم والتاريخ'); return false; }
         const o = { t, d, time: f.time.value || '', c: (f.querySelector('[name=c]:checked') || {}).value || CDC[0], ic: (f.querySelector('[name=ic]:checked') || {}).value || '⏳', rep: f.rep.checked ? 'y' : '', since: f.since.checked };
         const ex = w.editing && w.items.find(x => x.id === w.editing);
         if (ex) Object.assign(ex, o); else (w.items = w.items || []).push(Object.assign({ id: uid() }, o));
-        w.adding = false; w.editing = null; w.view = o.since ? 'p' : 'f'; vibrate(15);
+        w.adding = false; w.editing = null; w.view = (o.since || o.rep !== 'y') && o.d < MW.util.ymd(new Date()) || (o.since && o.d === MW.util.ymd(new Date())) ? 'p' : 'f'; vibrate(15);
       }
     }
   });

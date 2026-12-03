@@ -61,6 +61,14 @@
   const sod = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
   const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 
+  // يوم/شهر موجود فعلاً؟ (31/02 ما يقفز لمارس)
+  const dim = (y, m) => new Date(y, m, 0).getDate();
+  function mkDate(d, m, y, today) {
+    if (m < 1 || m > 12 || d < 1) return null;
+    if (y) return d <= dim(y, m) ? new Date(y, m - 1, d) : null;
+    for (let i = 0; i < 5; i++) { const Y = today.getFullYear() + i; if (d <= dim(Y, m)) { const x = new Date(Y, m - 1, d); if (x >= today) return x; } }
+    return null;
+  }
   // ---------- التاريخ ----------
   function findDate(text, now, spans) {
     const today = sod(now); let m;
@@ -77,13 +85,14 @@
 
     m = /(?:^|\s)(?:يوم\s+)?(\d{1,2})\s*[\/\-.]\s*(\d{1,2})(?:\s*[\/\-.]\s*(\d{2,4}))?(?=$|\s)/.exec(text);
     if (m) {
-      mark(m); let y = m[3] ? +m[3] : now.getFullYear(); if (y < 100) y += 2000;
-      let d = new Date(y, +m[2] - 1, +m[1]); if (!m[3] && d < today) d = new Date(y + 1, +m[2] - 1, +m[1]);
-      return { date: d, explicit: true };
+      let y = m[3] ? +m[3] : 0; if (y && y < 100) y += 2000;
+      const d = mkDate(+m[1], +m[2], y, today);
+      if (d) { mark(m); return { date: d, explicit: true }; }
+      if (m[0].includes('/')) { mark(m); return { date: today, explicit: false, bad: m[0].replace(/يوم/, '').trim() }; }
     }
     for (let mi = 0; mi < 12; mi++) {
       m = new RegExp('(?:^|\\s)(?:يوم\\s+)?(\\d{1,2})\\s+(?:' + MONTHS[mi].map(w).join('|') + ')' + E).exec(text);
-      if (m) { mark(m); let d = new Date(now.getFullYear(), mi, +m[1]); if (d < today) d = new Date(now.getFullYear() + 1, mi, +m[1]); return { date: d, explicit: true }; }
+      if (m) { mark(m); const d = mkDate(+m[1], mi + 1, 0, today); return d ? { date: d, explicit: true } : { date: today, explicit: false, bad: m[0].replace(/يوم/, '').trim() }; }
     }
     for (const day of DAYS) {
       const stems = day.w.map(x => x.replace(/^ال/, ''));
@@ -105,7 +114,7 @@
       }
     }
     m = /(?:^|\s)يوم\s+(\d{1,2})(?=$|\s)/.exec(text);
-    if (m && +m[1] <= 31) { mark(m); let d = new Date(now.getFullYear(), now.getMonth(), +m[1]); if (d < today) d = new Date(now.getFullYear(), now.getMonth() + 1, +m[1]); return { date: d, explicit: true }; }
+    if (m && +m[1] && +m[1] <= 31) { mark(m); let d = null; for (let i = 0; i < 4 && (!d || d < today); i++) { const f = new Date(now.getFullYear(), now.getMonth() + i, 1); if (+m[1] <= dim(f.getFullYear(), f.getMonth() + 1)) d = new Date(f.getFullYear(), f.getMonth(), +m[1]); } return { date: d, explicit: true }; }
     m = new RegExp(B + '(?:ل|ب|لين)?(?:' + TOM.map(w).join('|') + ')' + E, 'i').exec(text); if (m) { mark(m); return { date: addDays(today, 1), explicit: true }; }
     m = rx(['اليوم', 'هاليوم', 'الحين', 'الليله']).exec(text); if (m) { if (!/الليل/.test(m[0])) mark(m); return { date: today, explicit: true }; }
     m = rx(['امس', 'البارح']).exec(text); if (m) { mark(m); return { date: addDays(today, -1), explicit: true }; }
@@ -139,7 +148,8 @@
     if (p.k === 'am') return h === 12 ? 0 : h;
     if (p.k === 'noon') return h < 6 ? h + 12 : h;
     if (p.k === 'pm') return h < 12 ? h + 12 : h;
-    if (p.k === 'night') { if (h === 12) return 0; return h < 5 ? h + 24 : (h < 12 ? h + 12 : h); }
+    if (p.k === 'night') { if (h === 12) return 24; // ١٢ بالليل = آخر اليوم نفسه
+      return h < 5 ? h + 24 : (h < 12 ? h + 12 : h); }
     return h;
   }
   const MIN_RE = '(?:\\s*(?:و\\s*)?(نص|النص|ربع|الربع|ثلث|الثلث|عشر|خمس)|\\s*[اإ]لا\\s*(ربع|ثلث|عشر|خمس)|\\s*و\\s*(\\d{1,2})\\s*(?:دقيقه|دقيقة|د)?)?';
@@ -155,7 +165,8 @@
     }
     const period = detectPeriod(text, spans);
     m = /(?:^|\s)(?:(?:على|ع)\s*)?(?:الساع[هة]\s*)?(\d{1,2})[:.](\d{2})(?:\s*([مص])(?=$|\s))?/.exec(text);
-    if (m) { mark(m); let h = +m[1]; let p = period; if (m[3]) p = { k: m[3] === 'م' ? 'pm' : 'am' }; if (h <= 12) h = applyPeriod(h, p); return { h, mi: +m[2] }; }
+    if (m && (+m[2] > 59 || +m[1] > 24)) { if (m[0].includes(':')) { mark(m); return { h: 0, mi: 0, bad: m[1] + ':' + m[2] }; } m = null; }
+    if (m) { mark(m); let h = +m[1]; let p = period; if (m[3]) p = { k: m[3] === 'م' ? 'pm' : 'am' }; if (h <= 12 && (p || !/^0/.test(m[1]))) h = applyPeriod(h, p); return { h, mi: +m[2] }; }
     m = new RegExp('(?:^|\\s)(?:(?:على|عل|ع)\\s*)?(?:ال)?(?:ساع[هة])\\s*(\\d{1,2}|' + NUM_RE + ')' + MIN_RE + '(?:\\s*([مص])(?=$|\\s))?' + E).exec(text);
     if (!m && period) m = new RegExp('(?:^|\\s)(?:(?:على|ع)\\s*)?(\\d{1,2}|' + NUM_RE + ')' + MIN_RE + '(?:\\s*([مص])(?=$|\\s))?\\s+(?=' + period.w.map(w).join('|') + ')').exec(text);
     if (!m) m = new RegExp('(?:^|\\s)(\\d{1,2})' + MIN_RE + '\\s*([مص])' + E).exec(text);
@@ -186,7 +197,7 @@
 
   function minutesFrom(n, unit, word) {
     if (n != null) return /دق/.test(unit) ? n : /يوم|ايام/.test(unit) ? n * 1440 : n * 60;
-    return { 'ساعه': 60, 'ساعة': 60, 'ساعتين': 120, 'نص ساعه': 30, 'نص ساعة': 30, 'نصف ساعه': 30, 'ساعه ونص': 90, 'ساعة ونص': 90, 'ربع ساعه': 15, 'ربع ساعة': 15, 'دقيقتين': 2, 'يوم': 1440, 'يومين': 2880 }[word] || null;
+    return { 'ساعه': 60, 'ساعة': 60, 'ساعتين': 120, 'نص ساعه': 30, 'نص ساعة': 30, 'نصف ساعه': 30, 'ساعه ونص': 90, 'ساعة ونص': 90, 'ربع ساعه': 15, 'ربع ساعة': 15, 'دقيقتين': 2, 'يوم': 1440, 'يومين': 2880, 'اسبوع': 10080, 'أسبوع': 10080 }[word] || null;
   }
   const DUR_WORDS = '(?:(\\d+|' + NUM_RE + ')\\s*(دقيقه|دقيقة|دقايق|دقائق|د|ساعه|ساعة|ساعات)|(ساعه ونص|ساعة ونص|ساعتين|ساعه|ساعة|نص ساعه|نص ساعة|نصف ساعه|ربع ساعه|ربع ساعة|دقيقتين))';
   function findDuration(text, spans, loose) {
@@ -203,7 +214,7 @@
     return { h, mi: m[2] === 'نص' ? 30 : m[2] === 'ربع' ? 15 : 0 };
   }
   function findReminder(text, spans) {
-    const m = new RegExp('(?:ذكرني|نبهني|تذكير|وذكرني)\\s*(?:قبل(?:ه|ها)?)\\s*(?:ب)?\\s*(?:(\\d+|' + NUM_RE + ')\\s*(دقيقه|دقيقة|دقايق|ساعه|ساعة|ساعات|يوم|ايام)|(ساعه|ساعة|ساعتين|نص ساعه|نص ساعة|يوم|يومين|ربع ساعه))').exec(text);
+    const m = new RegExp('(?:ذكرني|نبهني|تذكير|وذكرني)\\s*(?:قبل(?:ه|ها)?)\\s*(?:ب)?\\s*(?:(\\d+|' + NUM_RE + ')\\s*(دقيقه|دقيقة|دقايق|ساعه|ساعة|ساعات|يوم|ايام)|(ساعه|ساعة|ساعتين|نص ساعه|نص ساعة|نصف ساعه|يومين|يوم|ربع ساعه|ربع ساعة|اسبوع|أسبوع))' + E).exec(text);
     if (!m) return null; spans.push([m.index, m.index + m[0].length]);
     return m[1] ? minutesFrom(numTok(m[1]), m[2]) : minutesFrom(null, null, m[3]);
   }
@@ -239,7 +250,9 @@
     const duration = findDuration(text, spans);
     const repeat = findRepeat(text, spans);
     const dateInfo = findDate(text, now, spans);
-    const time = findTime(text, now, spans);
+    // أرقام التاريخ والتذكير ما تنقرأ كوقت («14.12 الساعة 9»)
+    const used = text.split(''); spans.forEach(([a, b]) => { for (let i = a; i < b; i++) if (/\d/.test(used[i])) used[i] = '·'; });
+    const time = findTime(used.join(''), now, spans);
     const endT = time ? findEndHour(text, spans) : null;
     let start = new Date(dateInfo.date), allDay = false;
     if (time && time.relative) start = time.relative;
@@ -253,10 +266,12 @@
       end = new Date(start); let eh = endT.h;
       if (eh <= start.getHours() % 12 + (start.getHours() >= 12 ? 12 : 0) && eh < 12) eh += 12;
       if (eh <= start.getHours() && eh + 12 < 24) eh += 12;
-      end.setHours(eh, endT.mi, 0, 0); if (end <= start) end = null;
+      end.setHours(eh, endT.mi, 0, 0);
+      if (end <= start && start.getHours() >= 18 && endT.h <= 12) { end = addDays(sod(start), 1); end.setHours(endT.h % 12, endT.mi, 0, 0); } // من 11 بالليل إلى 1
+      if (end <= start) end = null;
     }
     return {
-      start, end, allDay, duration, remind, repeat,
+      start, end, allDay, duration, remind, repeat, bad: dateInfo.bad || (time && time.bad) || null,
       hasDate: dateInfo.explicit, hasTime: !!time, fromPeriod: !!(time && time.fromPeriod), weekday: dateInfo.weekday
     };
   }
@@ -281,7 +296,7 @@
     if (diff > 0 && diff < 7) return DAY_NAMES[d.getDay()];
     return DAY_NAMES[d.getDay()] + ' ' + d.getDate() + '/' + (d.getMonth() + 1);
   }
-  function fmtTime(d) { let h = d.getHours(); const m = d.getMinutes(); const s = h < 12 ? 'الصبح' : h < 15 ? 'الظهر' : h < 17 ? 'العصر' : h < 19 ? 'المغرب' : 'بالليل'; h = h % 12 || 12; return h + (m ? ':' + pad(m) : '') + ' ' + s; }
+  function fmtTime(d) { let h = d.getHours(); const m = d.getMinutes(); const s = h < 4 ? 'بالليل' : h < 6 ? 'الفجر' : h < 12 ? 'الصبح' : h < 15 ? 'الظهر' : h < 18 ? 'العصر' : h < 19 ? 'المغرب' : 'بالليل'; h = h % 12 || 12; return h + (m ? ':' + pad(m) : '') + ' ' + s; }
   function fmtMin(n) { if (n < 60) return n + ' دقيقة'; const h = Math.floor(n / 60), m = n % 60; return (h === 1 ? 'ساعة' : h === 2 ? 'ساعتين' : h + ' ساعات') + (m ? ' و' + m + ' دقيقة' : ''); }
 
   const api = { clean, norm, w, rx, has, B, E, when, findDate, findTime, findRange, findDuration, findAmount, findCount, findRepeat, strip, describeDay, fmtTime, fmtMin, sod, addDays, numTok, NUM_RE, DAY_NAMES };

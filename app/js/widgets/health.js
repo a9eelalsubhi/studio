@@ -7,7 +7,7 @@
   const DN = ['أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
 
   // ---------- الماء (مربوط بعادة الماء عشان الوكيل يسجل فيها) ----------
-  function waterGet(D) { const h = (D.habits || []).find(x => x.id === 'water'); const k = today(); return { n: ((D.habitLog || {})[k] || {}).water || 0, target: (h && h.target) || 8 }; }
+  function waterGet(D) { const h = (D.habits || []).find(x => x.id === 'water'); const k = today(); return { n: ((D.habitLog || {})[k] || {}).water || 0, target: (h && h.target) || D.waterGoal || 8 }; }
   function waterSet(D, n) { D.habitLog = D.habitLog || {}; const k = today(); D.habitLog[k] = D.habitLog[k] || {}; D.habitLog[k].water = Math.max(0, n); }
   MW.register('water', {
     cat: 'health', name: 'الماء', icon: 'glass', hue: CYAN, hint: 'حلقة تتعبى، كاس وقارورة، وهدف على وزنك', title: 'الماء',
@@ -18,11 +18,11 @@
       if (s.n >= s.target) streak++;
       const ml = s.n * 250, goalMl = s.target * 250;
       return {
-        meta: streak > 1 ? '🔥 ' + streak + ' أيام' : '',
+        meta: streak > 1 ? '🔥 ' + MW.util.dn(streak) : '',
         html: '<div class="wt2"><div class="wt2-ring"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="' + R + '" class="bg"/><circle cx="40" cy="40" r="' + R + '" class="fg" style="stroke-dasharray:' + C.toFixed(1) + ';stroke-dashoffset:' + (C * (1 - pct)).toFixed(1) + '"/></svg>' +
           '<div class="wt2-c"><b>' + Math.round(pct * 100) + '%</b><small>' + (ml >= 1000 ? (ml / 1000).toFixed(ml % 1000 ? 2 : 0) + ' لتر' : ml + ' مل') + '</small></div></div>' +
           '<div class="wt2-side"><div class="wt2-btns"><button type="button" class="wt2-b" data-a="add" data-v="1"><span>🥛</span><b>كاس</b><small>250 مل</small></button><button type="button" class="wt2-b" data-a="add" data-v="2"><span>🧴</span><b>قارورة</b><small>500 مل</small></button></div>' +
-          '<div class="w-row sp w-sub"><span>' + (s.n >= s.target ? 'خلّصت هدفك 💧 كفو' : 'باقي ' + (goalMl - ml >= 1000 ? ((goalMl - ml) / 1000).toFixed(2) + ' لتر' : (goalMl - ml) + ' مل')) + '</span><button type="button" class="wb sm ghost" data-a="add" data-v="-1" aria-label="تراجع">' + I('minus') + '</button></span></div></div></div>' +
+          '<div class="w-row sp w-sub"><span>' + (s.n >= s.target ? 'خلّصت هدفك 💧 كفو' : 'باقي ' + (goalMl - ml >= 1000 ? ((goalMl - ml) / 1000).toFixed(2) + ' لتر' : (goalMl - ml) + ' مل')) + '</span><button type="button" class="wb sm ghost" data-a="add" data-v="-1" aria-label="تراجع">' + I('minus') + '</button></div></div></div>' +
           '<div class="wt2-wk">' + wk.map(x => '<div class="' + (x.t ? 'now' : '') + '"><i style="--h:' + Math.min(100, x.n / s.target * 100) + '%" class="' + (x.n >= s.target ? 'ok' : '') + '"></i><small>' + x.l + '</small></div>').join('') + '</div>' +
           (w.setGoal ? '<form class="w-form w-stack" data-a="goal"><label class="w-fl">وزنك (كيلو)<input type="number" inputmode="numeric" class="w-in" name="kg" placeholder="70"></label><label class="w-fl">أو الهدف بالكاسات<input type="number" class="w-in" name="g" value="' + s.target + '"></label><button class="wb pri">احفظ</button></form>'
             : '<button type="button" class="wb sm ghost" data-a="sg" style="align-self:flex-start">🎯 هدفي ' + s.target + ' كاسات (' + (goalMl / 1000).toFixed(1) + ' لتر)</button>')
@@ -31,7 +31,7 @@
     act: {
       add: (w, el, ctx) => { const s = waterGet(ctx.D); waterSet(ctx.D, s.n + +el.dataset.v); vibrate(15); if (s.n < s.target && s.n + +el.dataset.v >= s.target) MW.util.toast('خلّصت هدف الماء اليوم 💧'); },
       sg: w => { w.setGoal = true; },
-      goal: (w, f, ctx) => { const kg = +f.kg.value, g = kg ? Math.round(kg * 35 / 250) : +f.g.value; if (!g) return false; const h = (ctx.D.habits || []).find(x => x.id === 'water'); if (h) h.target = Math.min(20, Math.max(4, g)); w.setGoal = false; MW.util.toast('هدفك ' + Math.min(20, Math.max(4, g)) + ' كاسات باليوم'); },
+      goal: (w, f, ctx) => { const kg = +f.kg.value, g = kg ? Math.round(kg * 35 / 250) : +f.g.value; if (!(g > 0)) { MW.util.toast('اكتب وزنك أو عدد الكاسات'); return false; } const h = (ctx.D.habits || []).find(x => x.id === 'water'); ctx.D.waterGoal = Math.min(20, Math.max(4, g)); if (h) h.target = ctx.D.waterGoal; w.setGoal = false; MW.util.toast('هدفك ' + Math.min(20, Math.max(4, g)) + ' كاسات باليوم'); },
       // توافق مع الأزرار القديمة
       inc: (w, el, ctx) => { waterSet(ctx.D, waterGet(ctx.D).n + 1); }, dec: (w, el, ctx) => { waterSet(ctx.D, waterGet(ctx.D).n - 1); }, set: (w, el, ctx) => { waterSet(ctx.D, +el.dataset.v); }
     }
@@ -57,7 +57,7 @@
       return {
         meta: avg ? 'المعدل ' + fh(avg) + ' ساعة' : '',
         html: (got.length ? '<div class="sl-top"><div class="sl-sc" style="--s:' + score + '"><b>' + score + '</b><small>تقييم نومك</small></div><div class="sl-kp"><span><small>دين النوم هالأسبوع</small><b class="' + (debt > 3 ? 'late' : '') + '">' + (debt ? fh(debt) + ' ساعة' : 'ما عليك شي 👌') + '</b></span><span><small>انتظام وقت النوم</small><b>' + cons + '%</b></span></div></div>' : '') +
-          '<div class="sl">' + ds.map((d, i) => '<div class="sl-c' + (i === 6 ? ' now' : '') + '"><i style="--h:' + Math.min(100, vals[i] / 10 * 100) + '%" class="' + (vals[i] && vals[i] < (w.goal || 7) - 1 ? 'low' : '') + '"></i><small>' + DN[d.getDay()].slice(0, 2) + '</small></div>').join('') + '<span class="sl-goal" style="--g:' + ((w.goal || 7.5) / 10 * 100) + '%"></span></div>' +
+          '<div class="sl">' + ds.map((d, i) => '<div class="sl-c' + (i === 6 ? ' now' : '') + '"><i style="--h:' + Math.min(100, vals[i] / 10 * 100) + '%" class="' + (vals[i] && vals[i] < (w.goal || 7) - 1 ? 'low' : '') + '"></i><small>' + 'حنثرخجس'[d.getDay()] + '</small></div>').join('') + '<span class="sl-goal" style="--g:' + ((w.goal || 7.5) / 10 * 100) + '%"></span></div>' +
           '<div class="sl-cyc"><small>تبي تصحى ' + MW.util.timeIn('data-a="wake" data-on="change"', wake, 'وقت الصحيان') + ' مرتاح؟ نام الساعة:</small><div>' + [6, 5, 4].map(c => '<span' + (c === 5 ? ' class="best"' : '') + '><b>' + MW.util.fmtTime(bedFor(c)) + '</b><small>' + c + ' دورات · ' + (c * 1.5) + ' س</small></span>').join('') + '</div><small class="w-src">تقدير بدورات 90 دقيقة، والنوم يختلف من شخص لشخص.</small></div>' +
           '<form class="w-row sl-f" data-a="log"><span class="w-sub w-row">نمت ' + MW.util.timeIn('name="a"', t.a, 'نمت') + '</span><span class="w-sub w-row">صحيت ' + MW.util.timeIn('name="b"', t.b, 'صحيت') + '</span><button class="wb pri">سجّل</button></form>'
       };

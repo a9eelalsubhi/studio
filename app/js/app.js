@@ -40,20 +40,19 @@
   function inWords(ms) {
     const m = Math.max(1, Math.round(ms / 60000));
     if (m < 60) return m + ' <small>دقيقة</small>';
-    const h = Math.floor(m / 60), r = m % 60;
+    let h = Math.floor(m / 60), r = m % 60;
     if (h < 24) return h + (r ? ':' + pad(r) : '') + ' <small>' + (h === 1 && !r ? 'ساعة' : 'ساعة') + '</small>';
-    const d = Math.round(h / 24);
-    return d + ' <small>' + (d === 1 ? 'يوم' : d === 2 ? 'يومين' : 'أيام') + '</small>';
+    const d = Math.max(1, Math.round((sod(new Date(Date.now() + ms)) - sod(new Date())) / 864e5)); // بعدد أيام التقويم، نفس باقي الأقسام
+    return d === 1 ? 'يوم' : d === 2 ? 'يومين' : d + ' <small>' + (d > 10 ? 'يوم' : 'أيام') + '</small>';
   }
 
   // ---------- استعلامات ----------
   const evStart = e => new Date(e.start);
-  const evEnd = e => e.end ? new Date(e.end) : new Date(new Date(e.start).getTime() + 3600000);
+  const evEnd = e => e.allDay ? addDays(sod(new Date(e.start)), 1) : e.end ? new Date(e.end) : new Date(new Date(e.start).getTime() + 3600000);
   function eventsOn(day) {
-    const k = ymd(day);
-    return D().events.filter(e => ymd(evStart(e)) === k).sort((a, b) => (b.allDay - a.allDay) || (evStart(a) - evStart(b)));
+    return D().events.map(e => S.occ(e, day)).filter(Boolean).sort((a, b) => (b.allDay - a.allDay) || (evStart(a) - evStart(b)));
   }
-  const upcoming = now => D().events.filter(e => !e.allDay && evEnd(e) > now).sort((a, b) => evStart(a) - evStart(b));
+  const upcoming = now => D().events.map(e => { if (!e.repeat) return e; for (let i = -1; i < 400; i++) { const o = S.occ(e, addDays(now, i)); if (o && evEnd(o) > now) return o; } return e; }).filter(e => !e.allDay && evEnd(e) > now).sort((a, b) => evStart(a) - evStart(b));
 
   // ---------- تنبيه مع تراجع ----------
   let toastTimer;
@@ -65,8 +64,8 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => t.classList.remove('show'), undo ? 6000 : 2400);
   }
-  const snapshot = () => JSON.stringify(D());
-  const restore = snap => S.replace(JSON.parse(snap));
+  // تراجع عن حذف: نرجّع العنصر نفسه بس، واللي سويته بعده يبقى
+  const undoDel = (key, it) => { const a = D()[key], i = a.indexOf(it); return () => { const b = D()[key]; if (!b.some(x => x.id === it.id)) { b.splice(Math.max(0, Math.min(i, b.length)), 0, it); S.save(); } }; };
 
   // ==================== الوقت ====================
   function renderTime() {
@@ -127,7 +126,7 @@
 
     // اللي باقي اليوم
     let rows = tl.filter(x => x !== main && sameDay(x.s, now)).map(x => ({ at: x.s, t: x.title, s: x.room || '', ic: catIcon(x.cat), hue: cvar(x.cat), ev: x.ev, w: x.w }));
-    D().events.filter(e => e.allDay && e.cat !== 'exam' && sameDay(evStart(e), now)).forEach(e => rows.push({ t: e.title, s: 'طول اليوم', ic: catIcon(e.cat), hue: cvar(e.cat), ev: e.id }));
+    eventsOn(today).filter(e => e.allDay && e.cat !== 'exam').forEach(e => rows.push({ t: e.title, s: 'طول اليوم', ic: catIcon(e.cat), hue: cvar(e.cat), ev: e.id }));
     LK.exams(D(), now).filter(e => e.id !== (main || {}).ev && (e.allDay || !sameDay(evStart(e), now)) && LK.days(now, e.start) <= 14).slice(0, 2).forEach(e => {
       const d = LK.days(now, e.start), p = LK.study(D(), e);
       rows.push({ t: e.title, s: d <= 0 ? 'اليوم، بالتوفيق 🤍' : DY(d) + (p && p.left ? ' · ذاكر ' + lecN(Math.ceil(p.left / d)) + ' باليوم' : ''), ic: catIcon('exam'), hue: cvar('exam'), ev: e.id });
@@ -168,17 +167,18 @@
   // ==================== اليوم المختار ====================
   let selDay = sod(new Date());
   let calMonth = new Date(selDay.getFullYear(), selDay.getMonth(), 1);
+  const REP = { day: 'كل يوم', week: 'كل أسبوع', month: 'كل شهر', year: 'كل سنة' };
   function remindTxt(m) {
-    if (m >= 1440) return m === 1440 ? 'يوم' : (m / 1440) + ' أيام';
+    if (m >= 1440) { const d = Math.round(m / 1440); return d === 1 ? 'يوم' : d === 2 ? 'يومين' : d === 7 ? 'أسبوع' : d + (d <= 10 ? ' أيام' : ' يوم'); }
     if (m >= 60) return m === 60 ? 'ساعة' : m === 120 ? 'ساعتين' : (m / 60) + ' ساعات';
     return m + ' د';
   }
   function evRow(e, now) {
     const s = evStart(e), en = evEnd(e);
     const cls = e.allDay ? '' : (en < now ? ' past' : (s <= now ? ' now' : ''));
-    return '<div class="ev-row' + cls + '" style="--c:' + cvar(e.cat) + '" data-ev="' + e.id + '" tabindex="0" role="button">' +
+    return '<div class="ev-row' + cls + '" style="--c:' + cvar(e.cat) + '" data-ev="' + e.id + '" data-at="' + ymd(s) + '" tabindex="0" role="button">' +
       '<div class="t">' + (e.allDay ? 'طول اليوم' : fmtT(s) + '<small>' + fmtT(en) + '</small>') + '</div><span class="dot"></span>' +
-      '<div class="x"><b>' + esc(e.title) + '</b><span>' + CATS[catOk(e.cat)] + (e.remind ? ' · تنبيه قبل ' + remindTxt(e.remind) : '') + '</span></div>' +
+      '<div class="x"><b>' + esc(e.title) + '</b><span>' + CATS[catOk(e.cat)] + (e.repeat ? ' · ' + (REP[e.repeat.every] || '') : '') + (e.remind ? ' · تنبيه قبل ' + remindTxt(e.remind) : '') + '</span></div>' +
       catIcon(e.cat) + '</div>';
   }
   function renderDay() {
@@ -213,7 +213,8 @@
   function renderCalendar() {
     const first = calMonth, start = addDays(first, -first.getDay());
     $('#calTitle').textContent = fmtGY.format(first);
-    $('#calHijri').textContent = fmtHM.format(addDays(first, 14));
+    const hA = fmtHM.format(first), hB = fmtHM.format(new Date(first.getFullYear(), first.getMonth() + 1, 0)), yr = s => (/[0-9]{4}/.exec(s) || [''])[0];
+    $('#calHijri').textContent = hA === hB ? hA : (yr(hA) === yr(hB) ? hA.replace(/ *[0-9].*$/, '') : hA) + ' - ' + hB;
     const today = ymd(new Date()), sel = ymd(selDay);
     let html = '';
     for (let i = 0; i < 42; i++) {
@@ -230,34 +231,40 @@
   $('#calPrev').onclick = () => { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() - 1, 1); renderCalendar(); };
   $('#calNext').onclick = () => { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + 1, 1); renderCalendar(); };
   document.addEventListener('click', e => {
-    const r = e.target.closest('[data-ev]'); if (r) { const ev = D().events.find(x => x.id === r.dataset.ev); if (ev) openEvent(ev); }
+    const r = e.target.closest('[data-ev]'); if (r) { const ev = D().events.find(x => x.id === r.dataset.ev); if (ev) openEvent(ev, null, r.dataset.at); }
     if (e.target.closest('[data-add-event]')) openEvent(null, selDay);
   });
   document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-ev]')) e.target.click(); });
 
   // ==================== نافذة الموعد ====================
+  // زر الإغلاق مو زر إرسال، عشان Enter في أي خانة يحفظ وما يقفل النافذة
+  document.addEventListener('click', e => { const x = e.target.closest('[data-dlgx]'); if (x) x.closest('dialog').close(); });
   const evDlg = $('#eventDlg'), evForm = $('#eventForm');
-  let editing = null, pickedCat = 'personal';
+  let editing = null, skipDay = null, pickedCat = 'personal';
   function renderCatPick() {
     $('#catPick').innerHTML = Object.keys(CATS).map(k => '<button type="button" data-cat="' + k + '" class="' + (k === pickedCat ? 'on' : '') + '" style="--c:' + cvar(k) + '">' + catIcon(k) + CATS[k] + '</button>').join('');
   }
   $('#catPick').addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (b) { pickedCat = b.dataset.cat; renderCatPick(); } });
   function toggleTimes() { $$('.times input', evForm).forEach(i => i.disabled = evForm.allDay.checked); $('.times').style.opacity = evForm.allDay.checked ? .4 : 1; }
   evForm.allDay.addEventListener('change', toggleTimes);
-  function openEvent(ev, day) {
-    editing = ev || null;
+  function openEvent(ev, day, at) {
+    editing = ev || null; skipDay = ev && ev.repeat ? at || null : null;
+    $('#eventRep').hidden = !(ev && ev.repeat); $('#eventSkip').hidden = !skipDay;
+    $('#eventDelete').lastChild.textContent = ev && ev.repeat ? 'احذف كل المرات' : 'حذف';
     $('#eventDlgTitle').textContent = ev ? 'تعديل الموعد' : 'موعد جديد';
     $('#eventDelete').style.display = ev ? '' : 'none';
     $('#eventIcs').style.display = ev ? '' : 'none';
-    const s = ev ? evStart(ev) : (() => { const d = new Date(day || new Date()); d.setHours(new Date().getHours() + 1, 0, 0, 0); return d; })();
-    const en = ev ? evEnd(ev) : new Date(s.getTime() + 3600000);
+    const s = ev ? evStart(ev) : (() => { const d = new Date(day || new Date()); d.setHours(Math.min(23, new Date().getHours() + 1), 0, 0, 0); return d; })();
+    if (ev && ev.allDay) s.setHours(9, 0, 0, 0);
+    const en = ev && !ev.allDay ? evEnd(ev) : new Date(s.getTime() + 3600000);
     evForm.title.value = ev ? ev.title : '';
     evForm.date.value = ymd(s);
     evForm.start.value = pad(s.getHours()) + ':' + pad(s.getMinutes());
     evForm.end.value = pad(en.getHours()) + ':' + pad(en.getMinutes());
     evForm.allDay.checked = ev ? !!ev.allDay : false;
-    evForm.remind.value = String(ev ? (ev.remind || 0) : 30);
-    if (!evForm.remind.value) evForm.remind.value = '30';
+    const rm = String(ev ? (ev.remind || 0) : 30), old = evForm.remind.querySelector('[data-own]'); if (old) old.remove();
+    if (![...evForm.remind.options].some(o => o.value === rm)) { const o = new Option('قبل ' + remindTxt(+rm), rm); o.dataset.own = 1; evForm.remind.add(o); }
+    evForm.remind.value = rm; evForm.repeat.value = ev && ev.repeat && REP[ev.repeat.every] ? ev.repeat.every : '';
     evForm.notes.value = ev ? (ev.notes || '') : '';
     pickedCat = ev ? catOk(ev.cat) : 'personal';
     renderCatPick(); toggleTimes();
@@ -273,16 +280,24 @@
       s.setHours(sh, sm, 0, 0);
       const [eh, em] = (f.end.value || '').split(':').map(Number);
       en = new Date(day); en.setHours(isNaN(eh) ? sh + 1 : eh, isNaN(em) ? sm : em, 0, 0);
-      if (en <= s) en = new Date(s.getTime() + 3600000);
+      if (+en === +s) en = new Date(s.getTime() + 3600000); else if (en < s) en = addDays(en, 1); // من 11 بالليل إلى 1
     }
     const obj = { title: f.title.value.trim() || 'موعد', cat: pickedCat, start: s.toISOString(), end: en ? en.toISOString() : null, allDay: f.allDay.checked, remind: +f.remind.value, notes: f.notes.value.trim() };
-    if (editing) Object.assign(editing, obj); else D().events.push(Object.assign({ id: S.uid() }, obj));
+    if (f.repeat.value) obj.repeat = { every: f.repeat.value };
+    const cur = editing && D().events.find(x => x.id === editing.id);
+    if (cur) { delete cur.repeat; Object.assign(cur, obj); } else D().events.push(Object.assign({ id: S.uid() }, obj));
     selDay = sod(s); calMonth = new Date(s.getFullYear(), s.getMonth(), 1);
     S.save(); toast(editing ? 'تم التعديل' : 'انضاف الموعد');
   });
   $('#eventDelete').onclick = () => {
     if (!editing) return;
-    const snap = snapshot(); D().events = D().events.filter(x => x !== editing); S.save(); evDlg.close(); toast('انحذف الموعد', () => restore(snap));
+    const it = D().events.find(x => x.id === editing.id); if (!it) return evDlg.close();
+    const back = undoDel('events', it); D().events = D().events.filter(x => x !== it); S.save(); evDlg.close(); toast('انحذف الموعد', back);
+  };
+  $('#eventSkip').onclick = () => {
+    const it = editing && D().events.find(x => x.id === editing.id), k = skipDay; if (!it || !k) return;
+    it.skip = (it.skip || []).filter(x => x !== k).concat(k); S.save(); evDlg.close();
+    toast('انحذف من هذا اليوم بس', () => { const x = D().events.find(y => y.id === it.id); if (x && x.skip) { x.skip = x.skip.filter(y => y !== k); S.save(); } });
   };
   $('#eventIcs').onclick = () => { if (editing) downloadIcs([editing], 'موعد'); };
 
@@ -290,14 +305,16 @@
   const icsDate = d => d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + 'T' + pad(d.getHours()) + pad(d.getMinutes()) + '00';
   const icsEsc = s => String(s || '').replace(/([,;\\])/g, '\\$1').replace(/\n/g, '\\n');
   function downloadIcs(evs, name) {
-    const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Madar//AR', 'CALSCALE:GREGORIAN'];
+    const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//A9eel Studio//AR', 'CALSCALE:GREGORIAN'];
     for (const e of evs) {
       const s = evStart(e);
       L.push('BEGIN:VEVENT', 'UID:' + e.id + '@madar', 'DTSTAMP:' + icsDate(new Date()), 'SUMMARY:' + icsEsc(e.title));
       if (e.allDay) L.push('DTSTART;VALUE=DATE:' + ymd(s).replace(/-/g, ''), 'DTEND;VALUE=DATE:' + ymd(addDays(s, 1)).replace(/-/g, ''));
       else L.push('DTSTART:' + icsDate(s), 'DTEND:' + icsDate(evEnd(e)));
+      if (e.repeat && REP[e.repeat.every]) L.push('RRULE:FREQ=' + { day: 'DAILY', week: 'WEEKLY', month: 'MONTHLY', year: 'YEARLY' }[e.repeat.every]);
+      if (e.repeat) (e.skip || []).forEach(k => L.push(e.allDay ? 'EXDATE;VALUE=DATE:' + k.replace(/-/g, '') : 'EXDATE:' + k.replace(/-/g, '') + 'T' + icsDate(s).slice(9)));
       if (e.notes) L.push('DESCRIPTION:' + icsEsc(e.notes));
-      if (e.remind) L.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsEsc(e.title), 'TRIGGER:-PT' + e.remind + 'M', 'END:VALARM');
+      if (e.remind) L.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsEsc(e.title), 'TRIGGER:' + (m => (m < 0 ? 'PT' : '-PT') + Math.abs(m) + 'M')(e.allDay ? e.remind - 540 : e.remind), 'END:VALARM');
       L.push('END:VEVENT');
     }
     L.push('END:VCALENDAR');
@@ -313,9 +330,10 @@
   let closedGroups = {};
   try { closedGroups = JSON.parse(localStorage.getItem('studio.closed')) || {}; } catch (e) { closedGroups = {}; }
   const subjOf = id => D().subjects.find(s => s.id === id) || { id: '', name: 'Other', ar: 'أخرى', c: '#bdb4a6' };
-  const modules = () => [...new Set(D().lectures.map(l => l.module || 'بدون موديول'))];
+  const NOMOD = 'محاضراتي', modOf = l => !l.module || l.module === 'بدون موديول' ? NOMOD : l.module;
+  const modules = () => [...new Set(D().lectures.map(modOf))];
   const curModule = () => D().module && modules().includes(D().module) ? D().module : (modules()[0] || '');
-  const modLectures = () => D().lectures.filter(l => (l.module || 'بدون موديول') === curModule());
+  const modLectures = () => D().lectures.filter(l => modOf(l) === curModule());
   const pct = (a, b) => b ? Math.round(a * 100 / b) : 0;
 
   function renderLectures() {
@@ -326,7 +344,7 @@
     const all = modLectures(), n = all.length;
     const st = all.filter(l => l.study).length, rv = all.filter(l => l.rev).length, mq = all.filter(l => l.mcq).length;
     $('#modSub').textContent = n ? 'باقي ' + (n - st) + ' محاضرة ما ذاكرتها من ' + n : 'أضف محاضراتك';
-    $('#prog3').innerHTML = [['مذاكرة', st, 'var(--mint)'], ['مراجعة', rv, 'var(--amber)'], ['MCQ', mq, 'var(--sky)']].map(([t, v, c]) =>
+    $('#prog3').innerHTML = [['مذاكرة', st, 'var(--mint)'], ['مراجعة', rv, 'var(--amber)'], ['أسئلة', mq, 'var(--sky)']].map(([t, v, c]) =>
       '<div style="--c:' + c + '"><div class="t"><span>' + t + '</span><b>' + v + '<small>/' + n + '</small></b></div><div class="bar"><i style="width:' + pct(v, n) + '%"></i></div></div>').join('');
     const used = D().subjects.filter(s => all.some(l => l.subject === s.id));
     if (subjFilter !== '*' && !used.some(s => s.id === subjFilter)) subjFilter = '*';
@@ -336,7 +354,7 @@
     const wk = l => parseInt((l.week || 'W99').replace(/\D/g, '')) || 99;
     let html = '';
     const known = id => D().subjects.some(x => x.id === id);
-    const groups = (subjFilter === '*' ? D().subjects : D().subjects.filter(s => s.id === subjFilter)).concat(subjFilter === '*' ? [{ id: '', name: 'Other', c: '#bdb4a6' }] : []);
+    const groups = (subjFilter === '*' ? D().subjects : D().subjects.filter(s => s.id === subjFilter)).concat(subjFilter === '*' ? [{ id: '', name: 'محاضرات', c: '#bdb4a6' }] : []);
     for (const s of groups) {
       let ls = s.id === '' ? all.filter(l => !known(l.subject)) : all.filter(l => l.subject === s.id);
       if (!ls.length) continue;
@@ -384,14 +402,15 @@
     editingLec = l || null;
     $('#lecDlgTitle').textContent = l ? 'تعديل المحاضرة' : 'محاضرة جديدة';
     $('#lecDelete').style.display = l ? '' : 'none';
-    $('#lecSubject').innerHTML = D().subjects.map(s => '<option value="' + s.id + '">' + esc(s.name) + ' — ' + esc(s.ar) + '</option>').join('');
-    $('#modList').innerHTML = modules().map(m => '<option value="' + esc(m) + '">').join('');
+    $('#subList').innerHTML = D().subjects.map(s => '<option value="' + esc(s.name) + '">').join('');
+    $('#modList').innerHTML = modules().filter(m => m !== NOMOD).map(m => '<option value="' + esc(m) + '">').join('');
     lecForm.reset();
     const f = lecForm;
     f.title.value = l ? l.title : '';
-    f.subject.value = l ? l.subject : (subjFilter !== '*' ? subjFilter : D().subjects[0].id);
+    const sj = D().subjects.find(s => s.id === (l ? l.subject : subjFilter)); f.subject.value = sj ? sj.name : '';
+    if (l && l.week && ![...f.week.options].some(o => o.value === l.week)) f.week.add(new Option(l.week, l.week));
     f.week.value = l ? (l.week || '') : '';
-    f.module.value = l ? (l.module || '') : curModule();
+    f.module.value = l ? (modOf(l) === NOMOD ? '' : l.module) : curModule() === NOMOD ? '' : curModule();
     f.study.checked = !!(l && l.study); f.rev.checked = !!(l && l.rev); f.mcq.checked = !!(l && l.mcq);
     f.notes.value = l ? (l.notes || '') : '';
     f.link.value = l ? (l.link || '') : '';
@@ -401,37 +420,40 @@
     lecDlg.showModal();
   }
   async function openFile(l) {
-    const w = window.open('', '_blank');
+    const ok = /^(application\/pdf|image\/(png|jpe?g|gif|webp|heic|avif)|video\/|audio\/|text\/plain)/.test(l.fileType || ''), w = ok ? window.open('', '_blank') : null;
     try {
       const blob = await S.getFile(l.fileId);
       if (!blob) { if (w) w.close(); toast('الملف مو موجود في هذا الجهاز'); return; }
       const url = URL.createObjectURL(blob);
-      if (w) w.location.href = url; else location.href = url;
+      if (w) w.location.href = url; else { const a = document.createElement('a'); a.href = url; a.download = l.fileName || 'ملف'; document.body.appendChild(a); a.click(); a.remove(); }
     } catch (err) { if (w) w.close(); toast('ما قدرت أفتح الملف'); }
   }
   $('#btnAddLecture').onclick = () => openLecture(null);
   lecForm.addEventListener('submit', async e => {
     if (e.submitter && e.submitter.value === 'cancel') return;
-    const f = lecForm;
-    const obj = { title: f.title.value.trim(), subject: f.subject.value, week: f.week.value, module: f.module.value.trim() || curModule() || 'بدون موديول',
+    const f = lecForm, sn = f.subject.value.trim().slice(0, 40), nz = window.Links.norm;
+    let sb = sn && D().subjects.find(s => nz(s.name) === nz(sn) || nz(s.ar) === nz(sn));
+    if (sn && !sb) { const k = S.DEFAULT_SUBJECTS.find(s => nz(s.name) === nz(sn) || nz(s.ar) === nz(sn)); sb = k && !D().subjects.some(s => s.id === k.id) ? Object.assign({}, k) : { id: 's' + S.uid(), name: sn, ar: sn, c: ['#d4ab7e', '#8fbfa3', '#93b3d6', '#ab9dc9', '#cf8f8f', '#a7b98a', '#86b39e'][D().subjects.length % 7] }; D().subjects.push(sb); }
+    const obj = { title: f.title.value.trim(), subject: sb ? sb.id : '', week: f.week.value, module: f.module.value.trim(),
       study: f.study.checked, rev: f.rev.checked, mcq: f.mcq.checked, notes: f.notes.value.trim(), link: f.link.value.trim() };
-    let l = editingLec;
+    let l = editingLec; const wasNew = !l;
     const stamp = new Date().toISOString(), prev = l ? { study: l.study, rev: l.rev, mcq: l.mcq } : {};
     obj.at = Object.assign({}, l && l.at); ["study", "rev", "mcq"].forEach(k => { if (obj[k] && !prev[k]) obj.at[k] = stamp; });
     if (l) Object.assign(l, obj); else { l = Object.assign({ id: S.uid() }, obj); D().lectures.push(l); }
     const file = f.file.files[0];
     if (file) {
-      try { if (l.fileId) await S.delFile(l.fileId); l.fileId = S.uid(); l.fileName = file.name; l.fileType = file.type || ''; await S.putFile(l.fileId, file); }
-      catch (err) { toast('ما قدرت أحفظ الملف'); }
+      const nid = S.uid(), old = l.fileId;
+      try { await S.putFile(nid, file); l.fileId = nid; l.fileName = file.name; l.fileType = file.type || ''; if (old) S.delFile(old); }
+      catch (err) { D().module = modOf(l); S.save(); toast('المحاضرة انحفظت، بس الملف ما انحفظ. يمكن مساحة المتصفح ممتلية'); return; }
     }
-    D().module = l.module;
-    S.save(); toast(editingLec ? 'تم التعديل' : 'انضافت المحاضرة');
+    D().module = modOf(l);
+    S.save(); toast(wasNew ? 'انضافت المحاضرة' : 'تم التعديل');
   });
   $('#lecDelete').onclick = () => {
     if (!editingLec) return;
-    const snap = snapshot(), l = editingLec;
-    S.forgetLecture(l); D().lectures = D().lectures.filter(x => x !== l); S.save(); lecDlg.close();
-    toast('انحذفت المحاضرة', () => restore(snap));
+    const l = editingLec, back = undoDel('lectures', l);
+    D().lectures = D().lectures.filter(x => x !== l); S.save(); lecDlg.close();
+    toast('انحذفت المحاضرة', back);
   };
 
   // ==================== المهام ====================
@@ -442,7 +464,7 @@
   function renderTasks() {
     const today = ymd(new Date());
     const open = D().tasks.filter(t => !t.done);
-    const doneToday = D().tasks.filter(t => t.done && t.doneAt && t.doneAt.slice(0, 10) === today);
+    const doneToday = D().tasks.filter(t => t.done && t.doneAt && ymd(new Date(t.doneAt)) === today);
     $('#taskCount').textContent = open.length ? open.length + ' مفتوحة' : 'كل شي خالص';
     $('#tasksOpen').innerHTML = open.concat(doneToday).map(taskLi).join('') || '<li class="empty">ولا مهمة، مرتاح</li>';
   }
@@ -450,7 +472,7 @@
     const li = e.target.closest('[data-task]'); if (!li) return;
     const t = D().tasks.find(x => x.id === li.dataset.task); if (!t) return;
     if (e.target.closest('.tick')) { t.done = !t.done; t.doneAt = t.done ? new Date().toISOString() : null; S.save(); }
-    else if (e.target.closest('.del')) { const snap = snapshot(); D().tasks = D().tasks.filter(x => x !== t); S.save(); toast('انحذفت المهمة', () => restore(snap)); }
+    else if (e.target.closest('.del')) { const back = undoDel('tasks', t); D().tasks = D().tasks.filter(x => x !== t); S.save(); toast('انحذفت المهمة', back); }
   });
   $('#taskForm').addEventListener('submit', e => {
     e.preventDefault(); const f = e.target, v = f.t.value.trim(); if (!v) return;
@@ -549,197 +571,13 @@
     }
     return best;
   }
-  // ==================== المساعد الذكي (Gemini) ====================
-  // لما يكون فيه نت والجهاز داخل بكلمة السر: الكلام يروح لـ Gemini عن طريق سيرفر مدار
-  // ويرجع رد + أوامر نطبقها. بدون نت: المساعد العادي داخل الجهاز.
-  const AI_URL = 'https://iorqgtgszskthfsmizxo.supabase.co/functions/v1/madar-ai';
-  let aiWarned = false;
-  const plain = h => { const d = document.createElement('div'); d.innerHTML = h; return d.textContent.trim(); };
-  function aiContext() {
-    const now = new Date(), from = addDays(sod(now), -7), to = addDays(sod(now), 90);
-    const t = d => pad(d.getHours()) + ':' + pad(d.getMinutes());
-    return {
-      events: D().events.filter(e => evStart(e) >= from && evStart(e) <= to).map(e => ({ id: e.id, title: e.title, cat: e.cat, date: ymd(evStart(e)), start: e.allDay ? null : t(evStart(e)), end: e.allDay || !e.end ? null : t(evEnd(e)), allDay: !!e.allDay })),
-      tasks: D().tasks.filter(x => !x.done).map(x => ({ id: x.id, title: x.title })),
-      module: curModule(),
-      lectures: modLectures().map(l => ({ id: l.id, title: l.title, subject: l.subject, week: l.week, study: !!l.study, rev: !!l.rev, mcq: !!l.mcq })),
-      subjects: D().subjects.map(x => x.id),
-      habits: D().habits.map(h => ({ id: h.id, name: h.name, today: hlog(todayKey(), h.id), target: h.target || 1 }))
-    };
-  }
-  function aiNow() {
-    const n = new Date();
-    return ymd(n) + ' ' + P.DAY_NAMES[n.getDay()] + ' ' + pad(n.getHours()) + ':' + pad(n.getMinutes()) + ' (توقيت مكة)';
-  }
-  const atTime = (date, hm) => { const d = fromYmd(date); if (hm) { const [h, m] = hm.split(':').map(Number); d.setHours(h || 0, m || 0, 0, 0); } return d; };
-  function applyAI(actions) {
-    const added = [];
-    for (const a of actions) {
-      try {
-        if (a.type === 'add_event' && a.title && a.date) {
-          const allDay = !!a.allDay || !a.start, s = atTime(a.date, a.start);
-          const en = allDay ? null : (a.end ? atTime(a.date, a.end) : new Date(s.getTime() + 3600000));
-          const cat = CATS[a.cat] ? a.cat : 'personal';
-          const ev = { id: S.uid(), title: String(a.title), cat, start: s.toISOString(), end: en ? en.toISOString() : null, allDay, remind: a.remind != null ? +a.remind : (allDay ? 0 : ({ exam: 1440, health: 60, meeting: 15 }[cat] || 30)), notes: '' };
-          D().events.push(ev); added.push(ev);
-        } else if (a.type === 'update_event') {
-          const ev = D().events.find(e => e.id === a.id); if (!ev) continue;
-          const date = a.date || ymd(evStart(ev)), cur = d => pad(d.getHours()) + ':' + pad(d.getMinutes());
-          if (a.title) ev.title = String(a.title);
-          if (CATS[a.cat]) ev.cat = a.cat;
-          if (a.remind != null) ev.remind = +a.remind;
-          if (a.allDay) { ev.allDay = true; ev.start = atTime(date).toISOString(); ev.end = null; }
-          else if (a.date || a.start || a.end) {
-            const st = atTime(date, a.start || (ev.allDay ? '09:00' : cur(evStart(ev))));
-            const dur = ev.allDay ? 3600000 : (evEnd(ev) - evStart(ev));
-            ev.allDay = false; ev.start = st.toISOString(); ev.end = (a.end ? atTime(date, a.end) : new Date(st.getTime() + dur)).toISOString();
-          }
-        } else if (a.type === 'delete_event') {
-          D().events = D().events.filter(e => e.id !== a.id);
-        } else if (a.type === 'add_task' && a.title) {
-          D().tasks.push({ id: S.uid(), title: String(a.title), done: false, date: null, created: new Date().toISOString() });
-        } else if (a.type === 'complete_task') {
-          const t = D().tasks.find(x => x.id === a.id); if (t) { t.done = true; t.doneAt = new Date().toISOString(); }
-        } else if (a.type === 'lecture_check') {
-          const l = D().lectures.find(x => x.id === a.id); if (!l || !['study', 'rev', 'mcq'].includes(a.field)) continue;
-          l[a.field] = a.value !== false; l.at = l.at || {}; if (l[a.field]) l.at[a.field] = new Date().toISOString();
-        } else if (a.type === 'add_lecture' && a.title) {
-          const sub = D().subjects.some(x => x.id === a.subject) ? a.subject : D().subjects[0].id;
-          D().lectures.push({ id: S.uid(), title: String(a.title), subject: sub, week: a.week || '', module: curModule() || 'بدون موديول', study: false, rev: false, mcq: false, notes: '' });
-        } else if (a.type === 'habit' && D().habits.some(h => h.id === a.id)) {
-          const k = todayKey(); D().habitLog[k] = D().habitLog[k] || {}; D().habitLog[k][a.id] = Math.max(0, +a.value || 0);
-        }
-      } catch (err) { console.warn('ai action', a, err); }
-    }
-    if (added.length) { const f = evStart(added[0]); selDay = sod(f); calMonth = new Date(f.getFullYear(), f.getMonth(), 1); }
-    return added;
-  }
-  async function handleAI(text) {
-    const history = Array.from(chat.children).slice(-7, -1).map(m => ({ role: m.classList.contains('me') ? 'user' : 'bot', text: plain(m.innerHTML) }));
-    const thinking = say('<span class="muted">أفكر…</span>');
-    let res;
-    try {
-      const r = await fetch(AI_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: Sync.code, text, now: aiNow(), context: aiContext(), history, profile: { name: D().name || 'سعيد', about: 'طالب طب سنة ثالثة' } }) });
-      res = await r.json();
-      if (!r.ok) throw new Error((res && res.error) || 'http');
-    } catch (err) {
-      thinking.remove();
-      if (String(err.message) === 'no_key' && !aiWarned) { aiWarned = true; say('<small class="muted">الذكاء الاصطناعي ينتظر مفتاح Gemini، فاستخدمت المساعد العادي.</small>'); }
-      return handleLocal(text, true);
-    }
-    thinking.remove();
-    const acts = Array.isArray(res.actions) ? res.actions : [];
-    if (!acts.length) { say(esc(res.reply || 'ما فهمت عليك، وضح لي أكثر؟')); return; }
-    const snap = snapshot();
-    const added = applyAI(acts);
-    S.save();
-    const extra = added.length === 1 ? '<button data-edit>' + icon('i-edit') + 'تعديل</button><button data-ics>' + icon('i-bell') + 'للآيفون</button>' : '';
-    const m = say(esc(res.reply || 'تم ✓') + added.map(evBlock).join('') + '<div class="acts">' + extra + undoBtn + '</div>');
-    m.querySelector('[data-undo]').onclick = () => { restore(snap); say('رجعتها زي ما كانت.'); };
-    if (added.length === 1) {
-      const id = added[0].id;
-      m.querySelector('[data-edit]').onclick = () => { const x = D().events.find(e => e.id === id); if (x) openEvent(x); };
-      m.querySelector('[data-ics]').onclick = () => { const x = D().events.find(e => e.id === id); if (x) downloadIcs([x], x.title); };
-    }
-  }
+  // ==================== المساعد: كله في جهازك (brain.js + engine/agent) ====================
   function handle(text, viaVoice) {
     text = String(text || '').trim(); if (!text) return;
-    if (window.Brain) return Brain.handle(text, { say, voice: !!viaVoice });
-    if (navigator.onLine && window.Sync && Sync.signedIn) { say(esc(text), 'me'); return handleAI(text); }
-    return handleLocal(text);
+    return Brain.handle(text, { say, voice: !!viaVoice });
   }
-
-  function handleLocal(text, echoed) {
-    text = text.trim(); if (!text) return;
-    if (!echoed) say(esc(text), 'me');
-    const ct = P.clean(text);
-    if (/^(?:هلا|مرحبا|السلام عليكم|سلام|هاي|اهلين)/.test(ct)) { say('هلا والله. قول لي وش عندك وأنا أرتبه.'); return; }
-    if (/^(?:شكرا|يعطيك العافيه|مشكور|تسلم)/.test(ct)) { say('العفو، بالتوفيق.'); return; }
-    if (/(?:ماتش|مباراة|مباراه)\s+(?:ارسنال|الاتحاد)\s+(?:متى|الجاي)|متى\s+(?:ماتش|مباراة|مباراه)/.test(ct)) {
-      const which = /اتحاد|عميد/.test(ct) ? [TEAMS[1]] : /ارسنال/.test(ct) ? [TEAMS[0]] : TEAMS;
-      say(which.map(t => { const r = fx[t.id] && fx[t.id].rows[0]; return r ? t.name + ': ' + esc(arName(r.home.name)) + ' × ' + esc(arName(r.away.name)) + ' · ' + fxFmt.format(new Date(r.date)) + (r.timeValid ? ' ' + tTxt(new Date(r.date)) : '') : t.name + ': ما عندي موعد للحين'; }).join('<br>'));
-      return;
-    }
-    // العادات والملاحظات والامتحان
-    const snap0 = snapshot();
-    const undo0 = html => { const m = say(html + '<div class="acts">' + undoBtn + '</div>'); m.querySelector('[data-undo]').onclick = () => { restore(snap0); say('رجعتها زي ما كانت.'); }; };
-    let mm;
-    if ((mm = ct.match(/^(?:ملاحظ[هة]|ملاحظه|نوت|note|دون|سجل ملاحظ[هة])\s*:?\s*([\s\S]+)/i))) { D().tasks.push({ id: S.uid(), title: mm[1].trim(), done: false, date: null, created: new Date().toISOString() }); S.save(); undo0('حطيتها في المهام ✓'); return; }
-    if (/شربت|شرب(?:ت)? (?:كاس|كوب|ماء|مويه)/.test(ct) && /ماء|مويه|موي|كاس|كوب|كاسات|اكواب/.test(ct)) {
-      const n = +(ct.match(/(\d+)/) || [])[1] || (/كاسين|كوبين/.test(ct) ? 2 : 1);
-      const cur = hlog(todayKey(), 'water'); setHabit('water', cur + n);
-      undo0('سجلت ' + n + ' كوب ماء ✓ صرت ' + (cur + n) + ' من ' + ((D().habits.find(h => h.id === 'water') || {}).target || 8));
-      return;
-    }
-    const HAB = [[/اذكار الصباح|أذكار الصباح|ذكار الصبح/, 'azkar-am'], [/اذكار المساء|أذكار المساء|اذكار المسا/, 'azkar-pm'], [/(?:قريت|قرأت|قريت ورد|ختمت).*(?:قران|قرآن|ورد|جز)/, 'quran'], [/تمرنت|رحت (?:الجيم|النادي)|لعبت (?:كوره|بادل|رياضه)|مشيت|خلصت (?:التمرين|الجيم)/, 'sport']];
-    if (/^(?:قلت|خلصت|قريت|قرأت|سويت|تمرنت|رحت|لعبت|مشيت|ختمت)/.test(ct)) {
-      for (const [re, id] of HAB) if (re.test(ct)) { setHabit(id, 1); const h = D().habits.find(x => x.id === id); undo0('عاش! حطيت ✓ على «' + esc(h ? h.name : id) + '»'); return; }
-    }
-    if (/(?:كم|متى).*(?:امتحان|اختبار)/.test(ct)) {
-      const ex = D().events.filter(e => e.cat === 'exam' && evEnd(e) > new Date()).sort((a, b) => evStart(a) - evStart(b))[0];
-      if (!ex) { say('ما عندك امتحان مسجل. قول مثلاً: «امتحان NBS يوم 20 ديسمبر».'); return; }
-      const days = Math.ceil((sod(evStart(ex)) - sod(new Date())) / 86400000), left = modLectures().filter(l => !l.study).length;
-      say('باقي <b>' + days + '</b> يوم على «' + esc(ex.title) + '». باقي ' + left + ' محاضرة، يعني تقريباً ' + Math.ceil(left / Math.max(1, days)) + ' باليوم.');
-      return;
-    }
-    const r = P.parse(text), snap = snapshot();
-    const withUndo = (html, extra) => { const m = say(html + '<div class="acts">' + (extra || '') + undoBtn + '</div>'); m.querySelector('[data-undo]').onclick = () => { restore(snap); say('رجعتها زي ما كانت.'); }; return m; };
-
-    if (r.intent === 'query') {
-      const day = r.hasDate ? r.start : new Date(), evs = eventsOn(day), x = P.describe(day);
-      const when = Math.abs(x.diff) <= 2 ? x.day : 'يوم ' + x.dayName + ' ' + x.date;
-      say(evs.length ? 'عندك ' + evs.length + ' ' + when + ':' + evs.map(evBlock).join('') : 'ما عندك شي ' + when + '.');
-      setDay(day); return;
-    }
-    if (r.intent === 'delete') {
-      let pool = D().events; if (r.hasDate) pool = pool.filter(e => sameDay(evStart(e), r.start));
-      const ev = bestMatch(pool, text.replace(/(?:احذف|امسح|الغ|الغي|ألغ|كنسل|شيل)/g, ''), e => e.title) || (r.hasDate && pool.length === 1 ? pool[0] : null);
-      if (!ev) { say('ما لقيت موعد بهذا الاسم. جرب تقول اسمه زي ما هو مكتوب.'); return; }
-      D().events = D().events.filter(e => e !== ev); S.save();
-      withUndo('حذفته' + evBlock(ev)); return;
-    }
-    if (r.intent === 'done') {
-      const k = /راجعت|مراجع/.test(ct) ? 'rev' : /حليت|اسئل|mcq|كويز/i.test(ct) ? 'mcq' : 'study';
-      const q = text.replace(/(?:خلصت|انهيت|أنهيت|ذاكرت|راجعت|حليت|مذاكرة|مراجعة|اسئلة|أسئلة)/g, '');
-      const lec = bestMatch(D().lectures, q, l => l.title + ' ' + subjOf(l.subject).name + ' ' + subjOf(l.subject).ar);
-      if (lec) { lec[k] = true; lec.at = lec.at || {}; lec.at[k] = new Date().toISOString(); S.save(); withUndo({ study: 'حطيت ✓ مذاكرة على', rev: 'حطيت ✓ مراجعة على', mcq: 'حطيت ✓ أسئلة على' }[k] + ' «' + esc(lec.title) + '»'); return; }
-      const t = bestMatch(D().tasks.filter(x => !x.done), q, x => x.title);
-      if (t) { t.done = true; t.doneAt = new Date().toISOString(); S.save(); withUndo('خلصت «' + esc(t.title) + '»'); return; }
-      say('ما لقيت محاضرة أو مهمة بهذا الاسم. اكتب جزء من اسمها بالإنجليزي، مثلاً «خلصت مذاكرة Coordination».'); return;
-    }
-    if (r.intent === 'lecture') {
-      const title = ct.replace(/^(?:اضف|أضف|ضيف|سجل|حط)\s+(?:محاضر[هة]|درس|lecture)\s*/i, '')
-        .replace(/\s*(?:ل|في|حق|ب)?\s*ماد[هة]\s+\S+/g, '')
-        .replace(/\s*(?:ل|حق|في)\s*(?:ال)?(?:فسيو|اناتومي|باثو|بايو|هستو|هيستو|امبريو|امينو|مايكرو|فارما|راديو)\S*/g, '').trim() || 'محاضرة جديدة';
-      const l = { id: S.uid(), title, subject: r.subject || D().subjects[0].id, week: '', module: curModule() || 'بدون موديول', study: false, rev: false, mcq: false, notes: '' };
-      D().lectures.push(l); S.save();
-      const m = withUndo('سجلت المحاضرة «' + esc(l.title) + '» في ' + esc(subjOf(l.subject).name), '<button data-edit>' + icon('i-edit') + 'تعديل</button>');
-      m.querySelector('[data-edit]').onclick = () => openLecture(l); return;
-    }
-    // طلب ناقص مثل «ضيف موعدين»: نسأل بدل ما نخمن
-    if (!r.hasDate && !r.hasTime && /^(?:ضيف|اضف|أضف|حط|سجل|ابي|ابغى)?\s*(?:لي\s*)?(?:موعد|موعدين|مواعيد|اجتماع|محاضره|محاضرة)\s*[.!]?$/.test(ct)) {
-      say('أبشر، بس قول لي التفاصيل: وش الموعد ومتى؟ مثلاً «موعد أسنان الخميس الساعة 4 العصر». لو أكثر من موعد قولهم واحد واحد.');
-      return;
-    }
-    if (r.intent === 'task' || (!r.hasDate && !r.hasTime)) {
-      const title = r.intent === 'task' ? ct.replace(/^(?:مهم[هة]|تاسك|task)\s*:?\s*/i, '') : r.title;
-      D().tasks.push({ id: S.uid(), title: title || text, done: false, date: null, created: new Date().toISOString() }); S.save();
-      withUndo('حطيتها في المهام: <b>' + esc(title || text) + '</b><br><small class="muted">لو تبيها في وقت معين قول مثلاً «… بكرة الساعة 5»</small>'); return;
-    }
-    const ev = { id: S.uid(), title: r.title, cat: r.category, start: r.start.toISOString(), end: r.end ? r.end.toISOString() : null, allDay: r.allDay, remind: r.remindMin, notes: '' };
-    const clash = !ev.allDay && D().events.find(e => !e.allDay && evStart(e) < new Date(ev.end) && evEnd(e) > new Date(ev.start));
-    D().events.push(ev);
-    selDay = sod(r.start); calMonth = new Date(r.start.getFullYear(), r.start.getMonth(), 1);
-    S.save();
-    const past = !ev.allDay && new Date(ev.start) < new Date();
-    const m = withUndo('حطيته في التقويم' + evBlock(ev) +
-      (r.vague ? '<small class="muted">الوقت تقريبي، عدّله لو تبي.</small><br>' : '') +
-      (clash ? '<small style="color:var(--warn)">يتعارض مع «' + esc(clash.title) + '»</small><br>' : '') +
-      (past ? '<small style="color:var(--bad)">الوقت هذا فات، متأكد؟</small><br>' : ''),
-      '<button data-edit>' + icon('i-edit') + 'تعديل</button><button data-ics>' + icon('i-bell') + 'للآيفون</button>');
-    m.querySelector('[data-edit]').onclick = () => { const x = D().events.find(e => e.id === ev.id); if (x) openEvent(x); };
-    m.querySelector('[data-ics]').onclick = () => { const x = D().events.find(e => e.id === ev.id); if (x) downloadIcs([x], x.title); };
-  }
+  const cmdPh = () => $('#cmd').clientWidth < 175 ? 'قول أو اكتب' : $('#cmd').clientWidth < 290 ? 'قول أو اكتب أي شي' : $('#cmd').clientWidth < 520 ? 'قول أو اكتب: اجتماع الأحد 10 الصبح' : 'قول أو اكتب: اجتماع الأحد 10 الصبح · شيك لي على كل شي الأسبوع الجاي';
+  $('#cmd').placeholder = cmdPh(); addEventListener('resize', () => { if (!listening) $('#cmd').placeholder = cmdPh(); });
   $('#composer').addEventListener('submit', e => { e.preventDefault(); const v = $('#cmd').value; $('#cmd').value = ''; handle(v); });
 
   // ---------- الصوت ----------
@@ -758,7 +596,7 @@
       else if (ev.error === 'network') say('التعرف على الصوت يحتاج نت. اكتب أو استخدم مايك الكيبورد.');
       else if (ev.error !== 'no-speech' && ev.error !== 'aborted') say('ما سمعت زين، جرب مرة ثانية.');
     };
-    rec.onend = () => { stopListen(); $('#cmd').placeholder = 'قول أو اكتب: عندي موعد اسنان الخميس الجاي الساعة 4 العصر'; if (heard.trim()) { $('#cmd').value = ''; handle(heard, true); } };
+    rec.onend = () => { stopListen(); $('#cmd').placeholder = cmdPh(); if (heard.trim()) { $('#cmd').value = ''; handle(heard, true); } };
     try { rec.start(); } catch (e) { stopListen(); }
   }
   $('#mic').onclick = listen;
@@ -766,12 +604,14 @@
   // ==================== التذكيرات ====================
   function checkReminders() {
     const now = Date.now(), n = D().notified;
-    for (const e of D().events) {
-      if (!e.remind || e.allDay) continue;
-      const s = new Date(e.start).getTime(), key = e.id + '@' + e.start;
+    const today = new Date(), soon = D().events.filter(e => e.remind).flatMap(e => e.repeat ? Array.from({ length: Math.min(9, Math.ceil(e.remind / 1440) + 2) }, (_, i) => S.occ(e, addDays(today, i))).filter(Boolean) : [e])
+      .concat(D().tasks.filter(t => !t.done && t.remindAt).map(t => ({ id: t.id, title: t.title, start: t.remindAt, remind: 0, cat: 'personal' })));
+    for (const e of soon) {
+      const s = e.allDay ? sod(new Date(e.start)).setHours(9) : new Date(e.start).getTime(), key = e.id + '@' + e.start;
       if (now >= s - e.remind * 60000 && now < s + 5 * 60000 && !n[key]) {
         n[key] = 1;
-        const body = fmtT(new Date(s)) + ' · ' + CATS[catOk(e.cat)];
+        const body = (e.allDay ? dayLabel(new Date(s)) : fmtT(new Date(s))) + ' · ' + CATS[catOk(e.cat)];
+        for (const k of Object.keys(n)) if (new Date(k.slice(k.indexOf('@') + 1)) < now - 60 * 864e5) delete n[k];
         if ('Notification' in window && Notification.permission === 'granted') {
           try {
             if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.ready.then(r => r.showNotification(e.title, { body, icon: 'assets/img/icon-192.png', tag: key }));
@@ -795,8 +635,8 @@
   };
   $('#btnExport').onclick = () => {
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(D(), null, 1)], { type: 'application/json' }));
-    a.download = 'madar-backup-' + ymd(new Date()) + '.json'; a.click();
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(D(), (k, v) => k[0] === '_' ? undefined : v, 1)], { type: 'application/json' }));
+    a.download = 'dashboard-backup-' + ymd(new Date()) + '.json'; a.click();
     toast('نزلت النسخة الاحتياطية (الملفات المرفوعة ما تدخل فيها)');
   };
   $('#importFile').addEventListener('change', async e => {
@@ -809,7 +649,7 @@
     e.target.value = '';
   });
   $('#btnIcsAll').onclick = () => {
-    const evs = D().events.filter(e => evEnd(e) > new Date());
+    const evs = D().events.filter(e => e.repeat || evEnd(e) > new Date());
     if (!evs.length) { toast('ما عندك مواعيد جاية'); return; }
     downloadIcs(evs, 'مواعيدي');
   };
@@ -865,10 +705,10 @@
       return;
     }
     const ex = exams[0], s = evStart(ex), plan = window.Links.study(D(), ex), left = plan ? plan.left : 0;
-    const days = Math.max(0, Math.ceil((sod(s) - sod(now)) / 86400000));
+    const days = Math.max(0, Math.round((sod(s) - sod(now)) / 86400000));
     const perDay = days > 0 ? Math.ceil(left / days) : left;
     card.innerHTML = '<div class="exam-main" data-ev="' + ex.id + '" role="button" tabindex="0">' +
-      '<div class="exam-days"><b>' + days + '</b><small>' + (days === 1 ? 'يوم' : days === 2 ? 'يومين' : 'يوم') + '</small></div>' +
+      '<div class="exam-days"><b>' + days + '</b><small>' + (days === 2 ? 'يومين' : days >= 3 && days <= 10 ? 'أيام' : 'يوم') + '</small></div>' +
       '<div class="exam-txt"><span class="muted">' + (days === 0 ? 'الامتحان اليوم' : 'باقي على') + '</span><b>' + esc(ex.title) + '</b><span class="muted">' + dayLabel(s) + (ex.allDay ? '' : ' · ' + fmtT(s)) + '</span></div>' +
       (!plan ? '' : '<div class="exam-plan">' + (left ? '<b>' + perDay + '</b><small>محاضرة باليوم<br>عشان تخلص الـ' + left + ' الباقية</small>' : '<small>ذاكرت كل المحاضرات 🎉<br>ركز على المراجعة</small>') + '</div>') + '</div>' +
       (exams.length > 1 ? '<p class="exam-more muted">بعده: ' + exams.slice(1, 3).map(x => esc(x.title) + ' (' + dayLabel(evStart(x)) + ')').join(' · ') + '</p>' : '');
@@ -876,7 +716,7 @@
   document.addEventListener('click', e => {
     if (!e.target.closest('[data-add-exam]')) return;
     openEvent(null, addDays(new Date(), 14));
-    pickedCat = 'exam'; renderCatPick(); evForm.allDay.checked = true; toggleTimes(); evForm.title.value = 'امتحان ' + (curModule() || '');
+    pickedCat = 'exam'; renderCatPick(); evForm.allDay.checked = true; toggleTimes(); evForm.title.value = 'امتحان ' + (curModule() === NOMOD ? '' : curModule());
     evForm.remind.value = '1440';
   });
 
@@ -900,7 +740,7 @@
   if (noteTa) noteTa.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (addNote(noteTa.value)) noteTa.value = ''; } });
   if ($('#notes')) $('#notes').addEventListener('click', e => {
     const li = e.target.closest('[data-note]'); if (!li || !e.target.closest('.del')) return;
-    const snap = snapshot(); D().notes = D().notes.filter(n => n.id !== li.dataset.note); S.save(); toast('انحذفت الملاحظة', () => restore(snap));
+    const it = D().notes.find(n => n.id === li.dataset.note); if (!it) return; const back = undoDel('notes', it); D().notes = D().notes.filter(n => n !== it); S.save(); toast('انحذفت الملاحظة', back);
   });
 
   // ==================== ملخص الأسبوع (كل جمعة) ====================
@@ -914,29 +754,31 @@
     const r = weekRange(), ls = D().lectures, at = k => ls.filter(l => l.at && inRange(l.at[k], r)).length;
     const tasks = D().tasks.filter(t => t.done && inRange(t.doneAt, r)).length;
     const wkEnd = addDays(r.start, 7);
-    const evs = D().events.filter(e => evStart(e) >= r.start && evStart(e) < wkEnd).length;
+    const evs = S.expand(D().events, r.start, addDays(wkEnd, -1)).filter(e => evStart(e) >= r.start && evStart(e) < wkEnd).length;
     const notes = D().notes.filter(n => inRange(n.created, r)).length;
     const days = []; for (let d = new Date(r.start); d <= r.end; d = addDays(d, 1)) days.push(ymd(d));
     const water = days.reduce((s, k) => s + hlog(k, 'water'), 0);
     $('#weekTitle').textContent = 'ملخص الأسبوع · ' + fmtShort.format(r.start) + ' – ' + fmtShort.format(r.end);
     const stat = (n, label, c) => '<div class="wk-stat" style="--c:' + c + '"><b>' + n + '</b><span>' + label + '</span></div>';
     $('#weekBody').innerHTML =
-      '<div class="wk-grid">' + stat(at('study'), 'محاضرة ذاكرتها', 'var(--mint)') + stat(at('rev'), 'محاضرة راجعتها', 'var(--amber)') + stat(at('mcq'), 'محاضرة حليت أسئلتها', 'var(--blue)') +
+      '<div class="wk-grid">' + (!ls.length ? '' : stat(at('study'), 'محاضرة ذاكرتها', 'var(--mint)') + stat(at('rev'), 'محاضرة راجعتها', 'var(--amber)') + stat(at('mcq'), 'محاضرة حليت أسئلتها', 'var(--blue)')) +
       stat(tasks, 'مهمة خلصتها', 'var(--coral)') + stat(evs, 'موعد في التقويم', 'var(--violet)') + stat(water, 'كوب ماء', 'var(--cyan)') + '</div>' +
       '<h3 class="wk-h">العادات</h3><div class="wk-habits">' + D().habits.map(h => {
         const n = days.filter(k => habitDone(h, k)).length;
         return '<div><span>' + esc(h.name) + '</span><span class="h-week">' + days.map(k => '<i class="' + (habitDone(h, k) ? 'on' : '') + '"></i>').join('') + '</span><b>' + n + '/' + days.length + '</b></div>';
       }).join('') + '</div>' +
       (notes ? '<p class="muted" style="margin-top:10px">كتبت ' + notes + ' ملاحظة هالأسبوع.</p>' : '') +
-      '<p class="wk-msg">' + (at('study') >= 5 ? 'أسبوع قوي، كمل على هالنفس 💪' : at('study') ? 'بداية حلوة، الأسبوع الجاي نزيدها شوي.' : 'هالأسبوع خفيف، الأسبوع الجاي نبدأ بمحاضرة وحدة باليوم.') + '</p>';
+      '<p class="wk-msg">' + (!ls.length ? (tasks + evs + water || days.some(k => D().habits.some(h => habitDone(h, k))) ? 'أسبوع حلو، كمل على هالنفس.' : 'أسبوعك للحين فاضي. سجّل مهمة أو عادة وتطلع لك هنا.') : at('study') >= 5 ? 'أسبوع قوي، كمل على هالنفس 💪' : at('study') ? 'بداية حلوة، الأسبوع الجاي نزيدها شوي.' : 'هالأسبوع خفيف، الأسبوع الجاي نبدأ بمحاضرة وحدة باليوم.') + '</p>';
     $('#weekDlg').showModal();
   }
   $('#btnWeek').onclick = weekSummary;
   function maybeFridaySummary() {
-    const now = new Date(); if (now.getDay() !== 5) return;
+    const now = new Date(); if (now.getDay() !== 5 || window.top !== window) return; // داخل الاستوديو ما تطلع
+    const r = weekRange(), any = D().tasks.some(t => t.done && inRange(t.doneAt, r)) || D().notes.some(n => inRange(n.created, r)) || D().events.some(e => inRange(e.start, r)) || Object.keys(D().habitLog).some(k => inRange(k + 'T12:00', r) && Object.values(D().habitLog[k] || {}).some(Boolean));
+    if (!any) return; // ما فيه شي نلخصه
     const k = 'studio.week.' + ymd(now);
     try { if (localStorage.getItem(k)) return; localStorage.setItem(k, '1'); } catch (e) { return; }
-    setTimeout(weekSummary, 1200);
+    setTimeout(() => { if (!document.querySelector('dialog[open], #lkCover')) weekSummary(); }, 1200);
   }
 
   // ==================== المزامنة ====================
@@ -1021,7 +863,11 @@
   say('هلا' + (D().name ? ' ' + esc(D().name) : '') + ' 👋 أنا وكيلك. أرتب مواعيدك ومهامك وعاداتك، وأراجع لك كل شي وأنبهك قبل ما تصير مشكلة.<br><small class="muted">جرّب: «اجتماع الأحد 10 الصبح» · «شيك لي على كل شي الأسبوع الجاي» · «بسافر الخميس لمدة 3 أيام» · «ركز 25 دقيقة على التقرير»</small>');
   replies.hidden = true;
   setInterval(renderTime, 10000);
-  setInterval(() => { checkReminders(); renderNext(); renderDay(); }, 30000);
+  // بعد 12 بالليل: كل شي ينتقل لليوم الجديد لحاله
+  let lastDay = ymd(new Date());
+  function tickDay() { const k = ymd(new Date()); if (k === lastDay) return; const old = lastDay; lastDay = k; if (ymd(selDay) === old) setDay(new Date()); render(); if (window.MW && MW.refresh) MW.refresh(); }
+  setInterval(() => { tickDay(); checkReminders(); renderNext(); renderDay(); }, 30000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { tickDay(); renderTime(); renderNext(); } });
   if (TEAMS.length) setInterval(loadFixtures, 15 * 60000);
   checkReminders();
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => { });
