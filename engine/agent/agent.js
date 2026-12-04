@@ -124,7 +124,7 @@
       const spans = [];
       const t = when(text, now, spans);
       const category = findCategory(text);
-      let title = pretty(strip(text, spans, FILLERS));
+      let title = pretty(strip(text, spans, FILLERS)); title = title.replace(/^(?:سوي|سو|حط لي|ابي|ابغى|أبغى|أبي|نبي|نبغى)\s+(?=\S{3})/, '').replace(/\s+(?:ينتهي|تنتهي)$/, '');if (/^اشتراك/.test(title) && /[يت]نتهي/.test(text)) title = 'نهاية ' + title;
       if (title && title.split(' ').length === 1 && /(?:^|\s)موعد(?:\s|$)/.test(text) && !/^موعد/.test(title)) title = 'موعد ' + title;
       if (!title) title = { meeting: 'اجتماع', health: 'موعد طبي', study: 'دراسة', sport: 'رياضة', family: 'مناسبة عائلية', social: 'طلعة', travel: 'سفر', match: 'مباراة' }[category] || 'موعد';
       const durDef = { meeting: 60, health: 45, study: 60, sport: 60, family: 120, social: 120, match: 120, travel: 180 }[category] || 60;

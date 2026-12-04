@@ -18,7 +18,7 @@
   const best = (list, t, f) => { const k = nz(t).split(' ').map(x => x.replace(/^(?:ال|لل|ب|و)(?=\S{3})/, '')).filter(x => x.length > 1); if (!k.length) return null; return list.map(x => ({ x, s: k.filter(z => nz(f(x)).includes(z)).length / k.length })).filter(z => z.s >= .5).sort((a, b) => b.s - a.s).map(z => z.x)[0] || null; };
   const to = n => /^ال/.test(n) ? 'لل' + n.slice(2) : 'ل' + n; // أحمد ← لأحمد، الدكان ← للدكان
   // نكتب الكلمة زي ما كتبها هو («سارة» مو «ساره»)
-  const og = (c, s) => { const m = {}; c.split(/s+/).forEach(x => { m[nz(x)] = x; }); return String(s).split(' ').map(x => m[x] || x).join(' '); };
+  const og = (c, s) => { const m = {}; c.split(/\s+/).forEach(x => { m[nz(x)] = x; }); return String(s).split(' ').map(x => m[x] || x).join(' '); };
   const listAnd = a => a.length < 2 ? a.join('') : a.slice(0, -1).join('، ') + ' و' + a[a.length - 1];
   const one = (w, x, key) => { const id = x.id; return () => { const z = P.items(w).find(i => i.id === id); if (z) Object.assign(z, key); }; };
 
@@ -98,7 +98,7 @@
       if (/^متي\s.*(?:ينتهي|تنتهي|يخلص|تخلص|تجديد|اجدد|صلاحيه)/.test(n)) { const q = cut(n, /متي|ينتهي|تنتهي|يخلص|تخلص|تجديد|اجدد|صلاحيه|[؟?]/g), nm = docName(q), own = ownerDoc(q), x = own ? all.find(z => nz(z.t) === nz(own)) : all.find(z => nm && nz(z.t) === nz(nm)) || (nm ? null : best(all, q, z => z.t)); if (!nm && !x) return null; return x ? { reply: '«' + x.t + '» ' + (days(now, x.d + 'T00:00') < 0 ? 'منتهي ' : 'ينتهي ') + inD(days(now, x.d + 'T00:00')) + ' (' + fD(x.d) + ').', go: 'life' } : { reply: 'ما عندي تاريخ «' + (own || nm) + '»' + '. قل لي مثلاً «جوازي ينتهي 5/3/2028» وأذكرك قبلها.' }; }
       if (/^(?:وش|ايش|متي)\s.*(?:وثائق|اوراقي)/.test(n)) { const A = all.slice().sort((a, b) => a.d < b.d ? -1 : 1); return { reply: A.length ? A.slice(0, 8).map(x => '• ' + x.t + ': ' + inD(days(now, x.d + 'T00:00')) + ' (' + fD(x.d) + ')').join('\n') : 'ما سجلت وثائق للحين.', go: 'life' }; }
       const w = when(c, now); if (!w.hasDate || ASK.test(n)) return null; const exp = /ينتهي|تنتهي|انتهاء|تخلص|يخلص|صلاحي[هة]/.test(n), nm = docName(n), car = /زيت|كفر|بطاري/.test(n) && /جاي|بعد|موعد|لازم|غير/.test(n), renew = nm && /تجديد|جدد/.test(n);
-      if ((!exp && !car && !renew) || /اشتراك|^(?:ذكرني|نبهني|لازم|موعد|ابي|ابغي|عندي موعد)(?:s|$)/.test(n)) return null;
+      if ((!exp && !car && !renew) || /اشتراك|^(?:ذكرني|نبهني|لازم|موعد|ابي|ابغي|عندي موعد)(?:\s|$)/.test(n)) return null;
       const left = cut(w.rest(['ينتهي', 'تنتهي', 'تاريخ', 'انتهاء', 'تخلص', 'يخلص', 'صلاحيه', 'تجديد', 'حق'])); if (exp && !nm && !/عقد|ضمان|شهاد|بطاق|كرت|تصريح|تاشير|فيزا|ترخيص/.test(n)) return null; const t = ownerDoc(left) || nm || cut(w.rest(['ينتهي', 'تنتهي', 'تاريخ', 'انتهاء', 'تخلص', 'يخلص', 'صلاحيه', 'حق', 'حقي', 'حقتي'].concat(NOT_T))); if (!t) return null; const a = P.add('docs', { t, date: w.day });
       return ok(a, (a.upd ? 'عدّلت تاريخ «' : 'سجلت «') + t + '» ' + fD(w.day) + '، يعني ' + inD(days(now, w.start)) + '. أنبهك قبلها.');
     },

@@ -90,7 +90,7 @@
     say(esc(text), 'me');
     const bare = MadarNLU.clean(text).trim();
     if (lastU && UNDO.test(bare)) { doUndo(); say('تراجعت عن آخر شي.'); if (ui.voice) speak('تراجعت عن آخر شي'); return { reply: 'تراجعت عن آخر شي.', actions: [] }; }
-    let sk = null; try { sk = window.Skills && !(agent.busy(bare) && bare.split(/s+/).length <= 3) && Skills.run(text); } catch (e) { console.error(e); }
+    let sk = null; try { sk = window.Skills && !(agent.busy(bare) && bare.split(/\s+/).length <= 3) && Skills.run(text); } catch (e) { console.error(e); }
     if (sk && sk.ask) { text = sk.ask; sk = null; }
     if (sk) {
       if (sk.undo && sk.undo.length) { S.save(); window.MW && MW.refresh(); lastU = { fns: sk.undo }; }
