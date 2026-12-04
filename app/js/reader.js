@@ -31,6 +31,8 @@
   async function run(files, hint) {
     files = [].concat(files && files.length != null && !files.name ? [...files] : files).filter(Boolean).slice(0, 12); if (!files.length || !window.Understand) return;
     say(files.map(f => '📎 <b>' + esc(f.name) + '</b>').join('<br>') + (hint ? '<br>' + esc(hint) : ''), 'me');
+    // ملف بطاقات (Anki أو عمودين سؤال وجواب)
+    if (files.length === 1 && /\.(csv|tsv|txt)$/i.test(files[0].name) && files[0].size < 15e6 && window.MWCards) { const t = await F.textOf(files[0]), askd = /بطاق|فلاش|انكي|أنكي|anki|flash/i.test(hint || ''); if (askd || (files[0].name !== 'نص منسوخ.txt' && Cards.looks(t))) { say('هذا ملف بطاقات مذاكرة. راجعها واختر وين أحطها.'); return MWCards.import(t, files[0].name); } }
     const m = say('<div class="rd-prog" role="status"><span>أقرأ الملف…</span><i><b style="width:4%"></b></i><small>كل شي يصير في جهازك، الملف ما يطلع لأي مكان</small></div>'), bar = m && m.querySelector('.rd-prog b'), lab = m && m.querySelector('.rd-prog span');
     const r = empty(), errs = []; let good = 0;
     for (let i = 0; i < files.length; i++) {
@@ -43,6 +45,7 @@
     if (!m) return openReview(r);
     if (!list.length) m.innerHTML = (r.raw.trim() ? 'قريت الملف، بس ما لقيت فيه مواعيد ولا جدول ولا شي واضح أضيفه.' : 'ما لقيت كلام مقروء في الملف.') + (r.tasks.length ? ' لو تبيها مهام، راجع السطور واختر منها.' : '') + bad + '<div class="acts">' + (r.tasks.length ? '<button type="button" data-rv>راجع السطور</button>' : '') + (r.raw ? '<button type="button" data-raw>النص اللي قريته</button>' : '') + '</div><small class="muted">اكتب لي مع الملف وش هو، مثل «هذا جدولي» أو «هذي مقاضي»، وأفهمه أسرع.</small>';
     else m.innerHTML = 'لقيت <b>' + list.join('، ') + '</b>.' + bad + '<div class="acts"><button type="button" data-rv>راجعها وأضفها</button><button type="button" data-raw>النص اللي قريته</button></div>';
+    const cf = !list.length && files.length === 1 && /\.(csv|tsv|txt)$/i.test(files[0].name) && window.MWCards ? await F.textOf(files[0]) : ''; if (cf && Cards.build(Cards.parse(cf)).cards.length > 2) { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'حوّلها بطاقات مذاكرة'; b.onclick = () => MWCards.import(cf, files[0].name); (m.querySelector('.acts') || m).prepend(b); }
     const b1 = m.querySelector('[data-rv]'), b2 = m.querySelector('[data-raw]'); if (b1) b1.onclick = () => openReview(r);
     if (b2) b2.onclick = () => { const o = m.querySelector('.rd-raw'); if (o) return o.remove(); const p = document.createElement('pre'); p.className = 'rd-raw'; p.dir = 'auto'; p.textContent = r.raw.slice(0, 4000); m.appendChild(p); };
     if (list.length) openReview(r);

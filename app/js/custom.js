@@ -122,6 +122,8 @@
       colors: (name, list, cur) => { const own = cur && !list.includes(cur); return list.map(c => '<label><input type="radio" name="' + name + '" value="' + c + '"' + (c === cur ? ' checked' : '') + '><i style="background:' + c + '"></i></label>').join('') + '<span class="sw-own" title="لون من اختيارك"><input type="radio" name="' + name + '" value="' + (own ? esc(cur) : '') + '" tabindex="-1" aria-hidden="true"' + (own ? ' checked' : '') + '><i' + (own ? ' style="background:' + esc(cur) + '"' : '') + '></i><input type="color" data-own value="' + esc(own ? cur : '#ff5fa2') + '" aria-label="لون من اختيارك"></span>'; },
       // لون فاتح؟ نكتب فوقه بغامق
       light: c => { const n = parseInt(String(c || '').slice(1), 16) || 0; return ((n >> 16) * 299 + (n >> 8 & 255) * 587 + (n & 255) * 114) / 1000 > 175; },
+      // نافذة لقسم: عنصر واحد لكل اسم، وبلون القسم
+      sheet: (id, cls, hue) => { let d = document.getElementById(id); if (!d) { d = document.createElement('dialog'); d.id = id; document.body.appendChild(d); } d.className = 'sheet sec ' + (cls || ''); d.style.setProperty('--wch', hue || 'var(--coral)'); return d; },
       toast: (t, undo) => { const el = $('#toast'); if (!el) return; el.textContent = t; if (undo) { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'تراجع'; b.onclick = () => { el.classList.remove('show'); undo(); }; el.append(' ', b); } el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), undo ? 6000 : Math.max(2200, t.length * 60)); }
     }
   };

@@ -68,6 +68,10 @@
     type: '<path d="M5 6V4h14v2M12 4v16M9 20h6"/>',
     phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
     sliders: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
+    cards: '<rect x="3" y="8" width="13" height="12" rx="2.5"/><path d="M8 4.500h10.500A2.500 2.500 0 0 1 21 7v9"/><path d="M7 13h5"/>',
+    dumb: '<path d="M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12"/>',
+    upload: '<path d="M12 15V4M7.500 8 12 3.500 16.500 8M4 15v3.500A1.500 1.500 0 0 0 5.500 20h13a1.500 1.500 0 0 0 1.500-1.500V15"/>',
+    speaker: '<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>',
     image: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>'
   };
   window.MWI = name => '<svg class="wi" viewBox="0 0 24 24" aria-hidden="true">' + (P[name] || P.spark) + '</svg>';

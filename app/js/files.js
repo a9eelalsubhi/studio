@@ -6,7 +6,7 @@
   'use strict';
   const CDN = 'https://cdn.jsdelivr.net/npm/', CF = 'https://cdnjs.cloudflare.com/ajax/libs/', ORT = CDN + 'onnxruntime-web@1.22.0/dist/', OCR = '../engine/ocr/';
   const LIBS = {
-    ort: ORT + 'ort.wasm.min.js', ocr: OCR + 'ocr.js?v=24', tess: CDN + 'tesseract.js@5.1.1/dist/tesseract.min.js',
+    ort: ORT + 'ort.wasm.min.js', ocr: OCR + 'ocr.js?v=25', tess: CDN + 'tesseract.js@5.1.1/dist/tesseract.min.js',
     pdf: CF + 'pdf.js/3.11.174/pdf.min.js', pdfw: CF + 'pdf.js/3.11.174/pdf.worker.min.js', xlsx: CF + 'xlsx/0.18.5/xlsx.full.min.js', docx: CF + 'mammoth/1.6.0/mammoth.browser.min.js'
   };
   const loaded = {}, pad = n => String(n).padStart(2, '0');
@@ -193,5 +193,5 @@
     if (/^text\//.test(ty) || /\.(txt|md|text)$/.test(n)) { const t = await textOf(file); return /BEGIN:VCALENDAR/.test(t) ? { ics: readICS(t) } : { rows: linesOf(t) }; }
     throw new Error(/\.(doc|ppt|rtf|pages|numbers)$/.test(n) ? 'old' : 'type');
   }
-  window.FileText = { extract, linesOf, csv, htmlRows, readICS, ocr, toCanvas, ACCEPT: 'image/*,.pdf,.ics,.csv,.tsv,.xlsx,.xlsm,.xls,.ods,.txt,.md,.docx,.pptx,.html' };
+  window.FileText = { extract, textOf, linesOf, csv, htmlRows, readICS, ocr, toCanvas, ACCEPT: 'image/*,.pdf,.ics,.csv,.tsv,.xlsx,.xlsm,.xls,.ods,.txt,.md,.docx,.pptx,.html' };
 })();

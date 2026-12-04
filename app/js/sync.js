@@ -85,6 +85,8 @@
         Z.forEach((x, i) => { if (!got.has(x.id) || out.includes(x.id)) return; const p = i ? out.indexOf(Z[i - 1].id) : -1; out.splice(i && p < 0 ? out.length : p + 1, 0, x.id); });
         return out.map(k => got.get(k));
       }
+      // مجموعات التمرين «80x8»: كل خانة لحالها، والتكرار فيها مقصود
+      if ([...m, ...t].every(x => typeof x === 'string' && /^[\d.]+x[\d.]+/.test(x))) return Array.from({ length: Math.max(m.length, t.length) }, (_, i) => m[i] === undefined || m[i] === B[i] ? t[i] === undefined ? m[i] : t[i] : m[i]);
       if ([...m, ...t].every(x => typeof x === 'string')) return [...new Set([...m.filter(x => t.includes(x) || !B.includes(x)), ...t.filter(x => !B.includes(x))])];
       if (m.length === t.length && m.length === B.length) return m.map((x, i) => m3(B[i], x, t[i], o, path + '/' + i));
       return o.theirs ? t : m;
@@ -96,9 +98,12 @@
     }
     // عداد العادات (كاسات الماء): زيادة الجهازين تنجمع
     if (/^\/habitLog\//.test(path) && typeof m === 'number' && typeof t === 'number') return b === undefined ? Math.max(m, t) : Math.max(0, m + t - (+b || 0));
+    // عدّادات البطاقات والحفظ: «كم سوى اليوم» من الجهازين تنجمع
+    if (/\/day\/[nr]\//.test(path) && typeof m === 'number' && typeof t === 'number') return o.nob ? Math.max(m, t) : m + t - (+b || 0);
+    if (/\/log\/[\d-]+$/.test(path) && [m, t].every(x => /^[\d.]+(?:\|[\d.]+)+$/.test(x))) { const A = m.split('|'), Z = t.split('|'), O = String(b || '').split('|'); return A.map((x, i) => Math.round((o.nob ? Math.max(+x, +Z[i] || 0) : Math.max(0, +x + (+Z[i] || 0) - (+O[i] || 0))) * 1000) / 1000).join('|'); }
     return o.theirs ? t : m;
   }
-  const merge = (b, m, t, o) => m3(b || undefined, m, t, o || {}, '');
+  const merge = (b, m, t, o) => m3(b || undefined, m, t, Object.assign({ nob: !b }, o), '');
   const strip = d => { const o = Object.assign({}, d); S.META.concat('_w').forEach(k => delete o[k]); return o; };
 
   // آخر نسخة اتفقنا عليها مع السحابة (نص). تنحفظ في ذاكرة الملفات عشان ما تاخذ من مساحة المتصفح
