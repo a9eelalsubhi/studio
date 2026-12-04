@@ -219,3 +219,6 @@ input::placeholder { line-height: inherit; overflow: visible; }
 .dz-srow { display: flex; gap: 6px; align-items: stretch; } .dz-srow .dz-sec { flex: 1; min-width: 0; width: auto; }
 .dz-pinb { width: 46px; flex-shrink: 0; display: grid; place-items: center; border: 1px solid transparent; border-radius: 16px; background: rgba(255, 255, 255, .03); color: var(--dz-ink3); cursor: pointer; transition: background .2s, color .2s; }
 .dz-pinb .wi { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; width: 20px; height: 20px; } .dz-pinb:hover { color: var(--dz-ink); border-color: rgba(255, 255, 255, .2); } .dz-pinb.on { background: var(--dz-acc); color: #06172f; }
+
+.dz-swb { background: none; border: 0; padding: 9px 4px; cursor: pointer; }
+.dz-swb .dz-sw { display: block; }

@@ -147,6 +147,7 @@
         }
         if (!S.data._dirty && row) break;
         if (!wanted && trivial()) break; // زائر يتفرج على الاستوديو بس: ما نرفع شي لين يعدّل أو ياخذ رابطه
+        if (!row && !S.data.seen) S.data.seen = {}; // موقع جديد: بصمته لعدّادات pulse.js
         setState('syncing');
         const at = changes, w = b64u(crypto.getRandomValues(new Uint8Array(9))), text = JSON.stringify(strip(S.data));
         tried = { w, text }; S.putFile('sync-tried', { k: id, w, text }).catch(() => { }); // لو تقفلت الصفحة قبل ما يوصل الرد نعرف إنها رفعتنا
@@ -278,7 +279,7 @@
       const o = S.outside(); if (o) try { const L = JSON.parse(o.last), C = JSON.parse(o.cur); if (C._k === S.data._k) { const meta = {}; S.META.forEach(k => { if (C[k] !== undefined) meta[k] = C[k]; }); S.blend(Object.assign(merge(strip(L), strip(S.data), strip(C)), meta)); } } catch (e) { } S.data._dirty = true; S.data._updated = new Date().toISOString(); });
     S.onChange(() => { if (!applying && id) push(); });
     if (!(root.crypto && crypto.subtle)) { setState('error'); return true; }
-    const fromLink = keyFromHash(); let saved = ls.get(K_LS);
+    const fromLink = keyFromHash(); root.Sync.owner = !!(fromLink || S.data._rev); let saved = ls.get(K_LS);
     // بيانات في الجهاز بدون مفتاح، والرابط لشخص ثاني: نعطيها مفتاحها عشان ما تنخلط
     if (!saved && fromLink && !S.data._k && !ls.get(JOINED) && !trivial()) { saved = b64u(crypto.getRandomValues(new Uint8Array(16))); ls.set(K_LS, saved); await bind(saved); S.data._k = id; S.data._dirty = true; S.persist(); }
     if (isApp() && fromLink) ls.set(ICON, fromLink);

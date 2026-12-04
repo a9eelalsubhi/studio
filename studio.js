@@ -42,7 +42,7 @@
   function go(i) {
     step = Math.max(0, Math.min(STEPS.length - 1, i)); seen.add(step); renderSteps();
     des.render(view()); $('#panel').scrollTop = 0;
-    if (STEPS[step][0] === 'go') celebrate();
+    if (STEPS[step][0] === 'go') { celebrate(); if (A.Pulse) A.Pulse.done(); }
     if (STEPS[step][0] !== 'secs') showHome();
   }
   $('#steps').addEventListener('click', e => { const b = e.target.closest('[data-step]'); if (b) { look = 'theme'; go(+b.dataset.step); } });
@@ -71,8 +71,11 @@
     des.seed();
     if (!started) { started = true; hero(); setInterval(hero, 4200); }
     try { $('#devUrl').textContent = A.location.host + A.location.pathname.replace(/index\.html$/, ''); } catch (e) { }
-    renderSteps(); des.render(view());
+    renderSteps(); des.render(view()); cntT();
   }
+  // «لا تحسبني»
+  const cnt = $('#cntBtn'), cntT = () => { if (A && A.Pulse) { cnt.hidden = false; cnt.textContent = A.Pulse.on ? 'لا تحسبني' : 'رجّعني للعدد'; } };
+  cnt.onclick = () => { if (!A || !A.Pulse) return; toast(A.Pulse.toggle() ? 'رجعنا نحسبك ضمن العدد' : 'تم، ما عاد نحسبك'); cntT(); };
   frame.addEventListener('load', ready);
   setTimeout(ready, 600);
 })();

@@ -224,6 +224,7 @@
         '<div class="dz-set"><div><b>مواعيدك في تقويم جوالك</b><small>ملف واحد فيه مواعيدك الجاية مع التنبيه</small></div><button type="button" class="dz-btn dz-gh dz-sm" data-dz="proxy" data-v="btnIcsAll">تنزيل</button></div>' +
         '<div class="dz-set"><div><b>نسخة احتياطية</b><small>نزّل نسخة من بياناتك كل فترة</small></div><div class="dz-row"><button type="button" class="dz-btn dz-gh dz-sm" data-dz="proxy" data-v="btnExport">تنزيل</button><label class="dz-btn dz-gh dz-sm">استرجاع<input type="file" data-dz-in="import" accept="application/json" hidden></label></div></div>' +
         '<div class="dz-set"><div><b>الشكل الافتراضي</b><small>يرجع الألوان والخلفية زي البداية، وأقسامك تبقى</small></div><button type="button" class="dz-btn dz-gh dz-sm" data-dz="resetlook">رجّعه</button></div>' +
+        (A.Pulse ? '<div class="dz-set"><div><b>احسبني ضمن العدد</b><small>نعدّ كم موقع انسوى وأي الأقسام تنستخدم، بأرقام مجهولة. اللي تكتبه ما نشوفه.</small></div><button type="button" role="switch" class="dz-swb" data-dz="count" data-v="1" aria-checked="' + A.Pulse.on + '" aria-label="احسبني ضمن العدد">' + sw(A.Pulse.on) + '</button></div>' : '') +
         '<p class="dz-hint" style="text-align:center">مدار · يشتغل بدون نت · بياناتك لك</p>';
     }
 
@@ -355,6 +356,7 @@
         case 'citysave': { const i = q('[data-dz-in="city"]'), oi = A.document.getElementById('cityInput'), os = A.document.getElementById('citySave'); if (!i || !oi || !os) return; oi.value = i.value; os.click(); setTimeout(re, 1500); return; }
         case 'delhab': { if ((D().habits || []).length <= 1) return toast('خلّ عادة وحدة على الأقل'); D().habits = D().habits.filter(h => h.id !== v); save(); return re(); }
         case 'addhab': { const i = q('[data-dz-in="habname"]'), n = i && i.value.trim(); if (!n) return; (D().habits = D().habits || []).push({ id: 'h' + Date.now().toString(36), name: n, icon: 'c-personal', type: 'check' }); save(); toast('ضفت «' + n + '»'); return re(); }
+        case 'count': { toast(A.Pulse.toggle() ? 'رجعنا نحسبك ضمن العدد' : 'تم، ما عاد نحسبك'); return reKeep('count', v); }
         case 'proxy': { const t = A.document.getElementById(v); t && t.click(); return; }
         case 'resetlook': { if (!confirm('ترجع الشكل الافتراضي؟ أقسامك وبياناتك تبقى.')) return; const hid = T().hidden; D().theme = { hidden: hid }; save(); toast('رجع الشكل الافتراضي'); return re(); }
       }

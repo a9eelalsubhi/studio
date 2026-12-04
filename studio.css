@@ -232,6 +232,8 @@ a { color: inherit; }
 .soc-l.s-tiktok { background: #000; } .soc-l.s-x { background: #000; } .soc-l.s-youtube { background: #ff0000; border-color: transparent; } .soc-l.s-instagram { background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fd5949 45%, #d6249f 60%, #285aeb 90%); border-color: transparent; }
 .soc-l:hover { transform: translateY(-2px); }
 .mk-foot { text-align: center; color: var(--ink3); font-size: 13px; margin-top: 22px; }
+.mk-cnt { margin: 8px auto 0; max-width: 60ch; line-height: 1.9; text-wrap: balance; color: var(--ink2); }
+.mk-cnt button { background: none; border: 0; padding: 6px 4px; color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
 @media (max-width: 760px) {
   .top { flex-wrap: wrap; gap: 10px; }
   .creator img { height: 54px; }
