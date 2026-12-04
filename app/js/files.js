@@ -6,7 +6,7 @@
   'use strict';
   const CDN = 'https://cdn.jsdelivr.net/npm/', CF = 'https://cdnjs.cloudflare.com/ajax/libs/', ORT = CDN + 'onnxruntime-web@1.22.0/dist/', OCR = '../engine/ocr/';
   const LIBS = {
-    ort: ORT + 'ort.wasm.min.js', ocr: OCR + 'ocr.js?v=27', tess: CDN + 'tesseract.js@5.1.1/dist/tesseract.min.js',
+    ort: ORT + 'ort.wasm.min.js', ocr: OCR + 'ocr.js?v=28', tess: CDN + 'tesseract.js@5.1.1/dist/tesseract.min.js',
     pdf: CF + 'pdf.js/3.11.174/pdf.min.js', pdfw: CF + 'pdf.js/3.11.174/pdf.worker.min.js', xlsx: CF + 'xlsx/0.18.5/xlsx.full.min.js', docx: CF + 'mammoth/1.6.0/mammoth.browser.min.js'
   };
   const loaded = {}, pad = n => String(n).padStart(2, '0');

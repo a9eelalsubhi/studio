@@ -378,14 +378,14 @@ html[data-tone="light"] .lg-i { color: rgba(40, 30, 25, .7); } html[data-tone="l
 
 /* ---------- صناع المحتوى ---------- */
 .cr-list { display: flex; flex-direction: column; gap: 6px; }
-.cr-a { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 14px; background: linear-gradient(90deg, color-mix(in srgb, var(--pc) 16%, transparent), rgba(var(--tint-rgb), .03) 75%); border: 1px solid color-mix(in srgb, var(--pc) 24%, transparent); }
+.cr-a { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 14px; background: linear-gradient(90deg, color-mix(in srgb, var(--pc) 16%, transparent), rgba(var(--tint-rgb), .03) 75%); border: 1px solid color-mix(in srgb, var(--pc) 24%, transparent); }
 .cr-g { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; font: 800 12px/1 Almarai, sans-serif; letter-spacing: .02em; color: #0d1326; background: var(--pc); flex-shrink: 0; direction: ltr; }
-.cr-t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.cr-t { flex: 1 0 auto; max-width: 46%; min-width: 0; display: flex; flex-direction: column; }
 .cr-t b { font-size: 13.5px; direction: ltr; text-align: end; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cr-t small { font-size: 12px; color: var(--ink-3); }
-.cr-n { display: flex; flex-direction: column; align-items: flex-end; min-width: 58px; }
+.cr-n { display: flex; flex-direction: column; align-items: flex-end; min-width: 46px; } .cr-a .w-x { margin-inline: -8px; }
 .cr-n b { font-size: 16px; font-variant-numeric: tabular-nums; } .cr-n small { font-size: 12px; color: var(--ink-3); }
 .cr-n small.up { color: var(--mint, #7be0a6); } .cr-n small.down { color: var(--bad, #ff7a7a); }
-.cr-sp { width: 64px; height: 22px; flex-shrink: 0; } .cr-sp polyline { fill: none; stroke: var(--pc); stroke-width: 1.8; vector-effect: non-scaling-stroke; }
+.cr-sp { flex: 0 1 64px; width: 64px; min-width: 0; height: 22px; } .cr-sp polyline { fill: none; stroke: var(--pc); stroke-width: 1.8; vector-effect: non-scaling-stroke; }
 .cr-k { font-size: 12.5px; color: var(--ink-2); } .cr-k summary { cursor: pointer; color: var(--wc); } .cr-k ol { margin: 6px 0; padding-inline-start: 18px; line-height: 1.8; } .cr-k a { color: var(--wc); }
 
 .cr-g svg { width: 18px; height: 18px; fill: currentColor; }

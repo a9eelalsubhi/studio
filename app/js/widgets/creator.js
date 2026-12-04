@@ -25,7 +25,7 @@
   function spark(a) {
     const ks = Object.keys(a.hist || {}).sort().slice(-30); if (ks.length < 2) return '';
     const v = ks.map(k => a.hist[k]), mn = Math.min(...v), mx = Math.max(...v), W = 80, H = 24;
-    const pts = v.map((x, i) => (W - i / (v.length - 1) * W).toFixed(1) + ',' + (mx === mn ? H / 2 : H - (x - mn) / (mx - mn) * H).toFixed(1)).join(' ');
+    const pts = v.map((x, i) => (i / (v.length - 1) * W).toFixed(1) + ',' + (mx === mn ? H / 2 : H - (x - mn) / (mx - mn) * H).toFixed(1)).join(' ');
     return '<svg class="cr-sp" viewBox="0 -2 80 28" preserveAspectRatio="none"><polyline points="' + pts + '"/></svg>';
   }
 
