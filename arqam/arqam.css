@@ -47,7 +47,7 @@ h2 { font-size: 17px; font-weight: 800; margin: 0 0 2px; }
 .xax { grid-column: 2; display: flex; justify-content: space-between; color: var(--ink3); font-size: 12px; padding-top: 6px; }
 
 .rows { list-style: none; margin: 0; padding: 0; } .rows li { padding: 9px 0; }
-.rows .l { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 5px; } .rows .l small { color: var(--ink3); font-size: 13px; margin-inline-start: 8px; }
+.rows .l { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 5px; } .rows .l small { color: var(--ink3); font-size: 13px; margin-right: 8px; }
 .rows .num { font-size: 16px; }
 table { width: 100%; border-collapse: collapse; } th { color: var(--ink2); font-weight: 400; font-size: 13px; text-align: start; padding: 4px 0; } td { padding: 9px 0; border-top: 1px solid var(--line); } td + td, th + th { text-align: end; width: 24%; }
 .split { display: flex; gap: 2px; height: 28px; margin: 4px 0 12px; } .split i { border-radius: 4px; }
@@ -59,5 +59,5 @@ table { width: 100%; border-collapse: collapse; } th { color: var(--ink2); font-
 details { margin-top: 14px; } summary { cursor: pointer; color: var(--ink2); padding: 10px 0; } .scr { max-height: 340px; overflow: auto; }
 footer { color: var(--ink3); font-size: 13px; line-height: 1.9; margin-top: 22px; max-width: 72ch; }
 .gate { max-width: 400px; margin: 18vh auto 0; text-align: center; } .gate p { color: var(--ink2); } .gate form { display: flex; gap: 8px; } .gate input { flex: 1; min-width: 0; background: var(--card); border: 1px solid #5a5680; border-radius: 14px; padding: 12px 14px; font-size: 16px; } .gate button { background: var(--gold); color: #140f2c; font-weight: 800; border: 0; border-radius: 14px; padding: 0 20px; }
-@media (max-width: 760px) { .card .seg { flex-wrap: wrap; border-radius: 24px; } .card .seg button { flex: 1 1 auto; } .top, .grid { grid-template-columns: minmax(0, 1fr); } .secs { columns: 1; } .card { padding: 18px 16px; } .seg button { padding: 0 14px; } .big dl { gap: 8px; } }
+@media (max-width: 760px) { .card .seg:has([data-sec]) { display: grid; grid-template-columns: 1fr 1fr; border-radius: 24px; } .top, .grid { grid-template-columns: minmax(0, 1fr); } .secs { columns: 1; } .card { padding: 18px 16px; } .seg button { padding: 0 14px; } .big dl { gap: 8px; } }
 @media (prefers-reduced-motion: reduce) { .upd.on svg { animation-duration: 3s; } }
