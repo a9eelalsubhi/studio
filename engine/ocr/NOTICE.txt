@@ -1,0 +1,10 @@
+Text recognition models (det.onnx, rec.onnx, dict.txt)
+  PP-OCRv5 mobile detection and Arabic PP-OCRv5 mobile recognition, by PaddlePaddle / PaddleOCR.
+  https://github.com/PaddlePaddle/PaddleOCR
+  Copyright (c) PaddlePaddle Authors. Licensed under the Apache License, Version 2.0.
+  http://www.apache.org/licenses/LICENSE-2.0
+  ONNX conversions taken from https://github.com/PT-Perkasa-Pilar-Utama/ppu-paddle-ocr-models
+  The model files are used unmodified.
+
+Runtime (loaded from jsDelivr, not bundled here)
+  ONNX Runtime Web, by Microsoft. MIT License. https://github.com/microsoft/onnxruntime

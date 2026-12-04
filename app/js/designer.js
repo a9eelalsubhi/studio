@@ -41,8 +41,7 @@
   const ICON_FG = ['#ffffff', '#ffd28a', '#7fb8ff', '#ff8fc7', '#7be0a6', '#1a1a2e'];
   const CATSUI = [['deen', 'أذكاري', '🕌', 'تسبيح، ورد، أذكار، كهف، صيام، قبلة'], ['prod', 'إنتاجيتي', '⏱️', 'تركيز، أهم 3، خطة الأسبوع، أهداف'], ['health', 'صحتي', '💪', 'ماء، نوم، خطوات، أدوية، وزن'], ['money', 'فلوسي', '💰', 'مصاريف، ميزانية، راتب، اشتراكات'],
     ['fun', 'هواياتي', '🎉', 'مباريات، كتب، عجلة، عداد، ذكريات'], ['life', 'حياتي', '🏠', 'مقاضي، طقس، سيارة، وثائق'], ['study', 'دراستي', '🎓', 'محاضرات، اختبار، جدول، معدل'], ['creator', 'صناع المحتوى', '🎬', 'متابعين، جدول نشر، سكربت، إعلانات']];
-  const HOME_BLKS = [['next', 'يومك', 'أقرب موعد، وكل اللي عليك اليوم', 'spark'], ['day', 'جدول اليوم', 'مواعيدك مع أوقات الصلاة', 'clock'], ['habits', 'العادات', 'أذكارك وقرآنك ورياضتك كل يوم', 'check'], ['tasks', 'المهام', 'اكتبها واشطبها', 'three'], ['pray', 'الصلاة', 'مواقيت مدينتك بطريقة أم القرى', 'crescent'], ['cal', 'التقويم', 'الشهر كامل، هجري وميلادي', 'week'], ['hadith', 'حديث اليوم', 'حديث صحيح كل يوم', 'book'], ['lec', 'المحاضرات', 'جدول مذاكرتك ومراجعتك', 'cap'], ['exam', 'الامتحان', 'كم باقي على أقرب اختبار', 'exam']];
-  const GROUPS = [['home', 'الرئيسية', '🏡']].concat(CATSUI, [['basic', 'أساسي', '📝']]);
+  const GROUPS = CATSUI.concat([['basic', 'أساسي', '📝']]);
   const SVG = {
     safari: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>',
     chrome: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M12 8.5h8.2M9 13.8 4.9 6.6M15 13.8l-4.1 7.1"/></svg>',
@@ -77,37 +76,30 @@
 
     // ---------- الأقسام: كلها في قائمة وحدة، وكل قسم له زر تشغيل ----------
     const hid = () => T().hidden || ['lec', 'exam'];
-    const typesOf = c => Object.keys(A.MW.all()).filter(k => A.MW.get(k).cat === c);
+    const blks = c => A.MW.blocks().filter(b => b.page === c && (b.id !== 'exam' || b.on)); // «الامتحان» القديم: عدّاد الاختبارات يكفي عنه
+    const typesOf = c => Object.keys(A.MW.all()).filter(k => A.MW.get(k).cat === c && (k !== 'lectures' || isOn(k) || hid().includes('lec')));
     const isOn = t => (D().widgets || []).some(w => w.type === t);
-    // القسم اللي ينطفي ينحفظ باللي فيه، ولو رجّعه يرجع زي ما كان
-    function turn(t, on) {
-      if (on === isOn(t)) return null;
-      const box = D().offW = D().offW || {};
-      if (!on) { const now = D().widgets.filter(w => w.type === t), had = (box[t] || []).filter(x => !now.some(w => w.id === x.id)); box[t] = now.concat(had); D().widgets = D().widgets.filter(w => w.type !== t); return null; }
-      const back = (box[t] || []).filter(x => !(D().widgets || []).some(w => w.id === x.id)); delete box[t];
-      if (back && back.length) { D().widgets = (D().widgets || []).concat(back); return back[0]; }
-      return addWidget(t);
-    }
-    const grpOn = c => c === 'home' ? HOME_BLKS.filter(([id]) => !hid().includes(id)).length : typesOf(c).filter(isOn).length;
-    const grpAll = c => c === 'home' ? HOME_BLKS.length : typesOf(c).length;
-    function turnGroup(c, on) { if (c === 'home') T().hidden = on ? [] : HOME_BLKS.map(x => x[0]); else typesOf(c).forEach(t => turn(t, on)); }
-    // موقع جديد: كل الأقسام مضافة، وهو يطفي اللي ما يبيه
+    const turn = (t, on) => A.Put.turn(t, on);
+    const setHid = h => { T().hidden = h; };
+    const grpOn = c => blks(c).filter(b => b.on).length + typesOf(c).filter(isOn).length;
+    const grpAll = c => blks(c).length + typesOf(c).length;
+    function turnGroup(c, on) { const b = blks(c).map(x => x.id); setHid(hid().filter(x => !b.includes(x)).concat(on ? [] : b)); typesOf(c).forEach(t => turn(t, on)); }
+    // موقع جديد: كل الأقسام مضافة في صفحاتها والرئيسية فاضية، وهو يختار لها
     function seed() {
       const d = D(); if (d.seeded || (d.widgets || []).length || (d.name || '').trim() || d.events.length || d.tasks.length) return;
-      d.seeded = 1; GROUPS.forEach(([c]) => turnGroup(c, true)); save();
+      d.seeded = 1; d.homeV = 1; setHid(['exam']); GROUPS.forEach(([c]) => turnGroup(c, true)); save();
     }
     const sw = on => '<i class="dz-sw' + (on ? ' on' : '') + '" aria-hidden="true"></i>';
     function secs() {
       const all = GROUPS.reduce((s, [c]) => s + grpAll(c), 0), on = GROUPS.reduce((s, [c]) => s + grpOn(c), 0);
-      const row = (act, id, name, hint, pic, hue, v) => '<button type="button" role="switch" class="dz-sec' + (v ? ' on' : '') + '" data-dz="' + act + '" data-v="' + id + '" aria-checked="' + v + '" style="--wc:' + hue + '"><span class="dz-pic">' + pic + '</span><span class="dz-ct"><b>' + esc(name) + '</b><small>' + esc(hint) + '</small></span>' + sw(v) + '</button>';
-      return '<h2>الأقسام</h2><p class="dz-lead">' + (on === all ? 'كل الأقسام شغالة في موقعك. طفّ اللي ما تبيه، وترجعه متى ما بغيت.' : 'شغّل اللي تبيه وطفّ الباقي. لو رجّعت قسم، يرجع باللي كتبته فيه.') + '</p>' +
+      const row = (act, id, name, hint, pic, hue, v, pid) => '<div class="dz-srow"><button type="button" role="switch" class="dz-sec' + (v ? ' on' : '') + '" data-dz="' + act + '" data-v="' + id + '" aria-checked="' + v + '" style="--wc:' + hue + '"><span class="dz-pic">' + pic + '</span><span class="dz-ct"><b>' + esc(name) + '</b><small>' + esc(hint) + '</small></span>' + sw(v) + '</button><button type="button" class="dz-pinb' + (v && pid && A.MW.isPinned(pid) ? ' on' : '') + '" data-dz="pin" data-v="' + act + ':' + id + '" aria-pressed="' + !!(v && pid && A.MW.isPinned(pid)) + '" aria-label="' + esc(name) + ' في الرئيسية" title="في الرئيسية">' + A.MWI('home') + '</button></div>';
+      return '<h2>الأقسام</h2><p class="dz-lead">' + (on === all ? 'كل الأقسام شغالة في صفحاتها. طفّ اللي ما تبيه، وزر البيت يحط القسم في رئيستك.' : 'شغّل اللي تبيه وطفّ الباقي، ويرجع باللي كتبته فيه. وزر البيت يحط القسم في رئيستك.') + '</p>' +
         '<div class="dz-sum"><span><b>' + NUM(on) + '</b> من ' + NUM(all) + ' شغالة</span>' + (on < all ? '<button type="button" class="dz-btn dz-gh dz-sm" data-dz="allon">شغّل الكل</button>' : '') + (mode === 'app' ? '<button type="button" class="dz-btn dz-gh dz-sm" data-dz="arrange">' + SVG.arrange + 'رتّبها</button>' : '') + '</div>' +
-        '<nav class="dz-jump" aria-label="المجموعات">' + GROUPS.map(([c, n, ic]) => '<button type="button" data-dz="jump" data-v="' + c + '"' + (c === (open || 'home') ? ' class="on"' : '') + '><span aria-hidden="true">' + ic + '</span>' + n + '</button>').join('') + '</nav>' +
+        '<nav class="dz-jump" aria-label="المجموعات">' + GROUPS.map(([c, n, ic]) => '<button type="button" data-dz="jump" data-v="' + c + '"' + (c === (open || GROUPS[0][0]) ? ' class="on"' : '') + '><span aria-hidden="true">' + ic + '</span>' + n + '</button>').join('') + '</nav>' +
         GROUPS.map(([c, n, ic]) => {
           const k = grpOn(c), m = grpAll(c);
           return '<section class="dz-grp" data-grp="' + c + '"><header><h3><span aria-hidden="true">' + ic + '</span>' + n + '<small>' + NUM(k) + ' من ' + NUM(m) + '</small></h3><button type="button" class="dz-all" data-dz="grp" data-v="' + c + '">' + (k === m ? 'طفّ الكل' : 'شغّل الكل') + '</button></header>' +
-            (c === 'home' ? HOME_BLKS.map(([id, t, h, i]) => row('blk', id, t, h, A.MWI(i), 'var(--dz-acc)', !hid().includes(id))).join('')
-              : typesOf(c).map(t => { const d = A.MW.get(t), w = (D().widgets || []).find(x => x.type === t); return row('wt', t, (w && w.title) || d.title, d.hint, A.MWArt(t) || A.MWI(d.icon), d.hue, !!w); }).join('')) + '</section>';
+            (blks(c).map(b => row('blk', b.id, b.name, b.hint, A.MWArt(b.id) || A.MWI(b.icon), A.MWHue(b.id) || 'var(--dz-acc)', b.on, b.id)).join('') + typesOf(c).map(t => { const d = A.MW.get(t), w = (D().widgets || []).find(x => x.type === t); return row('wt', t, (w && w.title) || d.title, d.hint, A.MWArt(t) || A.MWI(d.icon), d.hue, !!w, w && w.id); }).join('')) + '</section>';
         }).join('');
     }
     const scroller = () => root.scrollHeight > root.clientHeight + 4 && /auto|scroll/.test(doc.defaultView.getComputedStyle(root).overflowY) ? root : null;
@@ -274,12 +266,6 @@
       if (W.qrcode) return go();
       const s = doc.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js'; s.onload = go; doc.head.appendChild(s);
     }
-    function addWidget(type) {
-      const def = A.MW.get(type); if (!def) return null;
-      const w = { id: 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), type, title: def.title, col: 2, page: def.cat };
-      if (def.init) def.init(w, Object.assign({}, A.MW.util, { D: D() }));
-      (D().widgets = D().widgets || []).push(w); return w;
-    }
     function showPage(pg) { try { const h = A.location.hash.match(/&k=[^&]*/); const want = '#/' + pg + (h ? h[0] : ''); if (A.location.hash !== want) A.location.hash = want; } catch (e) { } }
     function flash(id) {
       setTimeout(() => {
@@ -332,9 +318,10 @@
         // الأقسام
         case 'jump': return jump(v);
         case 'allon': GROUPS.forEach(([c]) => turnGroup(c, true)); save(); toast('شغّلت كل الأقسام'); return re();
-        case 'grp': { const on = grpOn(v) < grpAll(v); turnGroup(v, on); save(); toast((on ? 'شغّلت «' : 'طفّيت «') + catName(v) + '»'); showPage(on || v === 'home' ? v : 'home'); return reKeep(a, v); }
+        case 'grp': { const on = grpOn(v) < grpAll(v); turnGroup(v, on); save(); toast((on ? 'شغّلت «' : 'طفّيت «') + catName(v) + '»'); showPage(on ? v : 'home'); return reKeep(a, v); }
         case 'wt': { const on = !isOn(v), w = turn(v, on), c = A.MW.get(v).cat; save(); showPage(w ? w.page || c : grpOn(c) ? c : 'home'); if (w) flash(w.id); return reKeep(a, v); }
-        case 'blk': { const h = hid(); T().hidden = h.includes(v) ? h.filter(x => x !== v) : h.concat(v); save(); showPage('home'); return reKeep(a, v); }
+        case 'blk': { const h = hid(); T().hidden = h.includes(v) ? h.filter(x => x !== v) : h.concat(v); save(); const p = A.MW.homeOf(v); showPage(h.includes(v) || grpOn(p) ? p : 'home'); if (h.includes(v)) flash(v); return reKeep(a, v); }
+        case 'pin': { const [k, t] = v.split(':'), w = k === 'wt' && A.Put.need(t).w, id = w ? w.id : t, on = !A.MW.isPinned(id); A.MW.pin(id, on); save(); showPage('home'); if (on) flash(id); toast(on ? 'حطيته في الرئيسية ✓' : 'شلته من الرئيسية'); return reKeep(a, v); }
         case 'cards': T().cards = v; save(); return re();
         case 'arrange': return o.onArrange && o.onArrange();
         // الثيم والخلفية

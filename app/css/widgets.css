@@ -598,3 +598,24 @@ dialog.rv .rv-i .rv-sm { flex: 0 0 64px; width: 64px; }
 .msg .acts a.act-link { font-size: 12.5px; padding: 5px 11px; border-radius: 8px; border: 1px solid var(--line-2); color: var(--ink); text-decoration: none; display: inline-flex; align-items: center; gap: 4px; background: rgba(255, 255, 255, .06); }
 .msg .acts a.act-link:hover { background: var(--hover); }
 .msg.bot { white-space: normal; }
+/* المراجعة: اسم العنصر بسطر وتفاصيله تحته، والتاريخ بأرقام إنجليزية */
+dialog.rv { --wc: var(--coral); }
+dialog.rv .rv-i { flex-wrap: nowrap; align-items: flex-start; gap: 10px; padding: 10px; position: relative; }
+dialog.rv .rv-i.low { background: color-mix(in srgb, var(--warn, #ffc857) 12%, transparent); }
+dialog.rv .rv-i > input[type=checkbox] { margin-top: 10px; }
+.rv-c { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
+.rv-r { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+dialog.rv .rv-c > input[data-f] { width: 100%; font-weight: 700; }
+dialog.rv .rv-r > * { flex: 0 1 auto; margin: 0; }
+dialog.rv .rv-r .w-date { flex-direction: row; min-height: 38px; font-size: 13.5px; color: var(--ink); border-style: solid; border-color: var(--line-2, rgba(255, 255, 255, .16)); }
+dialog.rv .rv-r .w-date input { width: 100%; padding: 0; }
+dialog.rv .rv-r input.rv-sm { flex: 0 0 86px; width: 86px; }
+dialog.rv .rv-r input.rv-md { flex: 1 1 110px; min-width: 90px; max-width: 220px; }
+dialog.rv .rv-r select { max-width: 150px; min-height: 38px; }
+.rv-i > em { position: absolute; inset-inline-end: 10px; top: -8px; font-style: normal; font-size: 11.5px; font-weight: 700; padding: 1px 8px; border-radius: 99px; background: var(--card-solid, #22304f); color: var(--ink-2); border: 1px solid var(--line-2, rgba(255, 255, 255, .16)); }
+.rv-i > em.w { background: #ffd479; color: #3a2600; border-color: transparent; }
+.rv-l { gap: 10px; }
+.rv-note { margin: 0; font-size: 13.5px; line-height: 1.7; color: var(--ink-2); background: rgba(var(--tint-rgb), .06); border-radius: 12px; padding: 10px 12px; }
+@media (max-width: 640px) { dialog.rv .rv-r input.rv-md { flex-basis: 100%; max-width: none; } dialog.rv .rv-r .w-date, dialog.rv .rv-r select { flex: 1 1 86px; min-width: 0; justify-content: center; } dialog.rv .rv-r .w-date .wi { display: none; } dialog.rv .rv-r .w-date { padding: 6px; } dialog.rv .rv-i input:not([type=checkbox]), dialog.rv .rv-i select { font-size: 16px; } }
+
+.w-types .w-ic .art { width: 100%; height: 100%; }

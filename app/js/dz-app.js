@@ -48,6 +48,6 @@
   document.addEventListener('click', e => {
     if (!e.target.closest('[data-hide-hadith]')) return;
     const th = Store.data.theme || (Store.data.theme = {}); th.hidden = (th.hidden || []).filter(x => x !== 'hadith').concat('hadith'); Store.save();
-    MW.util.toast('أخفيته. ترجعه من «تخصيص» ← الرئيسية');
+    MW.util.toast('أخفيته. ترجعه من «تخصيص» ← أذكاري');
   });
 })();

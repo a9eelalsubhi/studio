@@ -112,9 +112,9 @@
   const noId = (k, v) => k === 'id' ? undefined : v;
   function trivial() {
     const d = S.data, n = x => x && (Array.isArray(x) ? x.length : typeof x === 'object' ? Object.keys(x).length : 1);
-    if ((d.name || '').trim() || ['events', 'tasks', 'lectures', 'subjects', 'notes', 'expenses', 'money', 'brand', 'titles', 'myThemes', 'offW', 'city', 'waterGoal'].some(k => n(d[k]))) return false;
+    if ((d.name || '').trim() || ['events', 'tasks', 'lectures', 'subjects', 'notes', 'expenses', 'money', 'brand', 'titles', 'myThemes', 'offW', 'city', 'waterGoal', 'pin', 'pgOrd', 'blkPg'].some(k => n(d[k]))) return false;
     if (Object.values(d.habitLog || {}).some(n) || !same(d.habits, S.DEFAULT_HABITS)) return false;
-    if (d.theme && Object.keys(d.theme).some(k => k === 'hidden' ? n(d.theme.hidden) : d.theme[k] != null)) return false;
+    if (d.theme && Object.keys(d.theme).some(k => k === 'hidden' ? (d.theme.hidden || []).some(x => x !== 'exam') : d.theme[k] != null)) return false;
     const CT = (root.MW && root.MW.CATS) || [];
     if ((d.pages || []).some(p => p.hidden || (p.id !== 'home' && !CT.some(c => c[0] === p.id && c[1] === p.name)))) return false;
     return (d.widgets || []).every(w => {

@@ -37,7 +37,8 @@
   const at = () => FLOW.findIndex(x => x[0] === view());
   const navBtns = () => '<div class="nav-btns">' + (at() > 0 ? '<button type="button" class="btn gh" data-go="-1">السابق</button>' : '<span></span>') + (at() < FLOW.length - 1 ? '<button type="button" class="btn pri" data-go="1">التالي: ' + FLOW[at() + 1][1] + '</button>' : '') + '</div>';
   function move(d) { const k = (FLOW[at() + d] || FLOW[at()])[0], l = LOOK.some(x => x[0] === k); if (l) look = k; go(STEPS.findIndex(x => x[0] === (l ? 'look' : k))); if (innerWidth <= 980) $('#build').scrollIntoView(); }
-  function showHome() { try { const h = A.location.hash.match(/&k=[^&]*/); A.location.hash = '#/home' + (h ? h[0] : ''); } catch (e) { } }
+  // رئيسته فاضية؟ نعرض صفحة فيها أقسام عشان يشوف الشكل عليها
+  function showHome() { try { const h = A.location.hash.match(/&k=[^&]*/), D = A.Store.data, full = Object.keys(D.pin || {}).some(A.MW.isPinned); A.location.hash = full ? '#/home' : '#/prod' + (h ? h[0] : ''); } catch (e) { } }
   function go(i) {
     step = Math.max(0, Math.min(STEPS.length - 1, i)); seen.add(step); renderSteps();
     des.render(view()); $('#panel').scrollTop = 0;

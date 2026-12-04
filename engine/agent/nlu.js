@@ -81,6 +81,14 @@
     m = new RegExp(B + 'بعد\\s+يومين' + E).exec(text); if (m) { mark(m); return { date: addDays(today, 2), explicit: true }; }
     m = new RegExp(B + 'بعد\\s+[اأ]سبوعين' + E).exec(text); if (m) { mark(m); return { date: addDays(today, 14), explicit: true }; }
     m = new RegExp(B + 'بعد\\s+(?:[اأ]سبوع|جمع[هة])' + E).exec(text); if (m) { mark(m); return { date: addDays(today, 7), explicit: true }; }
+    m = new RegExp(B + '(?:بعد|خلال)\\s+(?:(\\d+|' + NUM_RE + ')\\s*([اأ]سابيع|[اأ]سبوع|[اأ]شهر|شهور|شهر|سنوات|سنين|سن[هة])|(شهرين|سنتين|سن[هة]))' + E).exec(text);
+    if (m) { mark(m); const u = m[2] || m[3], k = m[1] ? numTok(m[1]) : /ين$/.test(u) ? 2 : 1, d = new Date(today); if (/سبوع|سابيع/.test(u)) d.setDate(d.getDate() + 7 * k); else { const day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + (/سن/.test(u) ? 12 : 1) * k); d.setDate(Math.min(day, dim(d.getFullYear(), d.getMonth() + 1))); } return { date: d, explicit: true }; }
+    m = new RegExp(B + '(?:في\\s+|قبل\\s+|مع\\s+|ل)?(?:نهاي[هة]|[اآ]خر)\\s+(الشهر|السن[هة]|هالشهر|هالسن[هة])' + E).exec(text);
+    if (m) { mark(m); return { date: /شهر/.test(m[1]) ? new Date(today.getFullYear(), today.getMonth() + 1, 0) : new Date(today.getFullYear(), 11, 31), explicit: true }; }
+    m = /(?:^|\s)(20\d{2})[-\/](\d{1,2})[-\/](\d{1,2})(?=$|\s)/.exec(text); if (m) { const d = mkDate(+m[3], +m[2], +m[1], today); if (d) { mark(m); return { date: d, explicit: true }; } }
+    // التاريخ الهجري: «15 رجب»، «12/7/1448»
+    const H = root.Understand || (typeof require !== 'undefined' ? (() => { try { return require('./understand.js'); } catch (e) { return null; } })() : null), hj = H && H.hijriOf && H.hijriOf(text, now);
+    if (hj && hj.date) { const at = text.indexOf(hj.m), pre = /(?:^|\s)يوم\s+$/.exec(text.slice(0, at)); spans.push([pre ? pre.index : at, at + hj.m.length]); const [y, mo, d] = hj.date.split('-').map(Number); return { date: new Date(y, mo - 1, d), explicit: true }; }
     m = new RegExp(B + 'بعد\\s+شهر' + E).exec(text); if (m) { mark(m); const d = new Date(today); d.setMonth(d.getMonth() + 1); return { date: d, explicit: true }; }
 
     m = /(?:^|\s)(?:يوم\s+)?(\d{1,2})\s*[\/\-.]\s*(\d{1,2})(?:\s*[\/\-.]\s*(\d{2,4}))?(?=$|\s)/.exec(text);
@@ -91,8 +99,8 @@
       if (m[0].includes('/')) { mark(m); return { date: today, explicit: false, bad: m[0].replace(/يوم/, '').trim() }; }
     }
     for (let mi = 0; mi < 12; mi++) {
-      m = new RegExp('(?:^|\\s)(?:يوم\\s+)?(\\d{1,2})\\s+(?:' + MONTHS[mi].map(w).join('|') + ')' + E).exec(text);
-      if (m) { mark(m); const d = mkDate(+m[1], mi + 1, 0, today); return d ? { date: d, explicit: true } : { date: today, explicit: false, bad: m[0].replace(/يوم/, '').trim() }; }
+      m = new RegExp('(?:^|\\s)(?:يوم\\s+)?(\\d{1,2})\\s+(?:' + MONTHS[mi].map(w).join('|') + ')(?:\\s+(\\d{4}))?' + E).exec(text);
+      if (m) { mark(m); const d = mkDate(+m[1], mi + 1, m[2] ? +m[2] : 0, today); return d ? { date: d, explicit: true } : { date: today, explicit: false, bad: m[0].replace(/يوم/, '').trim() }; }
     }
     for (const day of DAYS) {
       const stems = day.w.map(x => x.replace(/^ال/, ''));
@@ -118,6 +126,8 @@
     m = new RegExp(B + '(?:ل|ب|لين)?(?:' + TOM.map(w).join('|') + ')' + E, 'i').exec(text); if (m) { mark(m); return { date: addDays(today, 1), explicit: true }; }
     m = rx(['اليوم', 'هاليوم', 'الحين', 'الليله']).exec(text); if (m) { if (!/الليل/.test(m[0])) mark(m); return { date: today, explicit: true }; }
     m = rx(['امس', 'البارح']).exec(text); if (m) { mark(m); return { date: addDays(today, -1), explicit: true }; }
+    m = /(?:^|\s)(?:في\s+|خلال\s+)?(?:ال)?([أا]سبوع|شهر)\s+(?:ال)?(?:جاي|جايه|جاية|قادم|مقبل)(?=$|\s)/.exec(text);
+    if (m) { mark(m); return { date: /شهر/.test(m[1]) ? new Date(today.getFullYear(), today.getMonth() + 1, 1) : addDays(today, 7 - today.getDay()), explicit: true }; }
     return { date: today, explicit: false };
   }
 

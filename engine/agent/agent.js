@@ -35,7 +35,7 @@
 
   // كلمات حشو تنشال من العنوان
   const FILLERS = ['ترى', 'تراه', 'تراني', 'يا', 'اقول لك', 'اقولك', 'ابغاك', 'ابيك', 'ابغى', 'ابي', 'ودي', 'ابغاك تضيف', 'لو سمحت', 'الله يخليك', 'تكفى', 'يعني', 'طيب', 'اوكي', 'بس',
-    'اضف', 'أضف', 'ضيف', 'حط', 'سجل', 'سجلي', 'ذكرني', 'ذكرني ب', 'نبهني', 'عندي', 'عندنا', 'فيه', 'لي', 'انا', 'وعندي', 'وبعدين', 'كمان', 'لازم', 'لازم اني', 'علي', 'عليا',
+    'اضف', 'أضف', 'ضيف', 'حط', 'سجل', 'سجلي', 'ذكرني', 'ذكرني ب', 'نبهني', 'عندي', 'عندنا', 'فيه', 'لي', 'انا', 'وعندي', 'وبعدين', 'كمان', 'لازم', 'لازم اني',
     'في التقويم', 'بالتقويم', 'على التقويم', 'الجاي', 'الجايه', 'القادم', 'القادمه', 'اللي جاي', 'موعد', 'مهمه', 'مهمة', 'تاسك', 'task', 'اسبوعيه', 'يوميه'];
 
   const VERB = {
@@ -285,6 +285,7 @@
       const t = when(text, now, spans);
       const scope = /اسبوعي|هالاسبوع|هذا الاسبوع|خلال الاسبوع/.test(norm(text)) ? 'week' : 'day';
       let title = pretty(strip(text, spans, FILLERS.concat(['هالاسبوع', 'هذا الاسبوع', 'خلال الاسبوع', 'اسبوعيه', 'اسبوعي'])));
+      title = title.replace(/^علي[اّ]?\s+/, ''); if (/ذكرني\s+ب(?:ال|[أا])?\S/.test(text)) title = title.replace(/^بال(?=\S{3})/, 'ال').replace(/^ب(?=(?:موعد|اختبار|اجتماع|دواء|فاتور|تسليم|مذاكر|شراء|دفع|سداد|تجديد|زيار|اتصال)\S*)/, '');
       if (!title) return { reply: 'وش المهمة؟', ask: true, actions: [], _p: (st.pending = { kind: 'task-title' }) };
       const task = { id: uid(), title, done: false, scope, created: now.toISOString() };
       if (t.hasDate) task.due = sod(t.start).toISOString();
@@ -372,7 +373,13 @@
       return { reply: 'تراجعت ↩️', actions: [u.inverse] };
     }
 
-    const HELP = 'أقدر أسوي لك:\n• مواعيد: «اجتماع الأحد 10 الصبح» · «أجّل اجتماع الأحد للاثنين» · «وش عندي بكرة؟»\n• مهام: «ذكرني أدفع الفاتورة بكرة» · «خلصت الفاتورة» · «وش مهامي؟»\n• عادات: «شربت كاستين ماء» · «قريت وردي»\n• تركيز: «ركز 25 دقيقة على التقرير» · «وقف المؤقت»\n• الجوال: «حدد وقت الريلز ساعة» · «تفرجت تيك توك 20 دقيقة»\n• مصاريف: «صرفت 30 ريال قهوة» · ملاحظات: «فكرة: …»\n• وأي شي غلط قل «تراجع».';
+    const HELP = 'كلّمني عادي، وأنا أحط كل شي في قسمه:\n• مواعيد ومهام: «اجتماع الأحد 10 الصبح» · «ذكرني أدفع الفاتورة بكرة» · «وش عندي اليوم؟»\n• الدراسة: «عندي رياضيات كل أحد 8 الصبح» · «اختبار فيزياء الخميس الجاي»\n• فلوسك: «قهوة بـ 18» · «سلفت محمد 200» · «ميزانيتي 3000» · «كم صرفت هالشهر؟»\n• البيت: «نبي حليب وخبز» · «جوازي ينتهي 5/3/2028» · «عيد ميلاد سارة 14 مارس»\n• صحتك: «شربت كاستين ماء» · «وزني 78» · «نمت 7 ساعات»\n• التركيز والجوال: «ركز 25 دقيقة» · «حدد وقت الريلز ساعة»\n• شكل موقعك: «حط الصلاة بالرئيسية» · «شغل قسم المباريات» · «افتح فلوسي»\n• وارفع لي صورة أو ملف: جدول، فاتورة، أو محادثة، وأطلع لك اللي فيه.\n• أي شي غلط قل «تراجع».';
+
+    // سؤال: ما نضيف ولا نحذف بسببه شي
+    const isAsk = nt => /^(?:كم|متي|وش|ايش|شو|شنو|ويش|مين|منو|وين|كيف|ليش|ليه|هل|اي)\s/.test(nt);
+    // طلب جديد كامل، مو جواب على سؤالنا اللي قبل
+    const isFresh = nt => isAsk(nt) || (nt.split(' ').length > 1 && /^(?:احذف|احذفي|امسح|الغ|الغي|كنسل|شيل|اجل|اخر|قدم|انقل|ذكرني|نبهني|سجل|ضيف|اضف|حط|عندي|عندنا|افتح|صرفت|دفعت|اشتريت|خلصت|شربت|قريت|اجتماع|موعد)\s/.test(nt));
+    const PAST = /^(?:صليت|نمت|صحيت|رحت|جيت|رجعت|اكلت|تعشيت|تغديت|فطرت|افطرت|تسحرت|طلعت|شفت|لعبت|سافرت|قابلت|كلمت|زرت|حضرت|داومت|درست|ذاكرت|تعبت|زعلت|كنت|كان)\s/;
 
     // ---------- الرد على سؤال معلّق ----------
     function resume(text, now) {
@@ -383,6 +390,7 @@
         else {
           const spans = [], t = when(ct, now, spans);
           if (!t.hasTime) { const bare = /^(?:الساع[هة]\s*)?(\d{1,2})(?:\s*(?:و\s*)?(نص|ربع))?$/.exec(ct); if (bare) { const t2 = when('الساعه ' + ct.replace(/^الساع[هة]\s*/, ''), now, []); if (t2.hasTime) Object.assign(t, t2); } if (!t.hasTime) return null; }
+          if (strip(ct, spans, FILLERS).split(' ').filter(x => x.length > 2).length > 1) return null; // موعد ثاني بوقته
           const s = new Date(p.ev.start); const tt = t.start; s.setHours(tt.getHours(), tt.getMinutes(), 0, 0);
           const dur = 60 * 60000; p.ev.allDay = false; p.ev.start = s.toISOString(); p.ev.end = new Date(s.getTime() + dur).toISOString(); p.ev.remind = p.ev.remind || 30;
         }
@@ -420,7 +428,7 @@
       const ct = clean(text), nt = norm(text);
       const T = re => re.test(nt) || re.test(ct);
       if (!ct) return { reply: '', actions: [] };
-      if (st.pending) { const r = resume(ct, now); if (r) return r; }
+      if (st.pending) { if (isFresh(nt)) st.pending = null; else { const r = resume(ct, now); if (r) return r; } }
       // موافقة / رفض على اقتراحات الفريق
       if (pendingProps().length) {
         const p0 = pendingProps()[0];
@@ -453,9 +461,10 @@
       if (T(VERB.move)) { const r = moveEvent(ct, now); if (r) return r; }
       if (T(VERB.done)) { const r = doneItem(ct, now); if (r) return r; }
       if (T(VERB.habit)) { const r = logHabit(ct, now); if (r) return r; }
-      if (T(VERB.expense) && findAmount(ct, []) != null || /^(?:صرفت|دفعت)\s/.test(nt)) { const r = expense(ct, now); if (r) return r; }
+      if (T(VERB.expense) && findAmount(ct, []) != null && !/^(?:عندي|معي|باقي|احتاج|ابي|ابغي|ابغا|راتبي)\s/.test(nt) && !isAsk(nt) || /^(?:صرفت|دفعت)\s/.test(nt)) { const r = expense(ct, now); if (r) return r; }
       // إضافة: موعد ولا مهمة؟
       const spans = [], t = when(ct, now, spans);
+      if (isAsk(nt) || (PAST.test(nt) && !(t.hasDate && t.start > addDays(sod(now), 1)))) return null;
       const taskFirst = T(VERB.taskish) && !T(VERB.eventish);
       if (taskFirst) return addTask(ct, now);
       const isEvent = T(VERB.eventish) || (t.hasTime && !/^(?:ذكرني|لازم)\s/.test(nt)) || (t.hasDate && !T(VERB.taskish) && toks(ct).length >= 1);
@@ -527,6 +536,7 @@
     }
 
     return {
+      busy: t => !!st.pending && !isFresh(norm(t || '')),
       handle, state: st, snapshot, HELP,
       proposals: () => st.proposals,
       approve: (id, opt) => approve(st.proposals.find(p => p.id === id), opt),

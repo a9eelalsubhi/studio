@@ -27,6 +27,7 @@
     return { M, c, by, sub, subOn, eff, before, td, spent, left, dl, lim, can: lim - td };
   }
 
+  MW.money = { bud, cycle, ecat };
   MW.register('expenses', {
     feeds: ['budget'],
     cat: 'money', name: 'المصاريف', icon: 'receipt', hue: GOLD, hint: 'سجل بالكلام أو هنا، وشوف وين راحت فلوسك', title: 'مصاريفي',

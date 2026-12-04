@@ -35,7 +35,7 @@
     fmtHM = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn', { month: 'long', year: 'numeric' });
     fmtHD = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn', { day: 'numeric' });
   } catch (e) { fmtH = fmtHM = fmtHD = { format: () => '' }; }
-  const hijri = d => fmtH.format(d).replace(/\s*هـ$/, '') + ' هـ';
+  const hijri = d => fmtH.format(d).replace(/\s*هـ$/, '') + '\u00a0هـ';
   function dayLabel(d) { const x = P.describe(d); return Math.abs(x.diff) <= 2 ? x.day + ' ' + x.date : x.dayName + ' ' + x.date; }
   function inWords(ms) {
     const m = Math.max(1, Math.round(ms / 60000));
@@ -108,7 +108,7 @@
   function renderHadith() {
     const now = new Date(), doy = Math.floor((sod(now) - new Date(now.getFullYear(), 0, 0)) / 86400000);
     const [t, src] = HADITH[doy % HADITH.length];
-    $('#hadithCard').innerHTML = '<span class="label">قال رسول الله ﷺ</span><q>«' + esc(t) + '»</q><small>' + esc(src) + ' · <a href="https://dorar.net/hadith/search?q=' + encodeURIComponent(t.split('،')[0]) + '" target="_blank" rel="noopener">تحقق من الدرر السنية</a></small><button type="button" class="hd-x" data-hide-hadith aria-label="أخفِ حديث اليوم" title="أخفِ">×</button>';
+    $('#hadithCard').innerHTML = '<div class="panel-h"><h2 data-title>حديث اليوم</h2><button type="button" class="hd-x" data-hide-hadith aria-label="أخفِ حديث اليوم" title="أخفِ">×</button></div><span class="label">قال رسول الله ﷺ</span><q>«' + esc(t) + '»</q><small>' + esc(src) + ' · <a href="https://dorar.net/hadith/search?q=' + encodeURIComponent(t.split('،')[0]) + '" target="_blank" rel="noopener">تحقق من الدرر السنية</a></small>';
   }
 
   // ==================== يومك ====================
@@ -876,7 +876,7 @@
   // لحظة وحدة: البطاقات تطفو لمكانها بالترتيب أول ما تفتح. المحتوى ظاهر من الأساس لو GSAP ما وصل.
   window.addEventListener('load', () => {
     if (!window.gsap || reduceMotion) return;
-    const cards = $$('.page-head > *, .dash .col > *');
+    const cards = $$('.page-head > *, .home-empty, .dash .col > *');
     const tl = gsap.timeline();
     tl.from(cards, { y: 14, opacity: .35, scale: .985, duration: .8, ease: 'expo.out', stagger: .045, clearProps: 'transform,opacity' })
       .from('.prog3 .bar i', { width: 0, duration: 1.1, ease: 'expo.out' }, .25);

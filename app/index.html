@@ -18,15 +18,15 @@
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Almarai:wght@300;400;700;800&family=Amiri&family=Amiri+Quran&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Noto+Color+Emoji&text=%F0%9F%87%B8%F0%9F%87%A6%F0%9F%8F%9B%EF%B8%8F&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20">
-  <link rel="stylesheet" href="css/layout.css?v=20">
-  <link rel="stylesheet" href="css/sky.css?v=20">
-  <link rel="stylesheet" href="css/calendar.css?v=20">
-  <link rel="stylesheet" href="css/theme.css?v=20">
-  <link rel="stylesheet" href="css/widgets.css?v=20">
-  <link rel="stylesheet" href="css/scenes.css?v=20">
-  <link rel="stylesheet" href="css/designer.css?v=20">
-  <link rel="stylesheet" href="css/signature.css?v=20">
+  <link rel="stylesheet" href="css/style.css?v=21">
+  <link rel="stylesheet" href="css/layout.css?v=21">
+  <link rel="stylesheet" href="css/sky.css?v=21">
+  <link rel="stylesheet" href="css/calendar.css?v=21">
+  <link rel="stylesheet" href="css/theme.css?v=21">
+  <link rel="stylesheet" href="css/widgets.css?v=21">
+  <link rel="stylesheet" href="css/scenes.css?v=21">
+  <link rel="stylesheet" href="css/designer.css?v=21">
+  <link rel="stylesheet" href="css/signature.css?v=21">
 </head>
 <body>
   <div class="sky" aria-hidden="true">
@@ -62,13 +62,15 @@
           </form>
           <div class="replies glass" id="replies" hidden><div class="chat" id="chat"></div></div>
         </div>
-        <blockquote class="hadith-line" id="hadithCard"></blockquote>
       </div>
     </header>
 
-    <main class="dash">
-      <!-- 1: اليوم -->
-      <div class="col">
+    <main class="dash"><div class="col"></div><div class="col"></div><div class="col"></div><div class="col"></div></main>
+
+    <!-- الأقسام الأساسية: custom.js يحط كل وحد في صفحته، أو في الرئيسية لو ثبّته صاحبها -->
+    <div id="blks" hidden>
+      <section class="glass panel hadith" id="hadithCard" data-blk="hadith"></section>
+      <div>
         <div class="next" id="nextCard" data-blk="next"></div>
         <section class="glass panel grow" data-blk="day">
           <div class="panel-h">
@@ -83,8 +85,7 @@
         </section>
       </div>
 
-      <!-- 2: الامتحان والمحاضرات -->
-      <div class="col">
+      <div>
         <section class="exam" id="examCard" data-blk="exam"></section>
         <section class="glass panel grow lec" data-blk="lec">
           <div class="panel-h">
@@ -102,8 +103,7 @@
         </section>
       </div>
 
-      <!-- 3: العادات والمهام والملاحظات -->
-      <div class="col">
+      <div>
         <section class="glass panel" data-blk="habits">
           <div class="panel-h"><h2 data-title>عاداتي اليوم</h2><span class="muted" id="habitCount"></span></div>
           <div class="habits" id="habits"></div>
@@ -122,8 +122,7 @@
         </section>
       </div>
 
-      <!-- 4: الصلاة والتقويم والماتشات -->
-      <div class="col side scroll">
+      <div>
         <section class="glass panel cal-card" data-blk="cal">
           <div class="cal-head">
             <button class="icon-btn sm" id="calPrev" aria-label="الشهر السابق"><svg><use href="#i-chev-r"/></svg></button>
@@ -135,7 +134,7 @@
           <div class="cal-grid" id="calGrid"></div>
         </section>
       </div>
-    </main>
+    </div>
   </div>
 
   <!-- التقويم الكامل -->
@@ -346,35 +345,38 @@
   </svg>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
-  <script src="js/sky.js?v=20"></script>
-  <script src="js/parser.js?v=20"></script>
-  <script src="js/prayer.js?v=20"></script>
-  <script src="js/store.js?v=20"></script>
-  <script src="../engine/agent/nlu.js?v=20"></script>
-  <script src="../engine/agent/crew.js?v=20"></script>
-  <script src="../engine/agent/talk.js?v=20"></script>
-  <script src="../engine/agent/agent.js?v=20"></script>
-  <script src="js/sync.js?v=20"></script>
-  <script src="js/prayloc.js?v=20"></script>
-  <script src="js/brain.js?v=20"></script>
-  <script src="js/links.js?v=20"></script>
-  <script src="js/app.js?v=20"></script>
-  <script src="../engine/agent/understand.js?v=20"></script>
-  <script src="js/reader.js?v=20"></script>
-  <script src="js/theme.js?v=20"></script>
-  <script src="js/brand.js?v=20"></script>
-  <script src="js/widgets/icons.js?v=20"></script>
-  <script src="js/widgets/art.js?v=20"></script>
-  <script src="js/custom.js?v=20"></script>
-  <script src="js/widgets/basic.js?v=20"></script>
-  <script src="js/widgets/deen.js?v=20"></script>
-  <script src="js/widgets/prod.js?v=20"></script>
-  <script src="js/widgets/health.js?v=20"></script>
-  <script src="js/widgets/money.js?v=20"></script>
-  <script src="js/widgets/fun.js?v=20"></script>
-  <script src="js/widgets/life.js?v=20"></script>
-  <script src="js/widgets/creator.js?v=20"></script>
-  <script src="js/designer.js?v=20"></script>
-  <script src="js/dz-app.js?v=20"></script>
+  <script src="js/sky.js?v=21"></script>
+  <script src="js/parser.js?v=21"></script>
+  <script src="js/prayer.js?v=21"></script>
+  <script src="js/store.js?v=21"></script>
+  <script src="../engine/agent/nlu.js?v=21"></script>
+  <script src="../engine/agent/crew.js?v=21"></script>
+  <script src="../engine/agent/talk.js?v=21"></script>
+  <script src="../engine/agent/agent.js?v=21"></script>
+  <script src="js/sync.js?v=21"></script>
+  <script src="js/prayloc.js?v=21"></script>
+  <script src="js/brain.js?v=21"></script>
+  <script src="js/links.js?v=21"></script>
+  <script src="js/app.js?v=21"></script>
+  <script src="../engine/agent/understand.js?v=21"></script>
+  <script src="js/put.js?v=21"></script>
+  <script src="js/files.js?v=21"></script>
+  <script src="js/reader.js?v=21"></script>
+  <script src="js/skills.js?v=21"></script>
+  <script src="js/theme.js?v=21"></script>
+  <script src="js/brand.js?v=21"></script>
+  <script src="js/widgets/icons.js?v=21"></script>
+  <script src="js/widgets/art.js?v=21"></script>
+  <script src="js/custom.js?v=21"></script>
+  <script src="js/widgets/basic.js?v=21"></script>
+  <script src="js/widgets/deen.js?v=21"></script>
+  <script src="js/widgets/prod.js?v=21"></script>
+  <script src="js/widgets/health.js?v=21"></script>
+  <script src="js/widgets/money.js?v=21"></script>
+  <script src="js/widgets/fun.js?v=21"></script>
+  <script src="js/widgets/life.js?v=21"></script>
+  <script src="js/widgets/creator.js?v=21"></script>
+  <script src="js/designer.js?v=21"></script>
+  <script src="js/dz-app.js?v=21"></script>
 </body>
 </html>

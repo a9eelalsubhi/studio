@@ -79,32 +79,36 @@
       '<small class="muted crew-meta">راجعها ' + (c.stats.agents - 1) + ' وكلاء: ' + c.team.filter(k => k !== 'main').map(k => MadarCrew.AGENTS[k].name.replace('وكيل ', '')).join('، ') + '</small>';
   }
 
-  // أوامر للأقسام نفسها (قبل الوكيل)
-  function sectionCmd(text) {
-    const t = text.trim();
-    let m = /^(?:ضيف|اضف|أضف|حط|سجل|زود)\s+(.+?)\s+(?:في\s+|على\s+|لل|ل|بال)?(?:ال)?(?:مقاضي|قائمه المقاضي|قائمة المقاضي|السوبرماركت|سوبرماركت|البقاله|البقالة|بقاله|بقالة)$/.exec(t) || /^(?:مقاضي|المقاضي)\s*[:：]\s*(.+)$/.exec(t);
-    if (m) {
-      const d = D(); let w = (d.widgets || []).find(x => x.type === 'shopping');
-      if (!w) return '<span class="muted">أضف قسم «قائمة المقاضي» من «تخصيص» وأنا أعبيه لك.</span>';
-      const items = [...new Set(m[1].split(/[،,]|\s+و(?!رق|رد|جب|سا|ايت)(?=\S)/).map(s => s.trim()).filter(Boolean))];
-      w.items = w.items || []; items.forEach(x => { const o = w.items.find(i => i.t === x); if (o) o.done = false; else w.items.push({ id: S.uid(), t: x, done: false }); }); S.save(); window.MW && MW.refresh();
-      return 'ضفت للمقاضي: ' + items.map(esc).join('، ') + ' 🛒';
-    }
-    return null;
-  }
+  // مهارات الأقسام (skills.js) أول، واللي ما يعرفونه يروح للوكيل. «تراجع» يرجّع آخر أمر سواه أي واحد منهم
+  let lastU = null; // { fns, sig } تراجع آخر مهارة، لو ما صار بعدها شي من الوكيل
+  const doUndo = () => { const u = lastU; lastU = null; u.fns.slice().reverse().forEach(f => { try { f(); } catch (e) { console.error(e); } }); S.save(); window.MW && MW.refresh(); };
+  const undoBtn = (m, fn) => { document.querySelectorAll('[data-undo2]').forEach(b => { if (!m.contains(b)) b.closest('.acts').remove(); }); m.querySelector('[data-undo2]').onclick = fn; };
+  const UNDO = /^(?:تراجع|رجعها|رجعه|الغ اللي سويته|الغها|لا تراجع|undo)[.!؟]?$/i;
 
   async function handle(text, ui) {
     const { say } = ui;
     say(esc(text), 'me');
-    const sc = sectionCmd(text); if (sc) { say(sc); if (ui.voice) speak(sc.replace(/<[^>]+>/g, '')); return; }
+    const bare = MadarNLU.clean(text).trim();
+    if (lastU && UNDO.test(bare)) { doUndo(); say('تراجعت عن آخر شي.'); if (ui.voice) speak('تراجعت عن آخر شي'); return { reply: 'تراجعت عن آخر شي.', actions: [] }; }
+    let sk = null; try { sk = window.Skills && !(agent.busy(bare) && bare.split(/s+/).length <= 3) && Skills.run(text); } catch (e) { console.error(e); }
+    if (sk && sk.ask) { text = sk.ask; sk = null; }
+    if (sk) {
+      if (sk.undo && sk.undo.length) { S.save(); window.MW && MW.refresh(); lastU = { fns: sk.undo }; }
+      const m = say(esc(sk.reply).replace(/\n/g, '<br>') + (lastU && sk.undo && sk.undo.length ? '<div class="acts"><button data-undo2>↩ تراجع</button></div>' : ''));
+      if (sk.undo && sk.undo.length) { const me = lastU; undoBtn(m, e => { e.target.closest('.acts').remove(); if (lastU !== me) return; doUndo(); say('تراجعت عن آخر شي.'); }); }
+      if (sk.go && window.MW) { if (sk.flash) MW.open(sk.flash); else if (sk.skill === 'open' || sk.skill === 'home') MW.go(sk.go); }
+      if (ui.voice) speak(sk.reply);
+      if (!sk.rest) return sk; text = sk.rest;
+    }
     const r = await agent.handle(text);
+    if (r.actions && r.actions.length && !sk) lastU = null;
     let html = esc(r.reply).replace(/\n/g, '<br>');
     if (r.link && /^https:\/\//.test(r.link.url)) html += '<div class="acts"><a class="act-link" href="' + esc(r.link.url) + '" target="_blank" rel="noopener">' + esc(r.link.label) + ' ↗</a></div>';
     if (r.crew) html = esc(r.crew.reply.split('. ')[0]) + '.' + crewBlock(r.crew);
     const undoable = r.actions && r.actions.length && !r.crew;
-    if (undoable) document.querySelectorAll('[data-undo2]').forEach(b => b.closest('.acts').remove()); // التراجع لآخر أمر بس
+    if (sk && undoable) lastU.fns.push(() => { agent.handle('تراجع'); });
     const m = say(html + (undoable ? '<div class="acts"><button data-undo2>↩ تراجع</button></div>' : ''));
-    if (undoable) m.querySelector('[data-undo2]').onclick = async e => { e.target.closest('.acts').remove(); const u = await agent.handle('تراجع'); say(esc(u.reply)); };
+    if (undoable) undoBtn(m, async e => { e.target.closest('.acts').remove(); if (sk && lastU) { doUndo(); say('تراجعت عن آخر شي.'); return; } const u = await agent.handle('تراجع'); say(esc(u.reply)); });
     if (ui.voice) speak(r.crew ? r.crew.reply : r.reply);
     return r;
   }

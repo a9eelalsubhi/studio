@@ -524,3 +524,44 @@ html[data-bg="daysky"] .page-head :is(.label, .sync-state, a) { color: color-mix
   .replies .chat { max-height: max(180px, calc(100dvh - 310px)); }
   .toast { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); max-width: calc(100vw - 32px); }
 }
+
+/* ============ v21: الرئيسية لصاحبها، والأقسام الأساسية في صفحاتها ============ */
+.pg-grid { grid-auto-flow: dense; }
+.pg-grid > [data-blk]:not(.wdg) { margin: 0; min-width: 0; }
+.pg-grid > .panel:not(.wdg) { display: flex; flex-direction: column; }
+.pg-grid > .panel .scroll { overflow-y: auto; scrollbar-width: thin; max-height: 420px; }
+.pg-grid > .next, .pg-grid > .exam { align-self: start; }
+@media (min-width: 761px) { .pg-grid > .lec { grid-column: span 2; } }
+.pg-empty, .pg-empty:not(:only-child) { display: none; } .pg-grid.none > .pg-empty { display: block; }
+.head-row2 { grid-template-columns: minmax(0, 1fr); }
+/* حديث اليوم كرت مثل غيره */
+.hadith { display: flex; flex-direction: column; gap: 6px; padding: 14px; }
+.hadith .panel-h { margin: 0; }
+.hadith .label { font-size: 13px; color: var(--coral); }
+.hadith q { quotes: none; font-family: Amiri, Almarai, serif; font-size: 20px; line-height: 1.8; text-wrap: pretty; }
+.hadith small { color: var(--ink-3); font-size: 12.5px; line-height: 1.7; } .hadith small a { color: inherit; text-underline-offset: 3px; }
+.hadith .hd-x { position: static; transform: none; }
+/* أعمدة الرئيسية: قسم أو قسمين ما يتمددون على الشاشة كلها */
+.dash .col { overflow: visible; }
+@media (min-width: 1101px) {
+  .dash, .dash:has(> .col-off) { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: start; }
+  .dash:has(> .col-off) { grid-auto-columns: minmax(0, 520px); justify-content: center; }
+  .dash .grow { flex: 0 0 auto; } .dash .grow > .scroll { flex: 0 1 auto; min-height: 0; max-height: 460px; }
+}
+.dash:has(> .home-empty) { display: block; }
+.dash:has(> .home-empty) > .col:not(:has(> .add-blk)) { display: none; }
+body:not(.editing) .dash:has(> .home-empty) > .col { display: none; }
+body.editing .home-empty { margin-bottom: 14px; }
+.home-empty { max-width: 760px; margin: clamp(8px, 5vh, 56px) auto 0; padding: clamp(22px, 4vw, 40px); border-radius: calc(var(--r) + 8px); display: flex; flex-direction: column; gap: 22px; align-items: center; text-align: center; }
+.he-t h2 { margin: 0 0 6px; font-size: clamp(22px, 3.4vw, 30px); line-height: 1.5; text-wrap: balance; } .he-t p { margin: 0; color: var(--ink-2); font-size: 15px; line-height: 1.8; text-wrap: pretty; }
+.he-q { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; width: 100%; }
+.he-q button { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 8px; min-height: 104px; padding: 12px 6px; border: 1px solid var(--line-2); border-radius: 18px; background: rgba(var(--tint-rgb), .06); color: var(--ink); font: inherit; font-size: 14px; line-height: 1.4; cursor: pointer; transition: transform .2s cubic-bezier(.16, 1, .3, 1), background .2s, border-color .2s; }
+.he-q button:hover { transform: translateY(-3px); border-color: var(--coral); background: rgba(var(--tint-rgb), .11); } .he-q button:active { transform: scale(.97); }
+.he-i { width: 56px; height: 46px; display: grid; place-items: center; color: var(--wc); } .he-i .art { width: 100%; height: 100%; } .he-i .wi { width: 34px; height: 34px; stroke-width: 1.6; }
+.he-f { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; } .he-f .btn { min-height: 44px; padding-inline: 20px; }
+@media (max-width: 640px) { .he-q { grid-template-columns: repeat(2, minmax(0, 1fr)); } .he-q button { flex-direction: row; justify-content: flex-start; min-height: 60px; padding: 8px 12px; text-align: start; } .he-i { width: 40px; height: 34px; flex-shrink: 0; } .he-i .wi { width: 26px; height: 26px; } }
+#homeDlg .sheet-f { align-items: center; justify-content: space-between; } #homeDlg .w-type { position: relative; }
+#homeDlg .w-type.on::after { content: "✓"; position: absolute; top: 8px; inset-inline-end: 10px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; background: var(--coral); color: var(--on-acc, #06172f); }
+#homeDlg .w-ic .wi { width: 26px; height: 26px; }
+.blk-tools [data-pin] .wi { width: 15px; height: 15px; } .blk-tools [data-pin].on { background: var(--coral); color: var(--on-acc, #06172f); }
+@media (prefers-reduced-motion: reduce) { .he-q button { transition: none; } .he-q button:hover { transform: none; } }

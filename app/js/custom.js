@@ -127,34 +127,91 @@
   };
 
   // ---------- الترتيب ----------
-  const defaultLayout = cols().map(c => [...c.children].filter(x => x.dataset.blk).map(x => x.dataset.blk));
-  const blkEl = id => document.querySelector('[data-blk="' + id + '"]');
-  const pageOf = w => w.page || (REG[w.type] ? REG[w.type].cat : 'basic');
-  const homeWs = () => (D().widgets || []).filter(w => pageOf(w) === 'home');
+  // الأقسام الأساسية (مواعيد، مهام، صلاة…) كل وحد في صفحته. والرئيسية فاضية، وفيها اللي يثبّته صاحبها بس (D().pin)
+  // القسم المثبّت هو نفسه: نفس العنصر ينتقل للرئيسية لما تفتحها، ويرجع لصفحته لما تفتحها
+  const BLK = {
+    next: ['يومك', 'أقرب موعد، وكل اللي عليك اليوم', 'spark', 'prod'], day: ['جدول اليوم', 'مواعيدك مع أوقات الصلاة', 'clock', 'prod'], tasks: ['المهام', 'اكتبها واشطبها', 'three', 'prod'], habits: ['العادات', 'أذكارك وقرآنك ورياضتك كل يوم', 'check', 'prod'], cal: ['التقويم', 'الشهر كامل، هجري وميلادي', 'week', 'prod'],
+    pray: ['الصلاة', 'مواقيت مدينتك بطريقة أم القرى', 'crescent', 'deen'], hadith: ['حديث اليوم', 'حديث صحيح كل يوم', 'book', 'deen'], lec: ['المحاضرات', 'جدول مذاكرتك ومراجعتك', 'cap', 'study'], exam: ['الامتحان', 'كم باقي على أقرب اختبار', 'exam', 'study']
+  };
+  const OLD_HOME = [['next', 'day'], ['exam', 'lec'], ['habits', 'tasks', 'pray'], ['cal']];
+  const BEL = {}; Object.keys(BLK).forEach(id => { BEL[id] = document.querySelector('[data-blk="' + id + '"]'); });
+  const blkEl = id => BEL[id] || document.querySelector('[data-blk="' + id + '"]');
+  const catOf = w => REG[w.type] ? REG[w.type].cat : 'basic';
+  const pageOf = w => w.page && w.page !== 'home' ? w.page : catOf(w);
+  const hid = () => (D().theme && D().theme.hidden) || ['lec', 'exam'];
+  const widOf = id => (D().widgets || []).find(w => w.id === id);
+  const homeOf = id => BLK[id] ? (D().blkPg || {})[id] || BLK[id][3] : widOf(id) ? pageOf(widOf(id)) : null;
+  const shown = id => BLK[id] ? !hid().includes(id) : !!widOf(id);
+  const isPinned = id => !!(id && (D().pin || {})[id]) && shown(id);
+  const pins = () => Object.keys(D().pin || {}).filter(isPinned);
   function layout() {
-    const saved = Array.isArray(D().layout) && D().layout.length === 4 ? D().layout.map(a => (a || []).slice()) : defaultLayout.map(a => a.slice());
-    const seen = new Set(saved.flat());
-    defaultLayout.forEach((a, i) => a.forEach(id => { if (!seen.has(id)) saved[i].push(id); }));
-    homeWs().forEach(w => { if (!saved.flat().includes(w.id)) saved[Math.min(w.col ?? 2, 3)].push(w.id); });
-    const live = new Set([...defaultLayout.flat(), ...homeWs().map(w => w.id)]), used = new Set();
-    return saved.map(a => a.filter(id => live.has(id) && !used.has(id) && used.add(id)));
+    const live = new Set(pins()), used = new Set(), L = [0, 1, 2, 3].map(i => ((Array.isArray(D().layout) && D().layout[i]) || []).filter(id => live.has(id) && !used.has(id) && used.add(id)));
+    live.forEach(id => { if (!used.has(id)) roomy(L).push(id); }); return L;
   }
+  const BIG = { day: 2, tasks: 2, lec: 3, cal: 2, next: 1.5 }, weigh = a => a.reduce((s, id) => s + (BIG[id] || 1.2), 0);
+  const roomy = L => L.reduce((a, b) => weigh(b) < weigh(a) - .01 ? b : a); // أخف عمود
+  function pin(id, on, col) {
+    if (!homeOf(id)) return; const L = layout(); D().pin = Object.assign({}, D().pin);
+    if (on) { D().pin[id] = 1; if (BLK[id] && hid().includes(id)) D().theme = Object.assign({}, D().theme, { hidden: hid().filter(x => x !== id) }); if (!L.flat().includes(id)) (col != null ? L[col] : roomy(L)).push(id); }
+    else delete D().pin[id];
+    D().layout = L.map(a => a.filter(x => on || x !== id));
+  }
+  // ترتيب صفحة: اللي رتّبه بنفسه أول، والباقي الأساسي ثم الأقسام
+  function orderOf(pg) {
+    const all = Object.keys(BLK).filter(id => homeOf(id) === pg).concat((D().widgets || []).filter(w => pageOf(w) === pg).map(w => w.id)), own = ((D().pgOrd || {})[pg] || []).filter(id => all.includes(id));
+    return own.concat(all.filter(id => !own.includes(id)));
+  }
+  // مواقع قبل v21: اللي كان مرتّب رئيسته بنفسه تبقى زي ما هي، والباقي تفضى وأقسامها في صفحاتها
+  function fixHome() {
+    const d = D(), ws = d.widgets || [], onHome = ws.filter(w => w.page === 'home'); if (d.homeV && !onHome.length) return;
+    const pinIt = (id, L) => { d.pin = d.pin || {}; d.pin[id] = 1; d.layout = L || d.layout; };
+    if (!d.homeV) {
+      const old = Array.isArray(d.layout) && d.layout.length === 4 ? d.layout.map(a => a || []) : null, own = onHome.length || (old && OLD_HOME.some((a, i) => a.join() !== old[i].filter(id => a.includes(id) || BLK[id]).join()));
+      const ex = ws.find(w => w.type === 'examcd'), h = hid();
+      if (own) {
+        const L = OLD_HOME.map((a, i) => old ? old[i].slice() : a.slice()), all = L.flat(); OLD_HOME.forEach((a, i) => a.forEach(id => { if (!all.includes(id)) L[i].push(id); })); onHome.forEach(w => { if (!all.includes(w.id)) L[Math.min(w.col == null ? 2 : w.col, 3)].push(w.id); });
+        if (!h.includes('hadith')) L[3].push('hadith');
+        const keep = L.map(a => a.map(id => id === 'exam' && ex ? ex.id : id).filter(id => BLK[id] ? !h.includes(id) : (id === (ex || {}).id && !h.includes('exam')) || onHome.some(w => w.id === id))); keep.flat().forEach(id => pinIt(id)); d.layout = keep;
+      } else { d.layout = [[], [], [], []]; }
+      d.homeV = own ? 1 : ws.length || d.events.length || d.tasks.length || (d.name || '').trim() ? 2 : 1;
+      // قسمين لنفس الشي: عدّاد الاختبارات يكفي عن «الامتحان»، وجدول المحاضرات يكفي عن قسمها الفاضي
+      if (ex && !h.includes('exam')) d.theme = Object.assign({}, d.theme, { hidden: h.concat('exam') });
+      if (!h.includes('lec')) d.widgets = ws.filter(w => w.type !== 'lectures' || (w.items || []).length || onHome.includes(w));
+    } else onHome.forEach(w => pinIt(w.id));
+    onHome.forEach(w => { w.page = catOf(w); }); S.persist();
+  }
+  let curPg = 'home';
+  const put = (box, els, from) => { let k = from || 0; els.forEach(el => { if (!el) return; if (box.children[k] !== el) box.insertBefore(el, box.children[k] || null); k++; }); };
   function placeAll() {
-    const L = layout(), cs = cols();
-    L.forEach((ids, i) => {
-      const col = cs[i]; let k = 0;
-      ids.forEach(id => { const el = blkEl(id); if (!el) return; if (col.children[k] !== el) col.insertBefore(el, col.children[k] || null); k++; });
+    const home = curPg === 'home', L = layout(), here = new Set(home ? L.flat() : []), cs = cols();
+    pagesList().forEach(({ id }) => {
+      if (id === 'home') return; const g = pageGrid(id), ids = orderOf(id); put(g, ids.filter(x => !here.has(x)).map(blkEl), 1);
+      g.classList.toggle('none', !ids.some(shown));
+    });
+    Object.keys(BEL).forEach(id => { const el = BEL[id]; if (el && masonRO && !el._ro) { el._ro = 1; masonRO.observe(el); } });
+    if (home) L.forEach((ids, i) => {
+      const col = cs[i]; put(col, ids.map(blkEl)); ids.forEach(id => { const el = blkEl(id); if (el) el.style.gridRowEnd = ''; });
       let add = col.querySelector(':scope > .add-blk');
       if (!add) { add = document.createElement('button'); add.type = 'button'; add.className = 'add-blk'; add.dataset.col = i; add.innerHTML = '<svg><use href="#i-plus"/></svg>قسم'; }
       if (col.lastElementChild !== add) col.appendChild(add);
     });
-    tidyCols();
+    homeEmpty(home && !here.size); tidyCols();
+  }
+  // الرئيسية الفاضية: أول شي يشوفه الشخص، فيختار اللي يبيه بضغطة
+  const QUICK = [['b', 'next'], ['b', 'pray'], ['b', 'tasks'], ['b', 'cal'], ['b', 'habits'], ['w', 'water'], ['w', 'weather'], ['w', 'expenses'], ['w', 'shopping'], ['w', 'focus']];
+  function homeEmpty(on) {
+    let el = $('.home-empty'); if (!on) { if (el) el.remove(); return; }
+    if (!el) { el = document.createElement('section'); el.className = 'glass home-empty'; $('.dash').prepend(el); }
+    const html = '<div class="he-t"><h2>رئيستك لك، رتّبها على كيفك</h2><p>اختر اللي تبي تشوفه أول ما تفتح. كل قسم يبقى في صفحته بعد.</p></div><div class="he-q">' +
+      QUICK.filter(([k, t]) => k === 'b' || REG[t]).map(([k, t]) => { const n = k === 'b' ? BLK[t][0] : REG[t].title; return '<button type="button" data-homepin="' + k + ':' + t + '"><span class="he-i" style="--wc:' + (k === 'b' ? MWHue(t) : REG[t].hue) + '">' + (k === 'b' ? MWArt(t) : MWArt(t) || MWI(REG[t].icon)) + '</span>' + esc(n) + '</button>'; }).join('') + '</div>' +
+      '<div class="he-f"><button type="button" class="btn" data-homeall>شوف كل الأقسام</button>' + (D().homeV === 2 ? '<button type="button" class="btn ghost" data-homeold>رجّع رئيستي القديمة</button>' : '') + '</div>';
+    if (el._h !== html) { el.innerHTML = html; el._h = html; }
   }
   // عمود فاضي في الرئيسية ما ياخذ مكان (إلا وقت الترتيب)
   const tidyCols = () => requestAnimationFrame(() => cols().forEach(c => c.classList.toggle('col-off', !document.body.classList.contains('editing') && ![...c.children].some(x => x.dataset.blk && !x.hidden && !x.hasAttribute('data-hidden-sec')))));
   function applyTitles() {
     const t = D().titles || {};
-    $$('.dash [data-blk], .pg [data-blk]').forEach(el => { const h = el.querySelector('[data-title]'); if (!h) return; if (!h.dataset.orig) h.dataset.orig = h.textContent; h.textContent = t[el.dataset.blk] || h.dataset.orig; });
+    $$('[data-blk]').forEach(el => { const h = el.querySelector('[data-title]'); if (!h) return; if (!h.dataset.orig) h.dataset.orig = h.textContent; h.textContent = t[el.dataset.blk] || h.dataset.orig; });
   }
 
   // ---------- ترتيب البطاقات بدون فراغات (Masonry) ----------
@@ -219,14 +276,10 @@
     const ids = new Set(ws.map(w => w.id));
     $$('.wdg').forEach(el => { if (!ids.has(el.dataset.blk)) el.remove(); });
     ws.forEach(w => {
-      let el = blkEl(w.id); const pg = pageOf(w);
-      if (!el) { el = document.createElement('section'); el.className = 'glass panel wdg'; el.dataset.blk = w.id; }
-      if (pg === 'home') { if (!el.closest('.dash')) cols()[Math.min(w.col ?? 2, 3)].appendChild(el); }
-      else { const g = pageGrid(pg); if (el.parentElement !== g) g.appendChild(el); if (masonRO) masonRO.observe(el); }
+      let el = blkEl(w.id);
+      if (!el) { el = document.createElement('section'); el.className = 'glass panel wdg'; el.dataset.blk = w.id; pageGrid(pageOf(w)).appendChild(el); if (masonRO) masonRO.observe(el); }
       renderOne(w);
     });
-    // ترتيب داخل الصفحات حسب ترتيبها في البيانات
-    pagesList().forEach(({ id: k }) => { const g = document.querySelector('.pg[data-page="' + k + '"] .pg-grid'); if (!g) return; const els = ws.filter(w => pageOf(w) === k).map(w => blkEl(w.id)).filter(Boolean), cur = [...g.children].filter(x => x.classList.contains('wdg')); if (els.some((e, i) => e !== cur[i])) els.forEach(e => g.appendChild(e)); });
     renderNav();
   }
 
@@ -251,11 +304,12 @@
     const r = el.getBoundingClientRect();
     if (r.top < 70 || r.bottom > innerHeight - 90) scrollTo({ top: scrollY + r.top - 90, behavior: 'smooth' });
   }
+  const filled = () => new Set((D().widgets || []).map(pageOf).concat(Object.keys(BLK).filter(shown).map(homeOf))); // صفحات فيها شي ينشاف
   function pagesList() {
     const d = D(); d.pages = Array.isArray(d.pages) ? d.pages : [];
     const have = new Set(d.pages.map(p => p.id));
     if (!have.has('home')) d.pages.unshift({ id: 'home', name: 'الرئيسية', icon: 'home' });
-    const used = new Set((d.widgets || []).map(pageOf));
+    const used = filled();
     CATS.forEach(([k, n, ic]) => { if (!have.has(k) && used.has(k)) d.pages.push({ id: k, name: n, icon: ic }); });
     // الأسماء القديمة الافتراضية تتحدث للجديدة (اللي غيّرها بنفسه تبقى)
     const OLD = { deen: ['ديني'], fun: ['وناسة', 'فلة'], health: ['صحة'], money: ['فلوس'], prod: ['إنتاجية'], life: ['حياة يومية'], study: ['للطلاب'] };
@@ -268,7 +322,7 @@
     let nav = $('#lgNav');
     if (!nav) { nav = document.createElement('nav'); nav.id = 'lgNav'; nav.className = 'lg-nav'; nav.setAttribute('aria-label', 'الأقسام'); $('.page-head').after(nav); }
     const ed = editing();
-    const full = new Set((D().widgets || []).map(pageOf)), now = curPage(); // صفحة طفّى كل أقسامها ما تاخذ مكان بالشريط
+    const full = filled(), now = curPage(); // صفحة طفّى كل أقسامها ما تاخذ مكان بالشريط
     const items = pagesList().filter(p => ed || (!p.hidden && (p.id === 'home' || p.id === now || full.has(p.id) || !CATS.some(c => c[0] === p.id)))).map(p => [p.id, p.name, p.icon, p.hidden]);
     items.forEach(([k]) => { if (k !== 'home') pageGrid(k); });
     const cur = curPage();
@@ -301,7 +355,7 @@
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   function enter(k) {
     if (calm.matches) return;
-    (k === 'home' ? $$('.dash [data-blk]') : $$('.pg[data-page="' + k + '"] > .pg-h, .pg[data-page="' + k + '"] .wdg')).forEach(el => {
+    (k === 'home' ? $$('.dash [data-blk]') : $$('.pg[data-page="' + k + '"] > .pg-h, .pg[data-page="' + k + '"] [data-blk]')).forEach(el => {
       if (el.animate && el.offsetParent && el.getBoundingClientRect().top < innerHeight) el.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.16, 1, .3, 1)' });
     });
   }
@@ -309,8 +363,9 @@
   function showPage(k, quiet) {
     const exists = k === 'home' || document.querySelector('.pg[data-page="' + k + '"]');
     if (!exists) k = 'home';
-    document.body.dataset.page = k;
+    document.body.dataset.page = curPg = k;
     $$('.pg').forEach(p => p.hidden = p.dataset.page !== k);
+    placeAll(); if (editing()) decorate();
     $$('#lgNav .lg-i[data-pg]').forEach(a => { const on = a.dataset.pg === k; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
     $$('#lgNav [data-pgadd]').forEach(x => { x.dataset.pgadd = k; });
     if (lastPg && lastPg !== k) { scrollTo({ top: 0, behavior: 'instant' }); enter(k); }
@@ -318,6 +373,8 @@
     requestAnimationFrame(() => moveInd(quiet));
     if (!quiet) { try { localStorage.setItem('mw.page', k); } catch (e) { } const on = $('#lgNav .lg-i.on'), nv = $('#lgNav'); if (on && nv && nv.scrollWidth > nv.clientWidth + 2) { const a = on.getBoundingClientRect(), b = nv.getBoundingClientRect(); nv.scrollBy({ left: (a.left + a.width / 2) - (b.left + b.width / 2), behavior: 'smooth' }); } }
   }
+  // روح لصفحة (الرابط يبقى فيه مفتاح المزامنة)
+  MW.go = pg => { try { const k = location.hash.match(/&k=[^&]*/); const want = '#/' + pg + (k ? k[0] : ''); if (location.hash !== want) location.hash = want; } catch (e) { } };
   addEventListener('hashchange', () => { const p = $('#lgPop'); if (p) p.hidden = true; renderNav(); });
   document.addEventListener('click', e => {
     const m = e.target.closest('[data-more]'); const p = $('#lgPop');
@@ -331,7 +388,7 @@
   const editing = () => document.body.classList.contains('editing');
   function decorateOne(el) {
     el.querySelector(':scope > .blk-tools')?.remove();
-    const hidden = (D().theme && D().theme.hidden) || [];
+    const hidden = hid();
     const id = el.dataset.blk, isW = el.classList.contains('wdg');
     const off = hidden.includes(id);
     el.classList.toggle('blk-off', off);
@@ -339,17 +396,18 @@
     const inPage = !!el.closest('.pg');
     t.innerHTML = '<button type="button" data-mv="up" title="قبل">↑</button><button type="button" data-mv="down" title="بعد">↓</button>' +
       (inPage ? '' : '<button type="button" data-mv="right" title="العمود اليمين">→</button><button type="button" data-mv="left" title="العمود اليسار">←</button>') +
-      (isW ? '<select data-movepg title="انقل لصفحة" aria-label="انقل لصفحة">' + pagesList().map(p => '<option value="' + p.id + '"' + (p.id === pageOf(W(el) || {}) ? ' selected' : '') + '>' + esc(p.name) + '</option>').join('') + '</select>' : '') +
+      (inPage ? '<button type="button" data-pin class="' + (isPinned(id) ? 'on' : '') + '" aria-pressed="' + isPinned(id) + '" title="' + (isPinned(id) ? 'في الرئيسية، اضغط تشيله منها' : 'حطّه في الرئيسية') + '">' + MWI('home') + '</button><select data-movepg title="انقل لصفحة" aria-label="انقل لصفحة">' + pagesList().filter(p => p.id !== 'home').map(p => '<option value="' + p.id + '"' + (p.id === homeOf(id) ? ' selected' : '') + '>' + esc(p.name) + '</option>').join('') + '</select>' : '') +
       ((isW || el.querySelector('[data-title]')) ? '<button type="button" data-ren title="غيّر الاسم"><svg><use href="#i-edit"/></svg></button>' : '') +
-      (isW ? '<button type="button" data-rm title="احذف القسم"><svg><use href="#i-trash"/></svg></button>' : '<button type="button" data-hide>' + (off ? 'أظهر' : 'أخفِ') + '</button>');
+      (!inPage ? '<button type="button" data-unpin title="شيله من الرئيسية، ويبقى في صفحته">شيله</button>' : isW ? '<button type="button" data-rm title="احذف القسم"><svg><use href="#i-trash"/></svg></button>' : '<button type="button" data-hide>' + (off ? 'أظهر' : 'أخفِ') + '</button>');
     el.prepend(t);
   }
   function decorate() { $$('[data-blk] > .blk-tools').forEach(x => x.remove()); if (editing()) $$('.dash [data-blk], .pg [data-blk]').forEach(decorateOne); }
   function setEditing(on) {
+    if (on === 'home') { MW.go('home'); on = true; }
     document.body.classList.toggle('editing', on);
     $('#editBar').hidden = !on;
-    const hid = (D().theme && D().theme.hidden) || [];
-    $$('.dash [data-blk], .pg [data-blk]').forEach(el => { const off = hid.includes(el.dataset.blk); el.toggleAttribute('data-hidden-sec', off && !on); el.classList.toggle('blk-off', off && on); });
+    const hid = (D().theme && D().theme.hidden) || ['lec', 'exam'];
+    $$('[data-blk]').forEach(el => { const off = hid.includes(el.dataset.blk); el.toggleAttribute('data-hidden-sec', off && !on); el.classList.toggle('blk-off', off && on); });
     decorate(); renderNav(); tidyCols();
   }
 
@@ -370,14 +428,14 @@
     dlg.onclick = e => {
       const b = e.target.closest('[data-ic]'); if (b) { icon = b.dataset.ic; dlg.querySelectorAll('[data-ic]').forEach(x => x.classList.toggle('on', x === b)); return; }
       const mv = e.target.closest('[data-mvp]'); if (mv) { const j = i + +mv.dataset.mvp; pages.splice(i, 1); pages.splice(j, 0, p); save(); dlg.close(); renderNav(); editPage(k); return; }
-      if (e.target.closest('[data-hidep]')) { p.hidden = !p.hidden; save(); dlg.close(); renderNav(); if (p.hidden && curPage() === k) location.hash = '#/home'; return; }
-      if (e.target.closest('[data-delp]')) { if (!confirm('تحذف صفحة «' + p.name + '»؟ أقسامها تنتقل للرئيسية.')) return; (D().widgets || []).forEach(w => { if (w.page === k) w.page = 'home'; }); D().pages = pages.filter(x => x !== p); const el = document.querySelector('.pg[data-page="' + k + '"]'); el && el.remove(); save(); dlg.close(); location.hash = '#/home'; full(); return; }
+      if (e.target.closest('[data-hidep]')) { p.hidden = !p.hidden; save(); dlg.close(); renderNav(); if (p.hidden && curPage() === k) MW.go('home'); return; }
+      if (e.target.closest('[data-delp]')) { if (!confirm('تحذف صفحة «' + p.name + '»؟ أقسامها ترجع لصفحاتها الأصلية.')) return; (D().widgets || []).forEach(w => { if (w.page === k) w.page = catOf(w); }); const bp = Object.assign({}, D().blkPg); Object.keys(bp).forEach(x => { if (bp[x] === k) delete bp[x]; }); D().blkPg = bp; D().pages = pages.filter(x => x !== p); const el = document.querySelector('.pg[data-page="' + k + '"]'); save(); dlg.close(); MW.go('home'); full(); if (el) { el.querySelectorAll('[data-blk]').forEach(x => pageGrid(homeOf(x.dataset.blk)).appendChild(x)); el.remove(); } full(); return; }
     };
     dlg.querySelector('#pageForm').onsubmit = e => {
       if (e.submitter && e.submitter.value === 'cancel') return;
       const n = e.target.n.value.trim(); if (!n) { e.preventDefault(); return; }
       p.name = n; p.icon = icon;
-      if (isNew) { pages.push(p); pageGrid(p.id); location.hash = '#/' + p.id; }
+      if (isNew) { pages.push(p); pageGrid(p.id); MW.go(p.id); }
       save(); full();
     };
     dlg.showModal(); setTimeout(() => dlg.querySelector('input[name=n]').focus(), 50);
@@ -397,7 +455,7 @@
   let selfSave = false;
   function save() { selfSave = true; try { S.save(); } finally { selfSave = false; } }
   function saveLayout(L) { D().layout = L; save(); placeAll(); decorate(); }
-  function full() { renderWidgets(); applyTitles(); placeAll(); decorate(); }
+  function full() { fixHome(); renderWidgets(); applyTitles(); decorate(); }
 
   // ---------- الأحداث ----------
   function runAct(e, kind) {
@@ -431,11 +489,12 @@
     if (tool) {
       e.preventDefault(); e.stopPropagation();
       const el = tool.closest('[data-blk]'), id = el.dataset.blk, L = layout();
-      if ('pin' in tool.dataset) { const w = W(el); if (!w) return; if (pageOf(w) === 'home') { w.page = REG[w.type].cat; } else { w.page = 'home'; w.col = 0; D().layout = layout().map((a, i) => i === 0 ? [w.id].concat(a.filter(x => x !== w.id)) : a.filter(x => x !== w.id)); } save(); full(); MW.util.toast(w.page === 'home' ? 'ثبّتّه في الرئيسية' : 'رجع لصفحته'); return; }
-      if (el.closest('.pg')) {
-        const ws = D().widgets, w = W(el), pg = pageOf(w), same = ws.filter(x => pageOf(x) === pg), i = same.indexOf(w), j = tool.dataset.mv === 'up' ? i - 1 : tool.dataset.mv === 'down' ? i + 1 : -1;
-        if (j >= 0 && j < same.length) { const a = ws.indexOf(w), b = ws.indexOf(same[j]); ws[a] = same[j]; ws[b] = w; save(); full(); }
-        if (!tool.dataset.mv) { /* rename/rm below */ } else return;
+      const name = () => { const w = W(el); return w ? w.title || REG[w.type].title : (D().titles || {})[id] || BLK[id][0]; };
+      if ('pin' in tool.dataset) { const on = !isPinned(id); pin(id, on); save(); full(); MW.util.toast(on ? '«' + name() + '» صار في الرئيسية ✓' : 'شلته من الرئيسية'); return; }
+      if ('unpin' in tool.dataset) { pin(id, false); save(); full(); MW.util.toast('شلته من الرئيسية. تلقاه في «' + pageMeta(homeOf(id)).name + '»', () => { pin(id, true); save(); full(); }); return; }
+      if (el.closest('.pg') && tool.dataset.mv) {
+        const pg = homeOf(id), ids = orderOf(pg), i = ids.indexOf(id), j = i + (tool.dataset.mv === 'up' ? -1 : 1);
+        if (ids[j]) { ids[i] = ids[j]; ids[j] = id; D().pgOrd = Object.assign({}, D().pgOrd, { [pg]: ids }); save(); full(); } return;
       }
       const ci = L.findIndex(a => a.includes(id)), k = ci < 0 ? -1 : L[ci].indexOf(id), mv = ci < 0 ? '' : tool.dataset.mv; // أقسام الصفحات الثانية مو في ترتيب الرئيسية
       if (mv === 'up' && k > 0) { L[ci].splice(k, 1); L[ci].splice(k - 1, 0, id); return saveLayout(L); }
@@ -452,18 +511,19 @@
       }
       if ('rm' in tool.dataset) {
         const w = W(el); if (!w || !confirm('تحذف قسم «' + (w.title || REG[w.type].title) + '» وكل اللي فيه؟')) return;
-        D().widgets = D().widgets.filter(x => x.id !== w.id); D().layout = layout().map(a => a.filter(x => x !== w.id));
+        if (isPinned(w.id)) pin(w.id, false); D().widgets = D().widgets.filter(x => x.id !== w.id);
         save(); full(); return;
       }
       if ('hide' in tool.dataset) {
-        const th = Object.assign({ hidden: [] }, D().theme), hid = (th.hidden || []).filter(x => x !== id);
-        if (!(th.hidden || []).includes(id)) hid.push(id);
-        D().theme = Object.assign({}, th, { hidden: hid }); save(); setEditing(true); return;
+        const now = hid(); D().theme = Object.assign({}, D().theme, { hidden: now.includes(id) ? now.filter(x => x !== id) : now.concat(id) }); save(); setEditing(true); return;
       }
       return;
     }
-    const add = e.target.closest('.add-blk'); if (add) { openAdd(+add.dataset.col); return; }
-    const pga = e.target.closest('[data-pgadd]'); if (pga) { openAdd(2, pga.dataset.pgadd); return; }
+    const add = e.target.closest('.add-blk'); if (add) { openHome(+add.dataset.col); return; }
+    const hp = e.target.closest('[data-homepin]'); if (hp) { const [k, t] = hp.dataset.homepin.split(':'), w = k === 'w' && window.Put.need(t).w; pin(w ? w.id : t, true); save(); full(); if (!hp.closest('dialog')) MW.util.toast('حطيته في رئيستك ✓ ضيف غيره من زر «أضف»'); return; }
+    if (e.target.closest('[data-homeall]')) { openHome(); return; }
+    if (e.target.closest('[data-homeold]')) { const h = hid(), ex = (D().widgets || []).find(w => w.type === 'examcd'); OLD_HOME.forEach((a, i) => a.forEach(x => { if (x === 'exam' ? ex : !h.includes(x)) pin(x === 'exam' ? ex.id : x, true, i); })); D().homeV = 1; save(); full(); return; }
+    const pga = e.target.closest('[data-pgadd]'); if (pga) { if (pga.dataset.pgadd === 'home') openHome(); else openAdd(pga.dataset.pgadd); return; }
     if (e.target.closest('#btnEdit')) { if (editing() || !MW.openDesigner) setEditing(!editing()); else MW.openDesigner('secs'); return; }
     if (e.target.closest('#editDone')) { setEditing(false); return; }
     if (e.target.closest('#editLook')) { setEditing(false); $('#btnSettings').click(); setTimeout(() => { const a = $('#appearance'); if (a) { let s = a.parentElement; while (s && s.scrollHeight <= s.clientHeight + 2) s = s.parentElement; if (s) s.scrollTo({ top: s.scrollTop + a.getBoundingClientRect().top - s.getBoundingClientRect().top - 8, behavior: 'smooth' }); } }, 120); return; }
@@ -473,19 +533,19 @@
   document.addEventListener('input', e => { runAct(e, 'input'); });
   document.addEventListener('change', e => {
     const mp = e.target.closest('.blk-tools [data-movepg]');
-    if (mp) { const w = W(mp); if (!w) return; w.page = mp.value; if (w.page === 'home') { w.col = 0; } save(); full(); MW.util.toast('انتقل لـ«' + pageMeta(w.page).name + '»'); return; }
+    if (mp) { const w = W(mp); if (w) w.page = mp.value; else { const id = mp.closest('[data-blk]').dataset.blk; D().blkPg = Object.assign({}, D().blkPg, { [id]: mp.value }); } save(); full(); MW.util.toast('انتقل لـ«' + pageMeta(mp.value).name + '»'); return; }
     runAct(e, 'change');
   });
 
   // ---------- إضافة قسم ----------
-  let addCol = 2, addType = null, addCat = 'deen', addPage = null;
+  let addType = null, addCat = 'deen', addPage = null;
   function renderPicker() {
     $('#wCats').innerHTML = CATS.map(([k, n, ic]) => '<button type="button" data-wc="' + k + '" class="' + (k === addCat ? 'on' : '') + '">' + MWI(ic) + n + '</button>').join('');
     const list = Object.entries(REG).filter(([, v]) => v.cat === addCat);
     $('#wTypes').innerHTML = list.map(([k, v]) => '<button type="button" class="w-type' + (k === addType ? ' on' : '') + '" data-wt="' + k + '"><span class="w-ic" style="--wc:' + v.hue + '">' + (MWArt(k) || MWI(v.icon)) + '</span><b>' + v.name + '</b><small>' + v.hint + '</small></button>').join('') || '<div class="empty">قريباً</div>';
   }
-  function openAdd(col, page) {
-    addCol = col; addType = null; addPage = page || 'home'; if (addPage !== 'home' && CATS.some(x => x[0] === addPage)) addCat = addPage; $('#wTitle').value = ''; renderPicker();
+  function openAdd(page) {
+    addType = null; addPage = page; if (CATS.some(x => x[0] === addPage)) addCat = addPage; $('#wTitle').value = ''; renderPicker();
     $('#widgetDlg').showModal();
   }
   $('#widgetDlg').addEventListener('click', e => {
@@ -496,14 +556,41 @@
     if (e.submitter && e.submitter.value === 'cancel') return;
     if (!addType) { e.preventDefault(); MW.util.toast('اختر نوع القسم أول'); return; }
     const T = REG[addType];
-    const w = { id: uid(), type: addType, title: $('#wTitle').value.trim() || T.title, col: addCol, page: addPage === 'home' ? 'home' : (addPage || T.cat) };
+    const w = { id: uid(), type: addType, title: $('#wTitle').value.trim() || T.title, page: addPage || T.cat };
     if (T.init) T.init(w, ctxFor(w));
     (D().widgets = D().widgets || []).push(w);
-    const L = layout(); if (!L[addCol].includes(w.id)) L[addCol].push(w.id);
-    D().layout = L; save(); full();
-    if (w.page !== 'home' && curPage() !== w.page) location.hash = '#/' + w.page;
+    save(); full(); if (curPage() !== w.page) MW.go(w.page);
     setTimeout(() => { const el = blkEl(w.id); if (el) { showEl(el); el.classList.add('w-pop'); } }, 80);
   });
+
+  // ---------- وش تبي في رئيستك؟ ----------
+  // القسم نفسه ينحط في الرئيسية (مو نسخة ثانية)، والمطفي يشتغل لما تختاره
+  let hCol = null, hCat = 'prod';
+  function homePick() {
+    const d = $('#homeDlg'), ids = Object.keys(BLK).filter(id => homeOf(id) === hCat && (id !== 'exam' || shown(id))), L = [];
+    ids.forEach(id => L.push([isPinned(id), 'b:' + id, (D().titles || {})[id] || BLK[id][0], BLK[id][1], MWHue(id) || 'var(--coral)', MWArt(id) || MWI(BLK[id][2])]));
+    (D().widgets || []).filter(w => REG[w.type] && pageOf(w) === hCat).forEach(w => { const T = REG[w.type]; L.push([isPinned(w.id), 'i:' + w.id, w.title || T.title, T.hint, T.hue, MWArt(w.type) || MWI(T.icon)]); });
+    Object.keys(REG).filter(k => REG[k].cat === hCat && !(D().widgets || []).some(w => w.type === k) && (k !== 'lectures' || !shown('lec'))).forEach(k => { const T = REG[k]; L.push([false, 'w:' + k, T.title, T.hint, T.hue, MWArt(k) || MWI(T.icon)]); });
+    const pgs = pagesList().filter(p => p.id !== 'home' && (CATS.some(c => c[0] === p.id) || filled().has(p.id))), extra = CATS.filter(c => !pgs.some(p => p.id === c[0])).map(c => ({ id: c[0], name: c[1], icon: c[2] }));
+    d.querySelector('.w-cats').innerHTML = pgs.concat(extra).map(p => '<button type="button" data-hc="' + p.id + '" class="' + (p.id === hCat ? 'on' : '') + '">' + MWI(p.icon) + esc(p.name) + '</button>').join('');
+    d.querySelector('.w-types').innerHTML = L.map(([on, v, n, h, hue, ic]) => '<button type="button" class="w-type' + (on ? ' on' : '') + '" data-hv="' + v + '" aria-pressed="' + on + '"><span class="w-ic" style="--wc:' + hue + '">' + ic + '</span><b>' + esc(n) + '</b><small>' + esc(h) + '</small></button>').join('') || '<div class="empty">ما فيه أقسام هنا</div>';
+    const n = pins().length; d.querySelector('[data-hn]').textContent = n ? (n === 1 ? 'قسم واحد' : n === 2 ? 'قسمين' : n + (n < 11 ? ' أقسام' : ' قسم')) + ' في رئيستك' : 'اضغط على القسم وينحط في رئيستك';
+  }
+  function openHome(col) {
+    hCol = col == null ? null : col; let d = $('#homeDlg');
+    if (!d) {
+      d = document.createElement('dialog'); d.id = 'homeDlg'; d.className = 'sheet'; d.setAttribute('aria-labelledby', 'homeDlgT');
+      d.innerHTML = '<form method="dialog"><header class="sheet-h"><h2 id="homeDlgT">وش تبي في رئيستك؟</h2><button class="icon-btn" aria-label="إغلاق"><svg><use href="#i-x"/></svg></button></header><div class="w-cats"></div><div class="w-types"></div><footer class="sheet-f"><span class="muted" data-hn aria-live="polite"></span><button class="btn">تم</button></footer></form>';
+      document.body.appendChild(d);
+      d.addEventListener('click', e => {
+        if (e.target === d) return d.close();
+        const c = e.target.closest('[data-hc]'); if (c) { hCat = c.dataset.hc; const x = d.querySelector('.w-cats').scrollLeft; homePick(); d.querySelector('.w-cats').scrollLeft = x; return; }
+        const b = e.target.closest('[data-hv]'); if (!b) return; const [k, v] = b.dataset.hv.split(':'), id = k === 'w' ? window.Put.need(v).w.id : v, top = d.querySelector('.w-types').scrollTop;
+        pin(id, !isPinned(id), hCol); save(); full(); homePick(); d.querySelector('.w-types').scrollTop = top; const f = d.querySelector('[data-hv$=":' + id + '"]'); if (f) f.focus({ preventScroll: true });
+      });
+    }
+    homePick(); d.showModal();
+  }
 
   // تحديث من جهاز ثاني أو من الوكيل
   S.onChange(() => {
@@ -540,11 +627,15 @@
     const l = el.getAttribute('aria-label'); if (l) MW.util.toast('✓ ' + l);
   };
   MW.open = id => {
-    const w = (D().widgets || []).find(x => x.id === id); if (!w) return;
-    const pg = pageOf(w); if (curPage() !== pg) location.hash = '#/' + pg + ((location.hash.match(/&k=[^&]*/) || [])[0] || '');
+    const pg = homeOf(id); if (!pg) return; if (curPage() !== pg && !(curPg === 'home' && isPinned(id))) MW.go(pg);
     setTimeout(() => { const el = blkEl(id); if (!el) return; showEl(el); el.classList.remove('w-pop'); void el.offsetWidth; el.classList.add('w-pop'); }, 80);
   };
   MW.setEditing = setEditing;
+  // الرئيسية: للمساعد والمصمّم
+  MW.pin = pin; MW.isPinned = isPinned; MW.openHome = openHome; MW.homeOf = homeOf;
+  MW.blocks = () => Object.keys(BLK).filter(id => id !== 'exam' || shown(id) || !(D().widgets || []).some(w => w.type === 'examcd')).map(id => ({ id, name: (D().titles || {})[id] || BLK[id][0], hint: BLK[id][1], icon: BLK[id][2], page: homeOf(id), on: shown(id) }));
+  MW.pages = () => { const f = filled(); return pagesList().filter(p => p.id === 'home' || !CATS.some(c => c[0] === p.id) || f.has(p.id)); };
+  MW.pageName = k => pageMeta(k).name;
   // الأقسام تسجل نفسها في ملفات widgets/*.js بعد هذا الملف، ثم نرسم
   window.addEventListener('DOMContentLoaded', full);
   if (document.readyState !== 'loading') setTimeout(full, 0);
