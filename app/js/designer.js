@@ -81,9 +81,10 @@
     const isOn = t => (D().widgets || []).some(w => w.type === t);
     const turn = (t, on) => A.Put.turn(t, on);
     const setHid = h => { T().hidden = h; };
-    const grpOn = c => blks(c).filter(b => b.on).length + typesOf(c).filter(isOn).length;
-    const grpAll = c => { const t = typesOf(c); return blks(c).length + t.length - (t.includes('lectures') && !isOn('lectures') ? 1 : 0); }; // المحاضرات قسم واحد بشكلين
-    function turnGroup(c, on) { const b = blks(c).map(x => x.id); setHid(hid().filter(x => !b.includes(x)).concat(on ? [] : b)); typesOf(c).forEach(t => { if (!(on && t === 'lectures' && !isOn(t))) turn(t, on); }); }
+    const lecOn = () => A.MW.blocks().some(b => b.id === 'lec' && b.on), lecAll = () => A.MW.blocks().some(b => b.id === 'lec');
+    const grpOn = c => { const t = typesOf(c).filter(isOn); return blks(c).filter(b => b.on).length + t.length - (t.includes('lectures') && lecOn() ? 1 : 0); };
+    const grpAll = c => { const t = typesOf(c); return blks(c).length + t.length - (t.includes('lectures') && lecAll() ? 1 : 0); }; // المحاضرات قسم واحد بشكلين
+    function turnGroup(c, on) { const b = blks(c).map(x => x.id); setHid(hid().filter(x => !b.includes(x)).concat(on ? [] : b)); typesOf(c).forEach(t => { if (!(on && t === 'lectures' && !isOn(t) && !((D().offW || {}).lectures || []).length)) turn(t, on); }); }
     // موقع جديد: كل الأقسام مضافة في صفحاتها والرئيسية فاضية، وهو يختار لها
     function seed() {
       const d = D(); if (d.seeded || (d.widgets || []).length || (d.name || '').trim() || d.events.length || d.tasks.length) return;

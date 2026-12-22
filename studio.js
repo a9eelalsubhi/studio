@@ -8,17 +8,21 @@
   let A = null, des = null; // نافذة موقع الشخص + المصمم
   const toast = t => { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 2200); };
 
-  // ---------- الواجهة: لقطات حقيقية، والثيم يتبدل بضغطة ----------
-  $('#pick').addEventListener('click', e => {
-    const b = e.target.closest('[data-shot]'); if (!b || b.classList.contains('on')) return;
-    $$('[data-shot]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
-    [['.shot-d', 'd'], ['.shot-p', 'p']].forEach(([box, s]) => {
-      const el = $(box), src = 'assets/shots/' + b.dataset.shot + '-' + s + '.webp'; let im = [...el.children].find(x => x.getAttribute('src') === src);
-      if (!im) { im = el.children[0].cloneNode(); im.className = ''; im.src = src; el.appendChild(im); }
-      const show = () => { if (!b.classList.contains('on')) return; [...el.children].forEach(x => x.classList.toggle('was', x.classList.contains('on') && x !== im)); void im.offsetWidth; [...el.children].forEach(x => x.classList.toggle('on', x === im)); };
-      if (im.complete && im.naturalWidth) show(); else im.decode().then(show, show);
+  // ---------- الواجهة: بطاقات طايرة تتبدل، وكل بطاقة لقطة حقيقية من التطبيق ----------
+  const SHOTS = ['coast', 'sunset', 'paper', 'daysky'], box = $('#heroShow'), still = matchMedia('(prefers-reduced-motion: reduce)').matches; let heroI = 0;
+  const shot = n => 'assets/shots/' + n + '-d.webp';
+  box.innerHTML = SHOTS.slice(0, 3).map(n => '<div class="hs-card"><img src="' + shot(n) + '" width="1440" height="900" alt=""></div>').join('');
+  function hero() {
+    if (document.hidden || scrollY > innerHeight) return;
+    heroI++;
+    [...box.children].forEach((c, i) => {
+      const im = new Image(); im.alt = ''; im.src = shot(SHOTS[(heroI + i) % SHOTS.length]); im.style.cssText = 'opacity:0;transition:opacity .7s';
+      const put = () => { c.appendChild(im); void im.offsetWidth; im.style.opacity = 1; setTimeout(() => { while (c.children.length > 1) c.firstChild.remove(); }, 900); };
+      setTimeout(() => im.decode().then(put, () => {}), i * 140);
     });
-  });
+  }
+  if (!still) setInterval(hero, 4800);
+
   // الأرقام من التطبيق نفسه، عشان ما تقدم
   function counts() {
     const n = { themes: A.Brand.PRESETS.length + A.Brand.PHOTOS.length, scenes: Object.keys(A.Brand.SCENES).length, fonts: A.Brand.FONTS.length, secs: des.total };
@@ -74,7 +78,7 @@
   function celebrate() {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const cv = document.createElement('canvas'); cv.className = 'confetti'; document.body.appendChild(cv);
-    const x = cv.getContext('2d'), W = cv.width = innerWidth, H = cv.height = innerHeight, cols = ['#f58a2c', '#14203c', '#ffc27a', '#b34a08', '#8fa3c9'];
+    const x = cv.getContext('2d'), W = cv.width = innerWidth, H = cv.height = innerHeight, cols = ['#ffd28a', '#ff8fc7', '#9d8bff', '#7be0a6', '#7fb8ff'];
     const ps = [...Array(140)].map(() => ({ x: W / 2 + (Math.random() - .5) * 200, y: H * .35, vx: (Math.random() - .5) * 14, vy: -Math.random() * 14 - 4, r: 4 + Math.random() * 5, c: cols[(Math.random() * cols.length) | 0], a: Math.random() * 6 }));
     let t = 0; (function f() { x.clearRect(0, 0, W, H); ps.forEach(p => { p.vy += .35; p.x += p.vx; p.y += p.vy; p.a += .2; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-p.r, -p.r / 2, p.r * 2, p.r); x.restore(); }); if (++t < 150) requestAnimationFrame(f); else cv.remove(); })();
   }
@@ -82,7 +86,7 @@
   // ---------- البداية ----------
   function ready() {
     try { A = frame.contentWindow; } catch (e) { return; }
-    if (!A || !A.Brand || !A.MW || !A.Store || !A.Sync) return setTimeout(ready, 150);
+    if (!A || !A.Brand || !A.MW || !A.Store || !A.Sync || A.document.readyState !== 'complete') return setTimeout(ready, 150);
     // نسخة قديمة من موقعه محفوظة في المتصفح؟ نحمّل الجديدة مرة وحدة
     if (!A.Brand.PHOTOS || !A.MW.get('pipeline')) { if (!ready.retried) { ready.retried = true; frame.src = 'app/index.html?u=' + Date.now(); } return; }
     if (des) des.setWin(A); else des = MadarDesigner.create({ win: A, root: $('#panel'), mode: 'studio', toast, header: lookTabs, footer: navBtns });

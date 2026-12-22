@@ -36,9 +36,10 @@
   const keyFromHash = () => (location.hash.match(/[&#?]k=([A-Za-z0-9_-]{16,})/) || [])[1] || null;
   function ensureHash() {
     if (!secret) return;
-    if (keyFromHash() !== secret) {
+    const q = location.search.replace(/([?&])u=\d+&?/, '$1').replace(/[?&]$/, ''); // «?u=» حق التحديث بس، ما يدخل في رابطه
+    if (keyFromHash() !== secret || q !== location.search) {
       const base = location.hash.replace(/[&?]?k=[A-Za-z0-9_-]*/, '') || '#/home';
-      history.replaceState(null, '', location.pathname + location.search + base + '&k=' + secret);
+      history.replaceState(null, '', location.pathname + q + base + '&k=' + secret);
     }
     updateManifest();
   }
