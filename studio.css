@@ -388,3 +388,4 @@ body { overflow-x: clip; }
 .steps button { color: rgba(244, 241, 255, .88); } .steps button b { background: rgba(0, 0, 0, .28); }
 .steps button.on { color: #160f2a; } .steps button.on b { background: rgba(255, 255, 255, .42); } .steps button.done b { background: #6fe3b0; }
 @media (max-width: 760px) { .hero .soc { width: 42px; height: 42px; } .hero .socials { padding-inline: 12px 6px; } }
+.panel .wait { margin: 0; padding: 40px 0; text-align: center; color: var(--ink2); font-size: 15px; }

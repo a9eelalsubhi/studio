@@ -86,7 +86,7 @@
   // ---------- البداية ----------
   function ready() {
     try { A = frame.contentWindow; } catch (e) { return; }
-    if (!A || !A.Brand || !A.MW || !A.Store || !A.Sync || A.document.readyState !== 'complete') return setTimeout(ready, 150);
+    if (!A || !A.Brand || !A.MW || !A.Store || !A.Sync || A.document.readyState === 'loading') return setTimeout(ready, 150);
     // نسخة قديمة من موقعه محفوظة في المتصفح؟ نحمّل الجديدة مرة وحدة
     if (!A.Brand.PHOTOS || !A.MW.get('pipeline')) { if (!ready.retried) { ready.retried = true; frame.src = 'app/index.html?u=' + Date.now(); } return; }
     if (des) des.setWin(A); else des = MadarDesigner.create({ win: A, root: $('#panel'), mode: 'studio', toast, header: lookTabs, footer: navBtns });
