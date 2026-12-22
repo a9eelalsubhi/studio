@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'wasm-unsafe-eval' blob: https://cdnjs.cloudflare.com/ajax/libs/ https://cdn.jsdelivr.net/npm/ 'sha256-lpYyXjzq25bpFaTJBsa/lgi+NctG6j4Wi6QFpXTaGEQ=' 'sha256-G3QRqaeAIak70ZhAD4i5lSrWImlo4KcI0P8M5Cr+aH4='; object-src 'none'; base-uri 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- preload --><link rel="preload" as="script" href="js/sky.js?v=33"><link rel="preload" as="script" href="js/parser.js?v=33"><link rel="preload" as="script" href="js/prayer.js?v=33"><link rel="preload" as="script" href="js/store.js?v=33"><link rel="preload" as="script" href="../engine/agent/nlu.js?v=33"><link rel="preload" as="script" href="../engine/agent/crew.js?v=33"><link rel="preload" as="script" href="../engine/agent/talk.js?v=33"><link rel="preload" as="script" href="../engine/agent/agent.js?v=33"><link rel="preload" as="script" href="js/sync.js?v=33"><link rel="preload" as="script" href="js/plan.js?v=33"><link rel="preload" as="script" href="js/prayloc.js?v=33"><link rel="preload" as="script" href="js/brain.js?v=33"><link rel="preload" as="script" href="js/links.js?v=33"><link rel="preload" as="script" href="js/app.js?v=33"><link rel="preload" as="script" href="../engine/agent/understand.js?v=33"><link rel="preload" as="script" href="js/put.js?v=33"><link rel="preload" as="script" href="js/files.js?v=33"><link rel="preload" as="script" href="js/reader.js?v=33"><link rel="preload" as="script" href="js/skills.js?v=33"><link rel="preload" as="script" href="js/theme.js?v=33"><link rel="preload" as="script" href="js/brand.js?v=33"><link rel="preload" as="script" href="js/widgets/icons.js?v=33"><link rel="preload" as="script" href="js/widgets/art.js?v=33"><link rel="preload" as="script" href="js/custom.js?v=33"><link rel="preload" as="script" href="../engine/study/cards.js?v=33"><link rel="preload" as="script" href="../engine/study/quran.js?v=33"><link rel="preload" as="script" href="js/widgets/basic.js?v=33"><link rel="preload" as="script" href="js/widgets/deen.js?v=33"><link rel="preload" as="script" href="js/widgets/prod.js?v=33"><link rel="preload" as="script" href="js/widgets/health.js?v=33"><link rel="preload" as="script" href="js/widgets/money.js?v=33"><link rel="preload" as="script" href="js/widgets/fun.js?v=33"><link rel="preload" as="script" href="js/widgets/life.js?v=33"><link rel="preload" as="script" href="js/widgets/creator.js?v=33"><link rel="preload" as="script" href="js/widgets/cards.js?v=33"><link rel="preload" as="script" href="js/widgets/gym.js?v=33"><link rel="preload" as="script" href="js/widgets/hifz.js?v=33"><link rel="preload" as="script" href="js/pulse.js?v=33"><link rel="preload" as="script" href="js/designer.js?v=33"><link rel="preload" as="script" href="js/dz-app.js?v=33"><!-- /preload -->
   <title>مدار</title>
   <meta name="description" content="لوحتي: يومي، محاضراتي، مهامي، الصلاة والماتشات، ومساعد يفهم كلامي — في شاشة وحدة.">
   <meta name="theme-color" content="#0a1330">
@@ -18,15 +19,15 @@
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Almarai:wght@300;400;700;800&family=Amiri&family=Amiri+Quran&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Noto+Color+Emoji&text=%F0%9F%87%B8%F0%9F%87%A6%F0%9F%8F%9B%EF%B8%8F&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=32">
-  <link rel="stylesheet" href="css/layout.css?v=32">
-  <link rel="stylesheet" href="css/sky.css?v=32">
-  <link rel="stylesheet" href="css/calendar.css?v=32">
-  <link rel="stylesheet" href="css/theme.css?v=32">
-  <link rel="stylesheet" href="css/widgets.css?v=32">
-  <link rel="stylesheet" href="css/scenes.css?v=32">
-  <link rel="stylesheet" href="css/designer.css?v=32">
-  <link rel="stylesheet" href="css/signature.css?v=32">
+  <link rel="stylesheet" href="css/style.css?v=33">
+  <link rel="stylesheet" href="css/layout.css?v=33">
+  <link rel="stylesheet" href="css/sky.css?v=33">
+  <link rel="stylesheet" href="css/calendar.css?v=33">
+  <link rel="stylesheet" href="css/theme.css?v=33">
+  <link rel="stylesheet" href="css/widgets.css?v=33">
+  <link rel="stylesheet" href="css/scenes.css?v=33">
+  <link rel="stylesheet" href="css/designer.css?v=33">
+  <link rel="stylesheet" href="css/signature.css?v=33">
 </head>
 <body>
   <div class="sky" aria-hidden="true">
@@ -345,45 +346,45 @@
   </svg>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
-  <script src="js/sky.js?v=32"></script>
-  <script src="js/parser.js?v=32"></script>
-  <script src="js/prayer.js?v=32"></script>
-  <script src="js/store.js?v=32"></script>
-  <script src="../engine/agent/nlu.js?v=32"></script>
-  <script src="../engine/agent/crew.js?v=32"></script>
-  <script src="../engine/agent/talk.js?v=32"></script>
-  <script src="../engine/agent/agent.js?v=32"></script>
-  <script src="js/sync.js?v=32"></script>
-  <script src="js/plan.js?v=32"></script>
-  <script src="js/prayloc.js?v=32"></script>
-  <script src="js/brain.js?v=32"></script>
-  <script src="js/links.js?v=32"></script>
-  <script src="js/app.js?v=32"></script>
-  <script src="../engine/agent/understand.js?v=32"></script>
-  <script src="js/put.js?v=32"></script>
-  <script src="js/files.js?v=32"></script>
-  <script src="js/reader.js?v=32"></script>
-  <script src="js/skills.js?v=32"></script>
-  <script src="js/theme.js?v=32"></script>
-  <script src="js/brand.js?v=32"></script>
-  <script src="js/widgets/icons.js?v=32"></script>
-  <script src="js/widgets/art.js?v=32"></script>
-  <script src="js/custom.js?v=32"></script>
-  <script src="../engine/study/cards.js?v=32"></script>
-  <script src="../engine/study/quran.js?v=32"></script>
-  <script src="js/widgets/basic.js?v=32"></script>
-  <script src="js/widgets/deen.js?v=32"></script>
-  <script src="js/widgets/prod.js?v=32"></script>
-  <script src="js/widgets/health.js?v=32"></script>
-  <script src="js/widgets/money.js?v=32"></script>
-  <script src="js/widgets/fun.js?v=32"></script>
-  <script src="js/widgets/life.js?v=32"></script>
-  <script src="js/widgets/creator.js?v=32"></script>
-  <script src="js/widgets/cards.js?v=32"></script>
-  <script src="js/widgets/gym.js?v=32"></script>
-  <script src="js/widgets/hifz.js?v=32"></script>
-  <script src="js/pulse.js?v=32"></script>
-  <script src="js/designer.js?v=32"></script>
-  <script src="js/dz-app.js?v=32"></script>
+  <script src="js/sky.js?v=33"></script>
+  <script src="js/parser.js?v=33"></script>
+  <script src="js/prayer.js?v=33"></script>
+  <script src="js/store.js?v=33"></script>
+  <script src="../engine/agent/nlu.js?v=33"></script>
+  <script src="../engine/agent/crew.js?v=33"></script>
+  <script src="../engine/agent/talk.js?v=33"></script>
+  <script src="../engine/agent/agent.js?v=33"></script>
+  <script src="js/sync.js?v=33"></script>
+  <script src="js/plan.js?v=33"></script>
+  <script src="js/prayloc.js?v=33"></script>
+  <script src="js/brain.js?v=33"></script>
+  <script src="js/links.js?v=33"></script>
+  <script src="js/app.js?v=33"></script>
+  <script src="../engine/agent/understand.js?v=33"></script>
+  <script src="js/put.js?v=33"></script>
+  <script src="js/files.js?v=33"></script>
+  <script src="js/reader.js?v=33"></script>
+  <script src="js/skills.js?v=33"></script>
+  <script src="js/theme.js?v=33"></script>
+  <script src="js/brand.js?v=33"></script>
+  <script src="js/widgets/icons.js?v=33"></script>
+  <script src="js/widgets/art.js?v=33"></script>
+  <script src="js/custom.js?v=33"></script>
+  <script src="../engine/study/cards.js?v=33"></script>
+  <script src="../engine/study/quran.js?v=33"></script>
+  <script src="js/widgets/basic.js?v=33"></script>
+  <script src="js/widgets/deen.js?v=33"></script>
+  <script src="js/widgets/prod.js?v=33"></script>
+  <script src="js/widgets/health.js?v=33"></script>
+  <script src="js/widgets/money.js?v=33"></script>
+  <script src="js/widgets/fun.js?v=33"></script>
+  <script src="js/widgets/life.js?v=33"></script>
+  <script src="js/widgets/creator.js?v=33"></script>
+  <script src="js/widgets/cards.js?v=33"></script>
+  <script src="js/widgets/gym.js?v=33"></script>
+  <script src="js/widgets/hifz.js?v=33"></script>
+  <script src="js/pulse.js?v=33"></script>
+  <script src="js/designer.js?v=33"></script>
+  <script src="js/dz-app.js?v=33"></script>
 </body>
 </html>
