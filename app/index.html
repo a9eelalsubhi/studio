@@ -18,15 +18,15 @@
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Almarai:wght@300;400;700;800&family=Amiri&family=Amiri+Quran&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Noto+Color+Emoji&text=%F0%9F%87%B8%F0%9F%87%A6%F0%9F%8F%9B%EF%B8%8F&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=29">
-  <link rel="stylesheet" href="css/layout.css?v=29">
-  <link rel="stylesheet" href="css/sky.css?v=29">
-  <link rel="stylesheet" href="css/calendar.css?v=29">
-  <link rel="stylesheet" href="css/theme.css?v=29">
-  <link rel="stylesheet" href="css/widgets.css?v=29">
-  <link rel="stylesheet" href="css/scenes.css?v=29">
-  <link rel="stylesheet" href="css/designer.css?v=29">
-  <link rel="stylesheet" href="css/signature.css?v=29">
+  <link rel="stylesheet" href="css/style.css?v=30">
+  <link rel="stylesheet" href="css/layout.css?v=30">
+  <link rel="stylesheet" href="css/sky.css?v=30">
+  <link rel="stylesheet" href="css/calendar.css?v=30">
+  <link rel="stylesheet" href="css/theme.css?v=30">
+  <link rel="stylesheet" href="css/widgets.css?v=30">
+  <link rel="stylesheet" href="css/scenes.css?v=30">
+  <link rel="stylesheet" href="css/designer.css?v=30">
+  <link rel="stylesheet" href="css/signature.css?v=30">
 </head>
 <body>
   <div class="sky" aria-hidden="true">
@@ -47,8 +47,8 @@
         </div>
         <div class="head-tools">
           <span class="sync-state" id="syncState" title="المزامنة"><svg><use href="#i-cloud"/></svg><span></span></span>
-          <button class="btn ghost sm" id="btnWeek"><svg><use href="#i-chart"/></svg>ملخص الأسبوع</button>
-          <button class="btn ghost sm" id="btnEdit"><svg><use href="#i-edit"/></svg>تخصيص</button>
+          <button class="btn ghost sm" id="btnWeek" aria-label="ملخص الأسبوع"><svg><use href="#i-chart"/></svg><span>ملخص الأسبوع</span></button>
+          <button class="btn ghost sm" id="btnEdit" aria-label="تخصيص"><svg><use href="#i-edit"/></svg><span>تخصيص</span></button>
           <button class="icon-btn" id="btnSettings" aria-label="الإعدادات"><svg><use href="#i-gear"/></svg></button>
         </div>
       </div>
@@ -201,7 +201,7 @@
       </label>
       <label>ملاحظات<textarea name="notes" rows="2" placeholder="اختياري"></textarea></label>
       <footer class="sheet-f">
-        <p class="muted small" id="eventRep" hidden>🔁 موعد يتكرر: التعديل والحذف يمشون على كل المرات</p>
+        <p class="muted small" id="eventRep" hidden>موعد يتكرر: التعديل والحذف يمشون على كل المرات</p>
         <button type="button" class="btn danger ghost" id="eventSkip" hidden>احذف هذا اليوم بس</button>
         <button type="button" class="btn danger ghost" id="eventDelete"><svg><use href="#i-trash"/></svg>حذف</button>
         <button type="button" class="btn ghost" id="eventIcs"><svg><use href="#i-bell"/></svg>للآيفون</button>
@@ -281,7 +281,7 @@
       <header class="sheet-h"><h2>قسم جديد</h2><button type="button" data-dlgx class="icon-btn" aria-label="إغلاق"><svg><use href="#i-x"/></svg></button></header>
       <div class="w-cats" id="wCats"></div>
       <div class="w-types" id="wTypes"></div>
-      <label>اسم القسم<input name="title" id="wTitle" placeholder="مثلاً: أهداف الشهر 🎯" maxlength="40"></label>
+      <label>اسم القسم<input name="title" id="wTitle" placeholder="مثلاً: أهداف الشهر" maxlength="40"></label>
       <footer class="sheet-f"><button class="btn" value="ok" id="wCreate">إضافة</button></footer>
     </form>
   </dialog>
@@ -345,45 +345,45 @@
   </svg>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
-  <script src="js/sky.js?v=29"></script>
-  <script src="js/parser.js?v=29"></script>
-  <script src="js/prayer.js?v=29"></script>
-  <script src="js/store.js?v=29"></script>
-  <script src="../engine/agent/nlu.js?v=29"></script>
-  <script src="../engine/agent/crew.js?v=29"></script>
-  <script src="../engine/agent/talk.js?v=29"></script>
-  <script src="../engine/agent/agent.js?v=29"></script>
-  <script src="js/sync.js?v=29"></script>
-  <script src="js/plan.js?v=29"></script>
-  <script src="js/prayloc.js?v=29"></script>
-  <script src="js/brain.js?v=29"></script>
-  <script src="js/links.js?v=29"></script>
-  <script src="js/app.js?v=29"></script>
-  <script src="../engine/agent/understand.js?v=29"></script>
-  <script src="js/put.js?v=29"></script>
-  <script src="js/files.js?v=29"></script>
-  <script src="js/reader.js?v=29"></script>
-  <script src="js/skills.js?v=29"></script>
-  <script src="js/theme.js?v=29"></script>
-  <script src="js/brand.js?v=29"></script>
-  <script src="js/widgets/icons.js?v=29"></script>
-  <script src="js/widgets/art.js?v=29"></script>
-  <script src="js/custom.js?v=29"></script>
-  <script src="../engine/study/cards.js?v=29"></script>
-  <script src="../engine/study/quran.js?v=29"></script>
-  <script src="js/widgets/basic.js?v=29"></script>
-  <script src="js/widgets/deen.js?v=29"></script>
-  <script src="js/widgets/prod.js?v=29"></script>
-  <script src="js/widgets/health.js?v=29"></script>
-  <script src="js/widgets/money.js?v=29"></script>
-  <script src="js/widgets/fun.js?v=29"></script>
-  <script src="js/widgets/life.js?v=29"></script>
-  <script src="js/widgets/creator.js?v=29"></script>
-  <script src="js/widgets/cards.js?v=29"></script>
-  <script src="js/widgets/gym.js?v=29"></script>
-  <script src="js/widgets/hifz.js?v=29"></script>
-  <script src="js/pulse.js?v=29"></script>
-  <script src="js/designer.js?v=29"></script>
-  <script src="js/dz-app.js?v=29"></script>
+  <script src="js/sky.js?v=30"></script>
+  <script src="js/parser.js?v=30"></script>
+  <script src="js/prayer.js?v=30"></script>
+  <script src="js/store.js?v=30"></script>
+  <script src="../engine/agent/nlu.js?v=30"></script>
+  <script src="../engine/agent/crew.js?v=30"></script>
+  <script src="../engine/agent/talk.js?v=30"></script>
+  <script src="../engine/agent/agent.js?v=30"></script>
+  <script src="js/sync.js?v=30"></script>
+  <script src="js/plan.js?v=30"></script>
+  <script src="js/prayloc.js?v=30"></script>
+  <script src="js/brain.js?v=30"></script>
+  <script src="js/links.js?v=30"></script>
+  <script src="js/app.js?v=30"></script>
+  <script src="../engine/agent/understand.js?v=30"></script>
+  <script src="js/put.js?v=30"></script>
+  <script src="js/files.js?v=30"></script>
+  <script src="js/reader.js?v=30"></script>
+  <script src="js/skills.js?v=30"></script>
+  <script src="js/theme.js?v=30"></script>
+  <script src="js/brand.js?v=30"></script>
+  <script src="js/widgets/icons.js?v=30"></script>
+  <script src="js/widgets/art.js?v=30"></script>
+  <script src="js/custom.js?v=30"></script>
+  <script src="../engine/study/cards.js?v=30"></script>
+  <script src="../engine/study/quran.js?v=30"></script>
+  <script src="js/widgets/basic.js?v=30"></script>
+  <script src="js/widgets/deen.js?v=30"></script>
+  <script src="js/widgets/prod.js?v=30"></script>
+  <script src="js/widgets/health.js?v=30"></script>
+  <script src="js/widgets/money.js?v=30"></script>
+  <script src="js/widgets/fun.js?v=30"></script>
+  <script src="js/widgets/life.js?v=30"></script>
+  <script src="js/widgets/creator.js?v=30"></script>
+  <script src="js/widgets/cards.js?v=30"></script>
+  <script src="js/widgets/gym.js?v=30"></script>
+  <script src="js/widgets/hifz.js?v=30"></script>
+  <script src="js/pulse.js?v=30"></script>
+  <script src="js/designer.js?v=30"></script>
+  <script src="js/dz-app.js?v=30"></script>
 </body>
 </html>

@@ -214,6 +214,11 @@
   function applyTitles() {
     const t = D().titles || {};
     $$('[data-blk]').forEach(el => { const h = el.querySelector('[data-title]'); if (!h) return; if (!h.dataset.orig) h.dataset.orig = h.textContent; h.textContent = t[el.dataset.blk] || h.dataset.orig; });
+    Object.keys(BLK).forEach(id => {
+      const el = BEL[id], h = el && el.querySelector('.panel-h'); if (!el || el.classList.contains('exam')) return;
+      el.classList.add('blk-c'); el.style.setProperty('--wch', MWHue(id) || 'var(--coral)');
+      if (h && !h.querySelector('.w-hic')) h.insertAdjacentHTML('afterbegin', '<span class="w-hic pic">' + MWArt(id) + '</span>');
+    });
   }
 
   // ---------- ترتيب البطاقات بدون فراغات (Masonry) ----------
@@ -269,8 +274,24 @@
     if (!flagsOn && /\p{Regional_Indicator}/u.test(b.html.split('🇸🇦').join(''))) flags();
     el.innerHTML = '<div class="panel-h"><h2><span class="w-hic' + (emp || !art ? '' : ' pic') + '">' + (emp || !art ? MWI(T ? T.icon : 'spark') : art) + '</span>' + esc(NUM(w.title || (T && T.title) || '')) + '</h2><span class="muted w-meta">' + (b.meta || '') + '</span></div><div class="w-body">' + b.html + '</div>';
     if (was.length) { const now = new Map(fields(el)); was.forEach(([k, v, o]) => { let i = now.get(k); if (!i) { if (o.type === 'radio' && v && o.closest('label')) { const nm = [...el.querySelectorAll('input[type=radio]')].find(x => x.name === o.name); if (nm) { nm.closest('label').before(o.closest('label')); o.checked = true; } } return; } if (typeof v === 'boolean') i.checked = v; else if (i.value !== v) { i.value = v; if (i.closest('.w-date')) dateSync({ target: i }); } }); }
+    foldForms(el);
     if (editing()) decorateOne(el);
   }
+  // القسم فيه بيانات؟ نموذج الإضافة (خانتين وفوق) ينطوي ورا زر، ويرجع ينطوي بعد الحفظ
+  const FOLD = { expenses: 'مصروف', budget: 'مصروف', subs: 'اشتراك', debts: 'دين', goals: 'هدف', links: 'رابط', occasions: 'مناسبة', followers: 'حساب', deals: 'إعلان', gpa: 'مادة', meds: 'دواء', reading: 'كتاب', car: 'موعد', docs: 'وثيقة', memories: 'ذكرى', examcd: 'اختبار' };
+  function openFold(form, focus) { const b = form.previousElementSibling; form.hidden = false; if (b && b.classList.contains('fold-b')) b.hidden = true; if (focus) { const i = form.querySelector('input:not([type=hidden]),select'); if (i) i.focus(); } }
+  function foldForms(el) {
+    if (el.classList.contains('is-empty')) return;
+    el.querySelectorAll('.w-body form.w-form[data-a="add"], .w-body form.w-form[data-a="spend"]').forEach(f => {
+      if (f.matches('.cl-f, .hb-f, .cd-f') || f.parentElement.childElementCount < 2) return;
+      const ins = [...f.querySelectorAll('input, select, textarea')].filter(i => !/^(hidden|checkbox|radio|file)$/.test(i.type));
+      if (ins.length < 2 || ins.some(i => i.tagName !== 'SELECT' && typed(i))) return;
+      f.hidden = true;
+      f.insertAdjacentHTML('beforebegin', '<button type="button" class="wb fold-b">' + MWI('plus') + (FOLD[el.dataset.type] || 'إضافة') + '</button>');
+    });
+  }
+  MW.unfold = f => { if (f && f.hidden) openFold(f); };
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.fold-b'); if (b && b.nextElementSibling) openFold(b.nextElementSibling, true); });
   function renderWidgets() {
     // أقسام انشالت من المكتبة (مثل «مزاجي»): نشيلها من مواقع الناس بهدوء
     if ((D().widgets || []).some(w => w.type === 'mood')) D().widgets = D().widgets.filter(w => w.type !== 'mood');
@@ -291,7 +312,7 @@
     let p = document.querySelector('.pg[data-page="' + k + '"]');
     if (!p) {
       p = document.createElement('section'); p.className = 'pg'; p.dataset.page = k;
-      p.innerHTML = '<header class="pg-h"><h1 data-pgedit="' + k + '"></h1><button type="button" class="wb pg-add" data-pgadd="' + k + '">' + MWI('plus') + 'قسم</button></header><div class="pg-grid"><div class="pg-empty">الصفحة فاضية. أضف قسم من الزر فوق ✨</div></div>';
+      p.innerHTML = '<header class="pg-h"><h1 data-pgedit="' + k + '"></h1><button type="button" class="wb pg-add" data-pgadd="' + k + '">' + MWI('plus') + 'قسم</button></header><div class="pg-grid"><div class="pg-empty">الصفحة فاضية. أضف قسم من الزر فوق</div></div>';
       pagesRoot().appendChild(p);
     }
     const m = pageMeta(k), h = p.querySelector('.pg-h h1'), html = MWI(m.icon) + esc(m.name);

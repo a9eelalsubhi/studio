@@ -35,7 +35,7 @@
   MW.openDesigner = open;
 
   // الأزرار فوق: «تخصيص» يفتح الأقسام، والترس يفتح الإعدادات
-  const be = $('#btnEdit'); if (be) be.innerHTML = '<svg><use href="#i-edit"/></svg>تخصيص';
+  const be = $('#btnEdit'); if (be) be.innerHTML = '<svg><use href="#i-edit"/></svg><span>تخصيص</span>';
   const bs = $('#btnSettings'); if (bs) bs.onclick = () => open('general');
 
   // تحديثات من جهاز ثاني والنافذة مفتوحة: نحدث اللي فيها (إلا لو يكتب)

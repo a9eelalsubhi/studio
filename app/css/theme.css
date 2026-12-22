@@ -114,7 +114,7 @@ body.editing .dash [data-blk] { position: relative; outline: 1.5px dashed color-
 body.editing .dash .col { overflow: visible; }
 body.editing .dash [data-blk].blk-off > :not(.blk-tools) { opacity: .3; }
 .blk-tools { position: absolute; top: 6px; inset-inline-end: 6px; z-index: 5; display: flex; gap: 3px; padding: 3px; border-radius: 10px; background: rgba(15, 10, 25, .82); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 6px 18px -8px rgba(0, 0, 0, .6); }
-.blk-tools button { min-width: 28px; height: 28px; padding: 0 6px; border: 0; border-radius: 7px; background: rgba(255, 255, 255, .08); color: #fff; font: inherit; font-size: 13px; cursor: pointer; display: grid; place-items: center; }
+.blk-tools button { min-width: 28px; height: 28px; padding: 0 6px; border: 0; border-radius: 8px; background: rgba(255, 255, 255, .08); color: #fff; font: inherit; font-size: 13px; cursor: pointer; display: grid; place-items: center; }
 .blk-tools button:hover { background: var(--coral); color: var(--on-acc, #06172f); }
 .blk-tools svg { width: 14px; height: 14px; }
 .edit-bar { position: fixed; z-index: 60; bottom: 16px; inset-inline: 0; margin: 0 auto; width: max-content; max-width: calc(100vw - 32px); display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 14px; background: rgba(20, 12, 30, .9); color: #fff; box-shadow: 0 16px 40px -16px rgba(0, 0, 0, .7); font-size: 13.5px; }

@@ -49,7 +49,7 @@
             (!P.auto || (P.auto === 'key' && !w.ytKey) ? '<button type="button" class="wb ic" data-a="upd" data-id="' + a.id + '" aria-label="حدّث العدد">' + I('edit') + '</button>' : '') + '<button type="button" class="w-x" data-a="del" data-id="' + a.id + '">' + I('x') + '</button></div>'; }).join('') + '</div>' +
           '<form class="w-form cr-f" data-a="add" style="flex-wrap:wrap"><div class="cr-pick" role="radiogroup" aria-label="المنصة">' + Object.entries(PL).map(([k, v], i) => '<label title="' + v.n + '"><input type="radio" name="p" value="' + k + '"' + (i === 0 ? ' checked' : '') + '><span style="background:' + v.bg + ';color:' + v.fg + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + LOGO[k] + '"/></svg></span></label>').join('') + '</div><input class="w-in" name="h" placeholder="@الحساب" dir="ltr"><input type="number" class="w-in" name="n" placeholder="العدد الحالي" style="max-width:110px"><button class="wb ic" aria-label="أضف">' + I('plus') + '</button></form>' +
           (hasYT && !w.ytKey ? '<details class="cr-k"><summary>خلّ يوتيوب يتحدث لحاله</summary><ol><li>افتح <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">YouTube Data API</a> وفعّله (مجاني).</li><li>من «Credentials» سوّ <b>API key</b> وانسخه.</li><li>الصقه هنا:</li></ol><input class="w-in" data-a="ytk" placeholder="AIza…" dir="ltr"></details>' : '') +
-          '<div class="w-src">تيك توك وإنستقرام وX وسناب ما يسمحون بقراءة العدد تلقائياً إلا بربط رسمي، فحدّثها بضغطة ✏️ ونحسب لك النمو.</div>'
+          '<div class="w-src">تيك توك وإنستقرام وX وسناب ما يسمحون بقراءة العدد تلقائياً إلا بربط رسمي، فحدّثها بضغطة على القلم ونحسب لك النمو.</div>'
       };
     },
     act: {
@@ -78,13 +78,13 @@
         html: '<div class="cx-stg">' + STG.map((n, i) => '<button type="button" data-a="view" data-v="' + i + '" class="' + (i === v ? 'on' : '') + '"><b>' + NUM(cnt[i]) + '</b>' + n + '</button>').join('') + '</div>' +
           '<ul class="w-list cx-pl">' + (list.length ? list.map(x => '<li>' + plg(x.p, 1) + '<span>' + esc(x.t) + '</span>' +
             (v > 0 ? '<button type="button" class="wb sm ghost" data-a="mv" data-d="-1" data-id="' + x.id + '" aria-label="رجّعه مرحلة">→</button>' : '') +
-            (v < 4 ? '<button type="button" class="wb sm" data-a="mv" data-d="1" data-id="' + x.id + '">' + STG[v + 1] + ' ←</button>' : '') + xb('del', x.id) + '</li>').join('') : '<li class="w-empty">ما فيه شي في «' + STG[v] + '»' + (v === 0 ? '. اكتب أول فكرة تحت 👇' : '') + '</li>') + '</ul>' +
+            (v < 4 ? '<button type="button" class="wb sm" data-a="mv" data-d="1" data-id="' + x.id + '">' + STG[v + 1] + ' ←</button>' : '') + xb('del', x.id) + '</li>').join('') : '<li class="w-empty">ما فيه شي في «' + STG[v] + '»' + (v === 0 ? '. اكتب أول فكرة تحت' : '') + '</li>') + '</ul>' +
           '<form class="w-form cx-f" data-a="add">' + plSel('p', w.lastP || 'tiktok') + '<input class="w-in" name="t" placeholder="فكرة مقطع…" aria-label="فكرة مقطع"><button class="wb ic" aria-label="إضافة">' + I('plus') + '</button></form>'
       };
     },
     act: {
       view: (w, el) => { w.view = +el.dataset.v; },
-      mv: (w, el) => { const x = w.items.find(i => i.id === el.dataset.id); if (!x) return false; x.s = Math.max(0, Math.min(4, x.s + +el.dataset.d)); if (x.s === 4) { x.posted = today(); MW.util.toast('مبروك النشر 🎉'); } vibrate(15); },
+      mv: (w, el) => { const x = w.items.find(i => i.id === el.dataset.id); if (!x) return false; x.s = Math.max(0, Math.min(4, x.s + +el.dataset.d)); if (x.s === 4) { x.posted = today(); MW.util.toast('مبروك النشر'); } vibrate(15); },
       del: MW.listAct.del,
       add: (w, f) => { const t = f.t.value.trim(); if (!t) return false; w.lastP = f.p.value; (w.items = w.items || []).push({ id: uid(), t, p: f.p.value, s: w.view || 0, at: today() }); }
     }
@@ -136,7 +136,7 @@
           '<form class="w-form cx-f" data-a="add"><input class="w-in" name="b" placeholder="البراند" aria-label="البراند"><input class="w-in" name="a" type="number" min="0" inputmode="numeric" placeholder="المبلغ" aria-label="المبلغ" style="width:90px">' + MW.util.dateIn('name="d"', '', 'موعد التسليم') + '<button class="wb ic" aria-label="إضافة">' + I('plus') + '</button></form>'
       };
     },
-    act: { st: (w, el) => { const x = w.items.find(i => i.id === el.dataset.id); if (!x) return false; x.st = (x.st + 1) % 4; if (x.st === 3) MW.util.toast('انقبض 💸'); }, del: MW.listAct.del,
+    act: { st: (w, el) => { const x = w.items.find(i => i.id === el.dataset.id); if (!x) return false; x.st = (x.st + 1) % 4; if (x.st === 3) MW.util.toast('انقبض'); }, del: MW.listAct.del,
       add: (w, f) => { const b = f.b.value.trim(); if (!b) return false; (w.items = w.items || []).push({ id: uid(), brand: b, amt: +f.a.value || 0, due: f.d.value, st: 0 }); } }
   });
 
@@ -194,7 +194,7 @@
       return {
         meta: tg ? NUM(Math.min(100, Math.round(cur / tg * 100))) + '%' : '',
         html: '<div class="w-big">' + short(cur) + '<small>من ' + short(tg) + '</small></div>' + MW.util.bar(cur, tg, 'var(--wc)') +
-          '<p class="w-sub">' + (!left ? 'وصلت هدفك 🎉 حط هدف أكبر' : 'باقي ' + short(left) + (eta ? ' · توصله تقريباً بعد ' + (eta > 60 ? (n => n === 2 ? 'شهرين' : n + (n <= 10 ? ' شهور' : ' شهر'))(Math.round(eta / 30)) : MW.util.dn(eta)) + ' بسرعتك الحالية' : '')) + '</p>' +
+          '<p class="w-sub">' + (!left ? 'وصلت هدفك حط هدف أكبر' : 'باقي ' + short(left) + (eta ? ' · توصله تقريباً بعد ' + (eta > 60 ? (n => n === 2 ? 'شهرين' : n + (n <= 10 ? ' شهور' : ' شهر'))(Math.round(eta / 30)) : MW.util.dn(eta)) + ' بسرعتك الحالية' : '')) + '</p>' +
           '<div class="w-row"><label class="w-row w-sub">الهدف<input type="number" min="1" class="w-in" style="width:110px" data-a="tg" value="' + (tg || '') + '"></label>' +
           (fw ? '<small class="w-src">العدد يجي من قسم «متابعيني»</small>' : '<label class="w-row w-sub">عندك الحين<input type="number" min="0" class="w-in" style="width:110px" data-a="cur" value="' + (w.cur || '') + '"></label>') + '</div>'
       };

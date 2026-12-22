@@ -129,7 +129,7 @@
     eventsOn(today).filter(e => e.allDay && e.cat !== 'exam').forEach(e => rows.push({ t: e.title, s: 'طول اليوم', ic: catIcon(e.cat), hue: cvar(e.cat), ev: e.id }));
     LK.exams(D(), now).filter(e => e.id !== (main || {}).ev && (e.allDay || !sameDay(evStart(e), now)) && LK.days(now, e.start) <= 14).slice(0, 2).forEach(e => {
       const d = LK.days(now, e.start), p = LK.study(D(), e);
-      rows.push({ t: e.title, s: d <= 0 ? 'اليوم، بالتوفيق 🤍' : DY(d) + (p && p.left ? ' · ذاكر ' + lecN(Math.ceil(p.left / d)) + ' باليوم' : ''), ic: catIcon('exam'), hue: cvar('exam'), ev: e.id });
+      rows.push({ t: e.title, s: d <= 0 ? 'اليوم، بالتوفيق' : DY(d) + (p && p.left ? ' · ذاكر ' + lecN(Math.ceil(p.left / d)) + ' باليوم' : ''), ic: catIcon('exam'), hue: cvar('exam'), ev: e.id });
     });
     if (window.MW && MW.today) rows = rows.concat(MW.today());
     const timed = rows.filter(x => x.at).sort((a, b) => a.at - b.at), rest = rows.filter(x => !x.at).sort((a, b) => (a.p || 0) - (b.p || 0));
@@ -710,7 +710,7 @@
     card.innerHTML = '<div class="exam-main" data-ev="' + ex.id + '" role="button" tabindex="0">' +
       '<div class="exam-days"><b>' + days + '</b><small>' + (days === 2 ? 'يومين' : days >= 3 && days <= 10 ? 'أيام' : 'يوم') + '</small></div>' +
       '<div class="exam-txt"><span class="muted">' + (days === 0 ? 'الامتحان اليوم' : 'باقي على') + '</span><b>' + esc(ex.title) + '</b><span class="muted">' + dayLabel(s) + (ex.allDay ? '' : ' · ' + fmtT(s)) + '</span></div>' +
-      (!plan ? '' : '<div class="exam-plan">' + (left ? '<b>' + perDay + '</b><small>محاضرة باليوم<br>عشان تخلص الـ' + left + ' الباقية</small>' : '<small>ذاكرت كل المحاضرات 🎉<br>ركز على المراجعة</small>') + '</div>') + '</div>' +
+      (!plan ? '' : '<div class="exam-plan">' + (left ? '<b>' + perDay + '</b><small>محاضرة باليوم<br>عشان تخلص الـ' + left + ' الباقية</small>' : '<small>ذاكرت كل المحاضرات<br>ركز على المراجعة</small>') + '</div>') + '</div>' +
       (exams.length > 1 ? '<p class="exam-more muted">بعده: ' + exams.slice(1, 3).map(x => esc(x.title) + ' (' + dayLabel(evStart(x)) + ')').join(' · ') + '</p>' : '');
   }
   document.addEventListener('click', e => {
@@ -768,7 +768,7 @@
         return '<div><span>' + esc(h.name) + '</span><span class="h-week">' + days.map(k => '<i class="' + (habitDone(h, k) ? 'on' : '') + '"></i>').join('') + '</span><b>' + n + '/' + days.length + '</b></div>';
       }).join('') + '</div>' +
       (notes ? '<p class="muted" style="margin-top:10px">كتبت ' + notes + ' ملاحظة هالأسبوع.</p>' : '') +
-      '<p class="wk-msg">' + (!ls.length ? (tasks + evs + water || days.some(k => D().habits.some(h => habitDone(h, k))) ? 'أسبوع حلو، كمل على هالنفس.' : 'أسبوعك للحين فاضي. سجّل مهمة أو عادة وتطلع لك هنا.') : at('study') >= 5 ? 'أسبوع قوي، كمل على هالنفس 💪' : at('study') ? 'بداية حلوة، الأسبوع الجاي نزيدها شوي.' : 'هالأسبوع خفيف، الأسبوع الجاي نبدأ بمحاضرة وحدة باليوم.') + '</p>';
+      '<p class="wk-msg">' + (!ls.length ? (tasks + evs + water || days.some(k => D().habits.some(h => habitDone(h, k))) ? 'أسبوع حلو، كمل على هالنفس.' : 'أسبوعك للحين فاضي. سجّل مهمة أو عادة وتطلع لك هنا.') : at('study') >= 5 ? 'أسبوع قوي، كمل على هالنفس' : at('study') ? 'بداية حلوة، الأسبوع الجاي نزيدها شوي.' : 'هالأسبوع خفيف، الأسبوع الجاي نبدأ بمحاضرة وحدة باليوم.') + '</p>';
     $('#weekDlg').showModal();
   }
   $('#btnWeek').onclick = weekSummary;
@@ -860,7 +860,7 @@
   render(); renderFixtures(); loadFixtures();
   if (window.Sync) { Sync.onState(renderSync); }
   maybeFridaySummary();
-  say('هلا' + (D().name ? ' ' + esc(D().name) : '') + ' 👋 أنا وكيلك. أرتب مواعيدك ومهامك وعاداتك، وأراجع لك كل شي وأنبهك قبل ما تصير مشكلة.<br><small class="muted">جرّب: «اجتماع الأحد 10 الصبح» · «شيك لي على كل شي الأسبوع الجاي» · «بسافر الخميس لمدة 3 أيام» · «ركز 25 دقيقة على التقرير»</small>');
+  say('هلا' + (D().name ? ' ' + esc(D().name) : '') + ' أنا وكيلك. أرتب مواعيدك ومهامك وعاداتك، وأراجع لك كل شي وأنبهك قبل ما تصير مشكلة.<br><small class="muted">جرّب: «اجتماع الأحد 10 الصبح» · «شيك لي على كل شي الأسبوع الجاي» · «بسافر الخميس لمدة 3 أيام» · «ركز 25 دقيقة على التقرير»</small>');
   replies.hidden = true;
   setInterval(renderTime, 10000);
   // بعد 12 بالليل: كل شي ينتقل لليوم الجديد لحاله

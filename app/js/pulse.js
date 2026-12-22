@@ -13,7 +13,7 @@
   const today = () => Math.floor((Date.now() + 108e5) / 864e5); // يوم الرياض
   let top = null; try { top = root.top.location.hostname ? root.top : null; } catch (e) { }
   const framed = root.top !== root;
-  const live = !!top && location.hostname === 'a9eelalsubhi.github.io' && !navigator.webdriver;
+  const live = !!top && !(root.Store && root.Store.sample) && location.hostname === 'a9eelalsubhi.github.io' && !navigator.webdriver;
 
   // بصمة الموقع: {b: يوم انسوى، r: رجع (1 ثم 7)، d: كمّل، i: ثبّته، w: الأقسام اللي انحسبت، off: لا تحسبني}
   // تنبدأ في sync.js أول ما ينرفع موقع جديد. المواقع القديمة ما لها بصمة وما تنحسب.

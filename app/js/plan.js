@@ -23,24 +23,24 @@
   // ---------- الشكل ----------
   const css = `
   .pl-chip{position:fixed;z-index:60;top:calc(env(safe-area-inset-top,0px) + 10px);left:12px;display:flex;align-items:center;gap:8px;padding:7px 14px 8px;border-radius:999px;
-    border:1px solid rgba(255,210,138,.45);background:rgba(20,16,40,.72);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#fff;font-family:inherit;font-weight:700;font-size:13px;line-height:1.2;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.25)}
-  .pl-chip b{color:#ffd28a}
+    border:1px solid rgba(255,154,74,.5);background:rgba(20,32,60,.86);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#fff;font-family:inherit;font-weight:700;font-size:13px;line-height:1.2;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+  .pl-chip b{color:#ff9a4a}
   .pl-chip.soon{border-color:#ff9b45;background:rgba(70,30,10,.8)}
-  .pl-cover{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(6,5,18,.72);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-  .pl-card{width:min(420px,100%);border-radius:28px;padding:28px 24px 22px;text-align:center;color:#fff;font-family:inherit;
-    background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.18);box-shadow:0 30px 80px rgba(0,0,0,.5);background-color:#17132e}
+  .pl-cover{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(12,18,34,.66);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+  .pl-card{width:min(420px,100%);border-radius:28px;padding:28px 24px 22px;text-align:center;color:#14203c;font-family:inherit;
+    background:#fdf9f1;box-shadow:0 30px 80px rgba(0,0,0,.45)}
   .pl-card h3{font-size:24px;font-weight:800;margin:6px 0 10px}
   .pl-card p{font-size:15px;line-height:1.75;opacity:.85;margin:0 0 6px}
   .pl-price{display:inline-flex;align-items:baseline;gap:6px;margin:14px 0 4px;font-weight:800}
-  .pl-price b{font-size:54px;line-height:1;color:#ffd28a;font-variant-numeric:tabular-nums}
+  .pl-price b{font-size:64px;line-height:1;color:#c4520a;font-variant-numeric:tabular-nums}
   .pl-price span{font-size:18px}
-  .pl-note{font-size:13px;opacity:.7}
-  .pl-ok{display:block;width:100%;margin-top:18px;padding:15px;border:0;border-radius:16px;background:linear-gradient(180deg,#ffb067,#f07a1e);color:#1b0f04;font-family:inherit;font-weight:800;font-size:18px;line-height:1;cursor:pointer}
+  .pl-note{font-size:13px;opacity:.8}
+  .pl-ok{display:block;width:100%;margin-top:18px;padding:15px;border:0;border-radius:16px;background:#f58a2c;color:#14203c;font-family:inherit;font-weight:800;font-size:18px;line-height:1;cursor:pointer}
   .pl-ok[disabled]{opacity:.6;cursor:wait}
   .pl-sub{display:flex;justify-content:center;gap:18px;margin-top:14px;flex-wrap:wrap}
-  .pl-sub button,.pl-sub a{border:0;background:none;color:rgba(255,255,255,.75);font-family:inherit;font-weight:600;font-size:14px;line-height:1.4;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
-  .pl-msg{min-height:20px;margin-top:10px;font-size:13.5px;color:#ffd28a}
-  .pl-ico{font-size:40px;line-height:1}
+  .pl-sub button,.pl-sub a{border:0;background:none;color:#47506a;font-family:inherit;font-weight:600;font-size:14px;line-height:1.4;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+  .pl-msg{min-height:20px;margin-top:10px;font-size:13.5px;color:#a8440a}
+  .pl-ico .wi{width:44px;height:44px;fill:none;stroke:#c4520a;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
   @media (prefers-reduced-motion:no-preference){.pl-card{animation:plIn .35s cubic-bezier(.16,1,.3,1)}@keyframes plIn{from{transform:translateY(16px) scale(.97);opacity:0}}}`;
   function style() { if (document.getElementById('plCss')) return; const s = document.createElement('style'); s.id = 'plCss'; s.textContent = css; document.head.appendChild(s); }
   const el = (h) => { const d = document.createElement('div'); d.innerHTML = h.trim(); return d.firstChild; };
@@ -59,7 +59,7 @@
     style(); const old = document.getElementById('plCover'); if (old) old.remove();
     const price = st && st.price ? st.price / 100 : 5;
     const c = el(`<div class="pl-cover" id="plCover" role="dialog" aria-modal="true"><div class="pl-card">
-      <div class="pl-ico">${locked ? '⏳' : '✨'}</div>
+      <div class="pl-ico">${root.MWI ? root.MWI(locked ? 'timer' : 'home') : ''}</div>
       <h3>${locked ? 'خلصت التجربة المجانية' : 'خلّ موقعك لك للأبد'}</h3>
       <p>${locked ? 'بياناتك كلها محفوظة وما راح تنحذف. ادفع مرة وحدة ويرجع موقعك يشتغل مثل ما كان.' : 'دفعة وحدة بس، بدون اشتراك شهري. موقعك وكل أقسامه وتصميمه لك على جوالك وكمبيوترك.'}</p>
       <div class="pl-price"><b>${price}</b><span>ريال</span></div>
@@ -104,7 +104,7 @@
   async function done() {
     ls.del(PEND); st = { state: 'paid' }; chip();
     const c = document.getElementById('plCover'); if (c) c.remove();
-    style(); const t = el('<div class="pl-cover" id="plCover"><div class="pl-card"><div class="pl-ico">🎉</div><h3>موقعك صار لك للأبد</h3><p>شكراً على دعمك! كل شي رجع يشتغل.</p><button class="pl-ok" type="button">يلا</button></div></div>');
+    style(); const t = el('<div class="pl-cover" id="plCover"><div class="pl-card"><div class="pl-ico">' + (root.MWI ? root.MWI('check') : '') + '</div><h3>موقعك صار لك للأبد</h3><p>شكراً على دعمك! كل شي رجع يشتغل.</p><button class="pl-ok" type="button">يلا</button></div></div>');
     t.querySelector('button').onclick = () => t.remove(); document.body.appendChild(t);
     if (root.Sync) root.Sync.pull();
   }

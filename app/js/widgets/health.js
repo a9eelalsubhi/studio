@@ -18,14 +18,14 @@
       if (s.n >= s.target) streak++;
       const ml = s.n * 250, goalMl = s.target * 250;
       return {
-        meta: streak > 1 ? '🔥 ' + MW.util.dn(streak) : '',
+        meta: streak > 1 ? I('flame') + MW.util.dn(streak) : '',
         html: '<div class="wt2"><div class="wt2-ring"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="' + R + '" class="bg"/><circle cx="40" cy="40" r="' + R + '" class="fg" style="stroke-dasharray:' + C.toFixed(1) + ';stroke-dashoffset:' + (C * (1 - pct)).toFixed(1) + '"/></svg>' +
           '<div class="wt2-c"><b>' + Math.round(pct * 100) + '%</b><small>' + (ml >= 1000 ? (ml / 1000).toFixed(ml % 1000 ? 2 : 0) + ' لتر' : ml + ' مل') + '</small></div></div>' +
-          '<div class="wt2-side"><div class="wt2-btns"><button type="button" class="wt2-b" data-a="add" data-v="1"><span>🥛</span><b>كاس</b><small>250 مل</small></button><button type="button" class="wt2-b" data-a="add" data-v="2"><span>🧴</span><b>قارورة</b><small>500 مل</small></button></div>' +
-          '<div class="w-row sp w-sub"><span>' + (s.n >= s.target ? 'خلّصت هدفك 💧 كفو' : 'باقي ' + (goalMl - ml >= 1000 ? ((goalMl - ml) / 1000).toFixed(2) + ' لتر' : (goalMl - ml) + ' مل')) + '</span><button type="button" class="wb sm ghost" data-a="add" data-v="-1" aria-label="تراجع">' + I('minus') + '</button></div></div></div>' +
+          '<div class="wt2-side"><div class="wt2-btns"><button type="button" class="wt2-b" data-a="add" data-v="1"><span>' + I('glass') + '</span><b>كاس</b><small>250 مل</small></button><button type="button" class="wt2-b" data-a="add" data-v="2"><span>' + I('bottle') + '</span><b>قارورة</b><small>500 مل</small></button></div>' +
+          '<div class="w-row sp w-sub"><span>' + (s.n >= s.target ? 'خلّصت هدفك، كفو' : 'باقي ' + (goalMl - ml >= 1000 ? ((goalMl - ml) / 1000).toFixed(2) + ' لتر' : (goalMl - ml) + ' مل')) + '</span><button type="button" class="wb sm ghost" data-a="add" data-v="-1" aria-label="تراجع">' + I('minus') + '</button></div></div></div>' +
           '<div class="wt2-wk">' + wk.map(x => '<div class="' + (x.t ? 'now' : '') + '"><i style="--h:' + Math.min(100, x.n / s.target * 100) + '%" class="' + (x.n >= s.target ? 'ok' : '') + '"></i><small>' + x.l + '</small></div>').join('') + '</div>' +
           (w.setGoal ? '<form class="w-form w-stack" data-a="goal"><label class="w-fl">وزنك (كيلو)<input type="number" inputmode="numeric" class="w-in" name="kg" placeholder="70"></label><label class="w-fl">أو الهدف بالكاسات<input type="number" class="w-in" name="g" value="' + s.target + '"></label><button class="wb pri">احفظ</button></form>'
-            : '<button type="button" class="wb sm ghost" data-a="sg" style="align-self:flex-start">🎯 هدفي ' + s.target + ' كاسات (' + (goalMl / 1000).toFixed(1) + ' لتر)</button>')
+            : '<button type="button" class="wb sm ghost" data-a="sg" style="align-self:flex-start">' + I('flag') + 'هدفي ' + s.target + ' كاسات (' + (goalMl / 1000).toFixed(1) + ' لتر)</button>')
       };
     },
     act: {
@@ -56,7 +56,7 @@
       const bedFor = c => { let v = wmin - c * 90 - 15; while (v < 0) v += 1440; return String(Math.floor(v / 60) % 24).padStart(2, '0') + ':' + String(v % 60).padStart(2, '0'); };
       return {
         meta: avg ? 'المعدل ' + fh(avg) + ' ساعة' : '',
-        html: (got.length ? '<div class="sl-top"><div class="sl-sc" style="--s:' + score + '"><b>' + score + '</b><small>تقييم نومك</small></div><div class="sl-kp"><span><small>دين النوم هالأسبوع</small><b class="' + (debt > 3 ? 'late' : '') + '">' + (debt ? fh(debt) + ' ساعة' : 'ما عليك شي 👌') + '</b></span><span><small>انتظام وقت النوم</small><b>' + cons + '%</b></span></div></div>' : '') +
+        html: (got.length ? '<div class="sl-top"><div class="sl-sc" style="--s:' + score + '"><b>' + score + '</b><small>تقييم نومك</small></div><div class="sl-kp"><span><small>دين النوم هالأسبوع</small><b class="' + (debt > 3 ? 'late' : '') + '">' + (debt ? fh(debt) + ' ساعة' : 'ما عليك شي') + '</b></span><span><small>انتظام وقت النوم</small><b>' + cons + '%</b></span></div></div>' : '') +
           '<div class="sl">' + ds.map((d, i) => '<div class="sl-c' + (i === 6 ? ' now' : '') + '"><i style="--h:' + Math.min(100, vals[i] / 10 * 100) + '%" class="' + (vals[i] && vals[i] < (w.goal || 7) - 1 ? 'low' : '') + '"></i><small>' + 'حنثرخجس'[d.getDay()] + '</small></div>').join('') + '<span class="sl-goal" style="--g:' + ((w.goal || 7.5) / 10 * 100) + '%"></span></div>' +
           '<div class="sl-cyc"><small>تبي تصحى ' + MW.util.timeIn('data-a="wake" data-on="change"', wake, 'وقت الصحيان') + ' مرتاح؟ نام الساعة:</small><div>' + [6, 5, 4].map(c => '<span' + (c === 5 ? ' class="best"' : '') + '><b>' + MW.util.fmtTime(bedFor(c)) + '</b><small>' + c + ' دورات · ' + (c * 1.5) + ' س</small></span>').join('') + '</div><small class="w-src">تقدير بدورات 90 دقيقة، والنوم يختلف من شخص لشخص.</small></div>' +
           '<form class="w-row sl-f" data-a="log"><span class="w-sub w-row">نمت ' + MW.util.timeIn('name="a"', t.a, 'نمت') + '</span><span class="w-sub w-row">صحيت ' + MW.util.timeIn('name="b"', t.b, 'صحيت') + '</span><button class="wb pri">سجّل</button></form>'
@@ -76,9 +76,9 @@
       let streak = 0; const d = new Date(); if (n < g) d.setDate(d.getDate() - 1); for (; (L[ymd(d)] || 0) >= g; d.setDate(d.getDate() - 1)) streak++;
       const avg = had.length ? Math.round(had.reduce((s, x) => s + x.n, 0) / had.length) : 0, best = Math.max(0, ...Object.values(L));
       return {
-        meta: streak > 1 ? '🔥 ' + (streak === 2 ? 'يومين متتاليين' : streak + (streak <= 10 ? ' أيام' : ' يوم') + ' متتالية') : '',
+        meta: streak > 1 ? I('flame') + (streak === 2 ? 'يومين متتاليين' : streak + (streak <= 10 ? ' أيام' : ' يوم') + ' متتالية') : '',
         html: '<div class="w-big">' + f(n) + '<small>من ' + f(g) + ' خطوة</small></div>' +
-          '<div class="w-sub">' + (n >= g ? 'وصلت هدفك 👏' : 'باقي ' + f(g - n) + ' خطوة، تقريباً ' + Math.max(.1, Math.round((g - n) * 0.75 / 100) / 10) + ' كم') + '</div>' +
+          '<div class="w-sub">' + (n >= g ? 'وصلت هدفك' : 'باقي ' + f(g - n) + ' خطوة، تقريباً ' + Math.max(.1, Math.round((g - n) * 0.75 / 100) / 10) + ' كم') + '</div>' +
           '<div class="wkb" style="--g:' + (g / mx * 100).toFixed(1) + '%"><span class="wkb-g"></span>' + wk.map((x, i) => '<div class="' + (i === 6 ? 'now' : '') + '" title="' + f(x.n) + '"><i style="--h:' + (x.n / mx * 100).toFixed(1) + '%" class="' + (x.n >= g ? 'ok' : '') + '"></i></div>').join('') + '</div><div class="wkb-l">' + wk.map((x, i) => '<small class="' + (i === 6 ? 'now' : '') + '">' + x.l + '</small>').join('') + '</div>' +
           (had.length > 1 ? '<div class="w-row sp w-sub"><span>معدل أسبوعك ' + f(avg) + '</span><span>أعلى يوم ' + f(best) + '</span></div>' : '') +
           (ui[w.id] ? '<form class="w-form w-stack" data-a="save"><label class="w-fl">خطواتك اليوم<input type="number" inputmode="numeric" min="0" class="w-in" name="n" value="' + (n || '') + '" placeholder="من ساعتك أو جوالك"></label><label class="w-fl">هدفك اليومي<input type="number" inputmode="numeric" min="500" class="w-in" name="g" value="' + g + '"></label><button class="wb pri">احفظ</button></form>'
@@ -86,7 +86,7 @@
       };
     },
     act: {
-      add: (w, el) => { const L = w.log = w.log || {}, was = L[today()] || 0; L[today()] = was + +el.dataset.v; vibrate(15); if (was < w.goal && L[today()] >= w.goal) MW.util.toast('وصلت هدف الخطوات 👏'); },
+      add: (w, el) => { const L = w.log = w.log || {}, was = L[today()] || 0; L[today()] = was + +el.dataset.v; vibrate(15); if (was < w.goal && L[today()] >= w.goal) MW.util.toast('وصلت هدف الخطوات'); },
       edit: w => { ui[w.id] = 1; },
       save: (w, f) => { if (f.n.value !== '') (w.log = w.log || {})[today()] = Math.max(0, Math.round(+f.n.value)); if (+f.g.value >= 500) w.goal = Math.round(+f.g.value); delete ui[w.id]; }
     }
@@ -190,7 +190,7 @@
         const f = A.find(x => gap(x.d, last.d) <= 28 && x !== last), sp = f ? gap(f.d, last.d) : 0;
         if (sp >= 7) {
           const r = (last.t - f.t) / sp * 7, to = w.goal ? w.goal - last.t : 0, wks = to && r && Math.sign(to) === Math.sign(r) && Math.abs(r) >= .05 ? Math.ceil(Math.abs(to / r)) : 0;
-          info = '<div class="wg-i"><span><small>وتيرتك</small><b>' + (Math.abs(r) < .05 ? 'ثابت' : (r < 0 ? 'تنزل ' : 'تزيد ') + (Math.round(Math.abs(r) * 100) / 100) + ' كجم بالأسبوع') + '</b></span>' + (w.goal ? '<span><small>هدفك ' + n1(w.goal) + '</small><b>' + (Math.abs(to) < .3 ? 'وصلته 🎉' : wks && wks <= 104 ? 'تقريباً ' + (wks === 1 ? 'أسبوع' : wks === 2 ? 'أسبوعين' : wks + (wks <= 10 ? ' أسابيع' : ' أسبوع')) : 'باقي ' + n1(Math.abs(to)) + ' كجم') + '</b></span>' : '') + '</div>';
+          info = '<div class="wg-i"><span><small>وتيرتك</small><b>' + (Math.abs(r) < .05 ? 'ثابت' : (r < 0 ? 'تنزل ' : 'تزيد ') + (Math.round(Math.abs(r) * 100) / 100) + ' كجم بالأسبوع') + '</b></span>' + (w.goal ? '<span><small>هدفك ' + n1(w.goal) + '</small><b>' + (Math.abs(to) < .3 ? 'وصلته' : wks && wks <= 104 ? 'تقريباً ' + (wks === 1 ? 'أسبوع' : wks === 2 ? 'أسبوعين' : wks + (wks <= 10 ? ' أسابيع' : ' أسبوع')) : 'باقي ' + n1(Math.abs(to)) + ' كجم') + '</b></span>' : '') + '</div>';
         } else info = '<div class="w-sub">بعد أسبوع من القياسات نطلع لك وتيرتك</div>';
       }
       return {
@@ -217,7 +217,7 @@
       return {
         meta: NUM(w.h) + ':' + NUM(24 - w.h),
         html: '<div class="if"><div class="fc-dial" style="width:120px;height:120px"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="' + R + '" class="fc-bg"/><circle cx="60" cy="60" r="' + R + '" class="fc-fg" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + (C * (1 - p)).toFixed(1) + '"/></svg><b style="font-size:26px">' + (on ? hm(el) : '—') + '</b></div>' +
-          '<div class="w-sub" style="text-align:center">' + (!on ? 'ابدأ الصيام بعد آخر وجبة' : p >= 1 ? 'خلص صيامك 👏 تقدر تاكل' : 'يخلص ' + (end.getHours() % 12 || 12) + ':' + String(end.getMinutes()).padStart(2, '0') + (end.getHours() < 12 ? ' الصبح' : ' المسا') + ' · باقي ' + hm(w.h - el)) + '</div>' +
+          '<div class="w-sub" style="text-align:center">' + (!on ? 'ابدأ الصيام بعد آخر وجبة' : p >= 1 ? 'خلص صيامك تقدر تاكل' : 'يخلص ' + (end.getHours() % 12 || 12) + ':' + String(end.getMinutes()).padStart(2, '0') + (end.getHours() < 12 ? ' الصبح' : ' المسا') + ' · باقي ' + hm(w.h - el)) + '</div>' +
           '<div class="w-row" style="justify-content:center">' + (on ? '<button type="button" class="wb" data-a="stop">أنهِ الصيام</button>' : '<button type="button" class="wb pri" data-a="go">' + I('play') + 'ابدأ</button>') +
           '<div class="w-seg">' + [14, 16, 18].map(h => '<button type="button" data-a="h" data-v="' + h + '" class="' + (w.h === h ? 'on' : '') + '">' + NUM(h) + '</button>').join('') + '</div></div></div>'
       };

@@ -39,9 +39,9 @@
   const CNAME = { '#7fb8ff': 'أزرق سماوي', '#9d8bff': 'بنفسجي', '#ff8fc7': 'وردي', '#ff6f6f': 'أحمر', '#ff9a62': 'برتقالي', '#ffd28a': 'ذهبي', '#f2e86d': 'أصفر', '#7be0a6': 'نعناعي', '#2fd5c5': 'فيروزي', '#4d8bff': 'أزرق', '#ffffff': 'أبيض', '#1a1a2e': 'كحلي غامق', '#000000': 'أسود', '#1b1f3a': 'كحلي', '#3a2f7a': 'بنفسجي غامق', '#2a1636': 'عنابي غامق', '#0c2a22': 'أخضر غامق', '#052233': 'أزرق بحري' };
   const ICON_BG = ['#1b1f3a', '#3a2f7a', '#000000', '#2a1636', '#0c2a22', '#052233', '#ffffff', '#ffd28a', '#ff8fc7', '#9d8bff', '#7fb8ff', '#7be0a6'];
   const ICON_FG = ['#ffffff', '#ffd28a', '#7fb8ff', '#ff8fc7', '#7be0a6', '#1a1a2e'];
-  const CATSUI = [['deen', 'أذكاري', '🕌', 'تسبيح، ورد، أذكار، كهف، صيام، قبلة'], ['prod', 'إنتاجيتي', '⏱️', 'تركيز، أهم 3، خطة الأسبوع، أهداف'], ['health', 'صحتي', '💪', 'ماء، نوم، خطوات، أدوية، وزن'], ['money', 'فلوسي', '💰', 'مصاريف، ميزانية، راتب، اشتراكات'],
-    ['fun', 'هواياتي', '🎉', 'مباريات، كتب، عجلة، عداد، ذكريات'], ['life', 'حياتي', '🏠', 'مقاضي، طقس، سيارة، وثائق'], ['study', 'دراستي', '🎓', 'محاضرات، اختبار، جدول، معدل'], ['creator', 'صناع المحتوى', '🎬', 'متابعين، جدول نشر، سكربت، إعلانات']];
-  const GROUPS = CATSUI.concat([['basic', 'أساسي', '📝']]);
+  const CATSUI = [['deen', 'أذكاري', 'crescent', 'تسبيح، ورد، أذكار، كهف، صيام، قبلة'], ['prod', 'إنتاجيتي', 'timer', 'تركيز، أهم 3، خطة الأسبوع، أهداف'], ['health', 'صحتي', 'leaf', 'ماء، نوم، خطوات، أدوية، وزن'], ['money', 'فلوسي', 'wallet', 'مصاريف، ميزانية، راتب، اشتراكات'],
+    ['fun', 'هواياتي', 'spark', 'مباريات، كتب، عجلة، عداد، ذكريات'], ['life', 'حياتي', 'cart', 'مقاضي، طقس، سيارة، وثائق'], ['study', 'دراستي', 'cap', 'محاضرات، اختبار، جدول، معدل'], ['creator', 'صناع المحتوى', 'users', 'متابعين، جدول نشر، سكربت، إعلانات']];
+  const GROUPS = CATSUI.concat([['basic', 'أساسي', 'note']]);
   const SVG = {
     safari: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>',
     chrome: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M12 8.5h8.2M9 13.8 4.9 6.6M15 13.8l-4.1 7.1"/></svg>',
@@ -82,23 +82,31 @@
     const turn = (t, on) => A.Put.turn(t, on);
     const setHid = h => { T().hidden = h; };
     const grpOn = c => blks(c).filter(b => b.on).length + typesOf(c).filter(isOn).length;
-    const grpAll = c => blks(c).length + typesOf(c).length;
-    function turnGroup(c, on) { const b = blks(c).map(x => x.id); setHid(hid().filter(x => !b.includes(x)).concat(on ? [] : b)); typesOf(c).forEach(t => turn(t, on)); }
+    const grpAll = c => { const t = typesOf(c); return blks(c).length + t.length - (t.includes('lectures') && !isOn('lectures') ? 1 : 0); }; // المحاضرات قسم واحد بشكلين
+    function turnGroup(c, on) { const b = blks(c).map(x => x.id); setHid(hid().filter(x => !b.includes(x)).concat(on ? [] : b)); typesOf(c).forEach(t => { if (!(on && t === 'lectures' && !isOn(t))) turn(t, on); }); }
     // موقع جديد: كل الأقسام مضافة في صفحاتها والرئيسية فاضية، وهو يختار لها
     function seed() {
       const d = D(); if (d.seeded || (d.widgets || []).length || (d.name || '').trim() || d.events.length || d.tasks.length) return;
       d.seeded = 1; d.homeV = 1; setHid(['exam']); GROUPS.forEach(([c]) => turnGroup(c, true)); save();
     }
+    const LITE = { blk: ['next', 'tasks', 'habits', 'pray', 'cal'], wt: ['water', 'countdown', 'expenses'] };
+    const fresh = () => { const d = D(); return !d.events.length && !d.tasks.length && !(d.expenses || []).length; };
+    const isLite = () => GROUPS.every(([c]) => blks(c).every(b => b.on === LITE.blk.includes(b.id)) && typesOf(c).every(t => isOn(t) === LITE.wt.includes(t)));
+    function lite() {
+      GROUPS.forEach(([c]) => { typesOf(c).forEach(t => turn(t, LITE.wt.includes(t))); }); setHid(['lec', 'exam'].concat(GROUPS.flatMap(([c]) => blks(c).map(b => b.id))).filter((x, i, a) => a.indexOf(x) === i && !LITE.blk.includes(x)));
+      ['next', 'pray', 'tasks', 'water', 'habits', 'countdown', 'expenses', 'cal'].forEach(k => { const w = LITE.wt.includes(k) && (D().widgets || []).find(x => x.type === k); if (w || LITE.blk.includes(k)) A.MW.pin(w ? w.id : k, true); });
+    }
+    const start = (on, all) => { if (mode !== 'studio' || !fresh()) return ''; const l = isLite(), b = (v, t, s, c) => '<button type="button" data-dz="' + v + '" class="' + (c ? 'on' : '') + '" aria-pressed="' + c + '"><b>' + t + '</b><small>' + s + '</small></button>'; return '<div class="dz-start" role="group" aria-label="كيف تبي تبدأ">' + b('lite', 'خفيف', '8 أقسام أساسية جاهزة في رئيستك', l) + b('allon', 'كل الأقسام', NUM(all) + ' قسم في صفحاتها، وتطفي اللي ما تبيه', on === all) + '</div>'; };
     const sw = on => '<i class="dz-sw' + (on ? ' on' : '') + '" aria-hidden="true"></i>';
     function secs() {
       const all = GROUPS.reduce((s, [c]) => s + grpAll(c), 0), on = GROUPS.reduce((s, [c]) => s + grpOn(c), 0);
       const row = (act, id, name, hint, pic, hue, v, pid) => '<div class="dz-srow"><button type="button" role="switch" class="dz-sec' + (v ? ' on' : '') + '" data-dz="' + act + '" data-v="' + id + '" aria-checked="' + v + '" style="--wc:' + hue + '"><span class="dz-pic">' + pic + '</span><span class="dz-ct"><b>' + esc(name) + '</b><small>' + esc(hint) + '</small></span>' + sw(v) + '</button><button type="button" class="dz-pinb' + (v && pid && A.MW.isPinned(pid) ? ' on' : '') + '" data-dz="pin" data-v="' + act + ':' + id + '" aria-pressed="' + !!(v && pid && A.MW.isPinned(pid)) + '" aria-label="' + esc(name) + ' في الرئيسية" title="في الرئيسية">' + A.MWI('home') + '</button></div>';
-      return '<h2>الأقسام</h2><p class="dz-lead">' + (on === all ? 'كل الأقسام شغالة في صفحاتها. طفّ اللي ما تبيه، وزر البيت يحط القسم في رئيستك.' : 'شغّل اللي تبيه وطفّ الباقي، ويرجع باللي كتبته فيه. وزر البيت يحط القسم في رئيستك.') + '</p>' +
+      return '<h2>الأقسام</h2><p class="dz-lead">' + (on === all ? 'كل الأقسام شغالة في صفحاتها. طفّ اللي ما تبيه، وزر البيت يحط القسم في رئيستك.' : 'شغّل اللي تبيه وطفّ الباقي، ويرجع باللي كتبته فيه. وزر البيت يحط القسم في رئيستك.') + '</p>' + start(on, all) +
         '<div class="dz-sum"><span><b>' + NUM(on) + '</b> من ' + NUM(all) + ' شغالة</span>' + (on < all ? '<button type="button" class="dz-btn dz-gh dz-sm" data-dz="allon">شغّل الكل</button>' : '') + (mode === 'app' ? '<button type="button" class="dz-btn dz-gh dz-sm" data-dz="arrange">' + SVG.arrange + 'رتّبها</button>' : '') + '</div>' +
-        '<nav class="dz-jump" aria-label="المجموعات">' + GROUPS.map(([c, n, ic]) => '<button type="button" data-dz="jump" data-v="' + c + '"' + (c === (open || GROUPS[0][0]) ? ' class="on"' : '') + '><span aria-hidden="true">' + ic + '</span>' + n + '</button>').join('') + '</nav>' +
+        '<nav class="dz-jump" aria-label="المجموعات">' + GROUPS.map(([c, n, ic]) => '<button type="button" data-dz="jump" data-v="' + c + '"' + (c === (open || GROUPS[0][0]) ? ' class="on"' : '') + '>' + A.MWI(ic) + n + '</button>').join('') + '</nav>' +
         GROUPS.map(([c, n, ic]) => {
           const k = grpOn(c), m = grpAll(c);
-          return '<section class="dz-grp" data-grp="' + c + '"><header><h3><span aria-hidden="true">' + ic + '</span>' + n + '<small>' + NUM(k) + ' من ' + NUM(m) + '</small></h3><button type="button" class="dz-all" data-dz="grp" data-v="' + c + '">' + (k === m ? 'طفّ الكل' : 'شغّل الكل') + '</button></header>' +
+          return '<section class="dz-grp" data-grp="' + c + '"><header><h3>' + A.MWI(ic) + '' + n + '<small>' + NUM(k) + ' من ' + NUM(m) + '</small></h3><button type="button" class="dz-all" data-dz="grp" data-v="' + c + '">' + (k === m ? 'طفّ الكل' : 'شغّل الكل') + '</button></header>' +
             (blks(c).map(b => row('blk', b.id, b.name, b.hint, A.MWArt(b.id) || A.MWI(b.icon), A.MWHue(b.id) || 'var(--dz-acc)', b.on, b.id)).join('') + typesOf(c).map(t => { const d = A.MW.get(t), w = (D().widgets || []).find(x => x.type === t); return row('wt', t, (w && w.title) || d.title, d.hint, A.MWArt(t) || A.MWI(d.icon), d.hue, !!w, w && w.id); }).join('')) + '</section>';
         }).join('');
     }
@@ -189,9 +197,9 @@
     function steps() {
       const S = {
         ios: [[SVG.safari, 'افتح رابطك في Safari', 'لازم Safari بالذات، مو كروم ولا متصفح إنستقرام.'], [SVG.share, 'اضغط زر المشاركة', 'المربع اللي فيه سهم لفوق، تحت في نص الشاشة.'],
-          [SVG.addsq, 'اختر «إضافة إلى الشاشة الرئيسية»', 'انزل شوي في القائمة لين تلقاه.'], ['icon', 'اضغط «إضافة»', 'ويطلع تطبيقك بأيقونتك مع باقي التطبيقات 🎉']],
+          [SVG.addsq, 'اختر «إضافة إلى الشاشة الرئيسية»', 'انزل شوي في القائمة لين تلقاه.'], ['icon', 'اضغط «إضافة»', 'ويطلع تطبيقك بأيقونتك مع باقي التطبيقات.']],
         android: [[SVG.chrome, 'افتح رابطك في Chrome', 'من جوالك نفسه.'], [SVG.dots, 'اضغط النقاط الثلاث ⋮', 'فوق في زاوية الشاشة.'],
-          [SVG.install, 'اختر «تثبيت التطبيق»', 'أو «إضافة إلى الشاشة الرئيسية».'], ['icon', 'اضغط «تثبيت»', 'ويطلع تطبيقك بأيقونتك 🎉']],
+          [SVG.install, 'اختر «تثبيت التطبيق»', 'أو «إضافة إلى الشاشة الرئيسية».'], ['icon', 'اضغط «تثبيت»', 'ويطلع تطبيقك بأيقونتك.']],
         desktop: [[SVG.chrome, 'افتح رابطك في Chrome أو Edge', 'على الكمبيوتر.'], [SVG.install, 'اضغط أيقونة التثبيت', 'في آخر شريط العنوان فوق، شكلها شاشة فيها سهم.'], ['icon', 'اضغط «تثبيت»', 'يصير له نافذة وأيقونة مثل أي برنامج. وعلى ماك Safari: ملف ← إضافة إلى Dock.']]
       };
       const canBip = mode === 'app' && A.__bip && plat !== 'ios';
@@ -202,11 +210,11 @@
     function devices() {
       const link = A.Sync.link(), standalone = mode === 'app' && (A.matchMedia('(display-mode: standalone)').matches || A.navigator.standalone);
       const studio = mode === 'studio';
-      const linkBox = '<div class="dz-qr" data-dz-qr></div><div class="dz-link"><input class="dz-fld" readonly value="' + esc(link) + '" aria-label="رابطك" data-dz-in="link"><button type="button" class="dz-btn dz-pri" data-dz="copy">نسخ</button></div>' +
-        (studio ? '<div class="dz-row" style="justify-content:center;margin-top:12px"><a class="dz-btn dz-gh" href="' + esc(link) + '" target="_blank" rel="noopener">افتح موقعي</a></div>' : '') +
-        '<p class="dz-warn">⚠️ رابطك هو مفتاح بياناتك. لا تحطه في ستوري ولا ترسله لأحد. لو تبي تصوّر موقعك، صوّر الشاشة بدون الرابط.</p>';
-      const lock = '<p class="dz-hint">🔒 بياناتك في جهازك، والمزامنة مشفرة بمفتاح داخل رابطك. لا نحن ولا غيرنا نقدر نقرأها.' + (studio ? ' وتقدر تغيّر أي شي بعدين من داخل موقعك: زر «تخصيص».' : '') + '</p>';
-      if (studio) return '<div class="dz-center"><h2>موقعك جاهز 🎉</h2><p class="dz-lead">هذا رابطك الخاص. صوّر الرمز بكاميرا جوالك، وكل أجهزتك تتزامن تلقائياً.</p></div>' + linkBox + '<h3>ثبّته كتطبيق على جوالك</h3>' + steps() + lock;
+      const linkBox = '<div class="dz-qr" data-dz-qr></div><div class="dz-link"><input class="dz-fld" readonly value="' + esc(link) + '" aria-label="رابطك" data-dz-in="link"><button type="button" class="dz-btn dz-gh" data-dz="copy">نسخ</button></div>' +
+        (studio ? '<a class="dz-btn dz-pri dz-wide" href="' + esc(link) + '" target="_blank" rel="noopener">افتح موقعي</a>' : '') +
+        '<p class="dz-warn">' + A.MWI('warn') + 'رابطك هو مفتاح بياناتك. لا تحطه في ستوري ولا ترسله لأحد. لو تبي تصوّر موقعك، صوّر الشاشة بدون الرابط.</p>';
+      const lock = '<p class="dz-hint">' + A.MWI('lock') + 'بياناتك في جهازك، والمزامنة مشفرة بمفتاح داخل رابطك. لا نحن ولا غيرنا نقدر نقرأها.' + (studio ? ' وتقدر تغيّر أي شي بعدين من داخل موقعك: زر «تخصيص».' : '') + '</p>';
+      if (studio) return '<div class="dz-center"><h2>موقعك جاهز</h2><p class="dz-lead">هذا رابطك الخاص. صوّر الرمز بكاميرا جوالك، وكل أجهزتك تتزامن تلقائياً.</p></div>' + linkBox + '<h3>ثبّته كتطبيق على جوالك</h3>' + steps() + lock;
       return '<h2>جوالك وأجهزتك</h2><p class="dz-lead">ثبّت موقعك كتطبيق بأيقونتك، وافتحه على أي جهاز ثاني ويتزامن تلقائياً.</p>' +
         (A.Sync.prev ? '<div class="dz-undo"><span>فاتح موقع ثاني الحين، وموقعك السابق محفوظ.</span><button type="button" class="dz-btn dz-gh dz-sm" data-dz="back">ارجع لموقعي</button></div>' : '') +
         (standalone ? '<div class="dz-undo">' + SVG.check + ' موقعك مثبّت كتطبيق على هذا الجهاز</div>' : '<h3>ثبّته كتطبيق</h3>' + steps()) +
@@ -319,6 +327,7 @@
         // الأقسام
         case 'jump': return jump(v);
         case 'allon': GROUPS.forEach(([c]) => turnGroup(c, true)); save(); toast('شغّلت كل الأقسام'); return re();
+        case 'lite': lite(); save(); toast('جهزت لك الأساسيات في رئيستك'); showPage('home'); return re();
         case 'grp': { const on = grpOn(v) < grpAll(v); turnGroup(v, on); save(); toast((on ? 'شغّلت «' : 'طفّيت «') + catName(v) + '»'); showPage(on ? v : 'home'); return reKeep(a, v); }
         case 'wt': { const on = !isOn(v), w = turn(v, on), c = A.MW.get(v).cat; save(); showPage(w ? w.page || c : grpOn(c) ? c : 'home'); if (w) flash(w.id); return reKeep(a, v); }
         case 'blk': { const h = hid(); T().hidden = h.includes(v) ? h.filter(x => x !== v) : h.concat(v); save(); const p = A.MW.homeOf(v); showPage(h.includes(v) || grpOn(p) ? p : 'home'); if (h.includes(v)) flash(v); return reKeep(a, v); }
@@ -363,7 +372,7 @@
     });
 
     root.classList.add('dz');
-    return { seed, render, get key() { return key; }, refresh: re, setWin: w => { A = w; } };
+    return { seed, render, get total() { return GROUPS.reduce((s, [c]) => s + grpAll(c), 0); }, get key() { return key; }, refresh: re, setWin: w => { A = w; } };
   }
 
   window.MadarDesigner = { create, mini, SCENE_BG, firstName };

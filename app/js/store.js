@@ -35,6 +35,8 @@
   const isO = x => !!x && typeof x === 'object' && !Array.isArray(x);
   try { raw = localStorage.getItem(KEY); } catch (e) { }
   try { data = JSON.parse(raw, (k, v) => k === '__proto__' ? undefined : v); } catch (e) { try { localStorage.setItem(KEY + '.broken', raw); } catch (_) { } } // نسخة خربانة: نحتفظ بها وما نمسحها
+  let sample = false; // معاينة الاستوديو لموقع لسا فاضي: بيانات تجريبية في الذاكرة بس
+  try { if (/[?&]sample\b/.test(location.search) && root.parent !== root && root.parent.MadarSample) { data = root.parent.MadarSample(); sample = true; } } catch (e) { }
   if (!isO(data)) data = empty();
 
   // معرّفات وألوان ندخلها داخل الصفحة: ما نقبل فيها رموز تكسر الصفحة (ملف أو رابط من شخص ثاني)
@@ -75,6 +77,7 @@
   let failed = false, last = raw; // آخر نص كتبناه أو شفناه في الجهاز
   // يكتب في الجهاز بس (بدون ما يعتبره تعديل جديد)
   function persist() {
+    if (sample) return true;
     try { const t = JSON.stringify(data); localStorage.setItem(KEY, t); last = t; failed = false; return true; }
     catch (e) {
       if (!failed) { failed = true; const t = 'مساحة المتصفح ممتلية، وآخر تعديل ما انحفظ في جهازك. من الإعدادات نزّل نسخة احتياطية.'; if (root.MW && root.MW.util) root.MW.util.toast(t); else console.warn(t); }
@@ -171,7 +174,7 @@
   root.Store = {
     occ, expand,
     get data() { return data; },
-    uid, save, persist, replace, empty, KEY, META,
+    sample, uid, save, persist, replace, empty, KEY, META,
     onChange(fn) { listeners.push(fn); },
     beforeSave(fn) { before.push(fn); },
     putFile, getFile, delFile,

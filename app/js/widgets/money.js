@@ -41,13 +41,13 @@
         html: (!L.length ? MW.util.empty('وين تروح فلوسك؟', 'سجّل مصروفك هنا، أو قل للمساعد: «صرفت 25 على قهوة»') : '<div class="w-big">' + money(total) + '<small>هالشهر</small></div>') +
           (cats.length ? '<div class="ex-bar">' + cats.map(([n, o]) => '<i style="flex:' + o.v + ';background:' + o.c + '" title="' + n + '"></i>').join('') + '</div><div class="ex-leg">' + cats.map(([n, o]) => '<span><i style="background:' + o.c + '"></i>' + n + ' ' + NUM(Math.round(o.v / total * 100)) + '%</span>').join('') + '</div>' : '') +
           '<ul class="w-list">' + L.slice(-5).reverse().map(x => '<li><span>' + esc(x.title || 'مصروف') + '</span><small>' + money(+x.amount) + '</small><button type="button" class="w-x" data-a="del" data-id="' + x.id + '">' + I('x') + '</button></li>').join('') + '</ul>' +
-          '<div class="ex-q">' + [['☕', 'قهوة'], ['🍔', 'أكل'], ['⛽', 'بنزين'], ['🛒', 'مقاضي'], ['🛍️', 'تسوق'], ['🧾', 'فاتورة'], ['🚕', 'مواصلات'], ['🎁', 'هدية']].map(([ic, n]) => '<button type="button" data-a="qc" data-v="' + n + '">' + ic + ' ' + n + '</button>').join('') + '</div>' +
+          '<div class="ex-q">' + [['cup', 'قهوة'], ['food', 'أكل'], ['fuel', 'بنزين'], ['cart', 'مقاضي'], ['bag', 'تسوق'], ['receipt', 'فاتورة'], ['car', 'مواصلات'], ['gift', 'هدية']].map(([ic, n]) => '<button type="button" data-a="qc" data-v="' + n + '">' + I(ic) + n + '</button>').join('') + '</div>' +
           '<form class="w-form" data-a="add"><input type="number" step="0.01" inputmode="decimal" class="w-in" name="a" placeholder="المبلغ" style="max-width:90px"><input class="w-in" name="t" placeholder="على وش؟"><button class="wb ic">' + I('plus') + '</button></form>'
       };
     },
     act: {
       del: (w, el, ctx) => { ctx.D.expenses = exps(ctx.D).filter(x => x.id !== el.dataset.id); },
-      qc: (w, el) => { const f = el.closest('.wdg').querySelector('form[data-a="add"]'); if (!f) return false; f.t.value = el.dataset.v; el.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === el)); f.a.focus(); return false; },
+      qc: (w, el) => { const f = el.closest('.wdg').querySelector('form[data-a="add"]'); if (!f) return false; MW.unfold(f); f.t.value = el.dataset.v; el.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === el)); f.a.focus(); return false; },
       add: (w, f, ctx) => { const a = +f.a.value; if (!(a > 0)) { MW.util.toast('اكتب المبلغ'); return false; } exps(ctx.D).push({ id: uid(), amount: a, title: f.t.value.trim() || 'مصروف', at: new Date().toISOString() }); vibrate(15); }
     }
   });
@@ -73,7 +73,7 @@
       const dTx = dl === 1 ? 'آخر يوم قبل الراتب' : dl === 2 ? 'يومين على الراتب' : dl + (dl <= 10 ? ' أيام' : ' يوم') + ' على الراتب';
       return {
         meta: dTx,
-        html: '<div class="bd-t" style="--bc:' + col + '"><small>' + (left <= 0 ? 'خلصت ميزانيتك' : can < 0 ? 'تعديت حد اليوم بـ' : 'تقدر تصرف اليوم') + '</small><b>' + money(Math.floor(Math.abs(left <= 0 ? left : can))) + '</b><span>' + (left <= 0 ? (left < 0 ? 'فوق الميزانية' : 'ما بقى شي لين الراتب') : can < 0 ? (dl > 1 ? 'عادي، بكرة حدك ' + money(Math.floor(tmr)) : '') : td ? 'صرفت اليوم ' + money(td) + ' من ' + money(Math.floor(lim)) : 'ما صرفت شي اليوم 👌') + '</span></div>' +
+        html: '<div class="bd-t" style="--bc:' + col + '"><small>' + (left <= 0 ? 'خلصت ميزانيتك' : can < 0 ? 'تعديت حد اليوم بـ' : 'تقدر تصرف اليوم') + '</small><b>' + money(Math.floor(Math.abs(left <= 0 ? left : can))) + '</b><span>' + (left <= 0 ? (left < 0 ? 'فوق الميزانية' : 'ما بقى شي لين الراتب') : can < 0 ? (dl > 1 ? 'عادي، بكرة حدك ' + money(Math.floor(tmr)) : '') : td ? 'صرفت اليوم ' + money(td) + ' من ' + money(Math.floor(lim)) : 'ما صرفت شي اليوم') + '</span></div>' +
           '<div class="bd-p" style="--t:' + (el * 100).toFixed(1) + '%"><i style="width:' + Math.min(100, Math.max(0, pace * 100)).toFixed(1) + '%;background:' + (pace > 1 ? RED : pace > el + .08 ? 'var(--warn,#ffc857)' : 'var(--wc)') + '"></i><u title="المفروض توصل هنا اليوم"></u></div>' +
           '<div class="w-row sp w-sub"><span>صرفت ' + money(spent) + ' من ' + money(eff) + '</span><span>' + (left <= 0 ? '' : pace > el + .08 ? 'تصرف أسرع من اللازم' : 'ماشي تمام') + '</span></div>' +
           '<div class="wkb" style="--g:' + (lim / mx * 100).toFixed(1) + '%"><span class="wkb-g"></span>' + wk.map((x, i) => '<div class="' + (i === 6 ? 'now' : '') + '" title="' + money(x.v) + '"><i style="--h:' + (x.v / mx * 100).toFixed(1) + '%" class="' + (x.v > lim ? 'over' : 'ok') + '"></i></div>').join('') + '</div><div class="wkb-l">' + wk.map((x, i) => '<small class="' + (i === 6 ? 'now' : '') + '">' + x.l + '</small>').join('') + '</div>' +
@@ -92,14 +92,14 @@
 
   MW.register('payday', {
     feeds: ['budget'],
-    cat: 'money', name: 'عداد الراتب', icon: 'payday', hue: GOLD, hint: '«باقي 8 أيام على الراتب» 😄', title: 'الراتب',
+    cat: 'money', name: 'عداد الراتب', icon: 'payday', hue: GOLD, hint: '«باقي 8 أيام على الراتب»', title: 'الراتب',
     render: (w, ctx) => {
       const M = ctx.D.money = ctx.D.money || {}, c = cycle(ctx.D);
-      const msg = c.left === c.total ? 'الله يبارك لك فيه' : c.left === 1 ? 'بكرة الراتب 🤑' : c.left <= 3 ? 'شد حيلك، قربت 😅' : c.left > c.total - 3 ? 'توّه نازل، الله يبارك فيه' : 'صبر جميل';
+      const msg = c.left === c.total ? 'الله يبارك لك فيه' : c.left === 1 ? 'بكرة الراتب' : c.left <= 3 ? 'شد حيلك، قربت' : c.left > c.total - 3 ? 'توّه نازل، الله يبارك فيه' : 'صبر جميل';
       const R = 8, cols = Math.min(c.total, 31);
       return {
         meta: 'يوم ' + NUM(M.payday || 27),
-        html: (c.left === c.total ? '<div class="w-big" style="font-size:26px">اليوم الراتب 🎉</div>' : '<div class="w-big">' + c.left + '<small>' + (c.left >= 3 && c.left <= 10 ? 'أيام' : 'يوم') + ' على الراتب</small></div>') +
+        html: (c.left === c.total ? '<div class="w-big" style="font-size:26px">اليوم الراتب</div>' : '<div class="w-big">' + c.left + '<small>' + (c.left >= 3 && c.left <= 10 ? 'أيام' : 'يوم') + ' على الراتب</small></div>') +
           '<div class="pd">' + [...Array(cols)].map((_, i) => '<i class="' + (i < c.total - c.left ? 'gone' : '') + '"></i>').join('') + '</div>' +
           '<div class="w-row sp"><span class="w-sub">' + msg + '</span><label class="w-sub w-row">يوم الراتب<input type="number" min="1" max="28" class="w-in" data-a="pd" value="' + (M.payday || 27) + '" style="width:60px"></label></div>'
       };
@@ -108,7 +108,7 @@
   });
 
   const BRANDS = [[/ثماني|thmanyah/i, '#1b1b1b', '8'], [/نتفل|netflix/i, '#e50914', 'N'], [/شاهد|shahid/i, '#00b26b', 'ش'], [/سبوتي|spotify/i, '#1db954', 'S'], [/يوتيوب|youtube/i, '#ff0000', '▶'], [/أمازون|امازون|برايم|prime|amazon/i, '#00a8e1', 'a'], [/آبل|ابل|apple|icloud|آيكلاود/i, '#a2aaad', ''], [/ديزني|disney/i, '#113ccf', 'D'],
-    [/أنغامي|انغامي|anghami/i, '#a020f0', 'A'], [/ستارز|starz/i, '#111', 'S'], [/osn/i, '#e2001a', 'O'], [/chatgpt|شات|openai/i, '#10a37f', 'G'], [/claude|كلود/i, '#d97757', 'C'], [/جيم|نادي|gym|فتنس/i, '#ff9a3c', '💪'], [/جوال|stc|موبايلي|(^|\s)(ال)?(زين|نت|انترنت)(\s|$)/i, '#6a3df0', '📶']];
+    [/أنغامي|انغامي|anghami/i, '#a020f0', 'A'], [/ستارز|starz/i, '#111', 'S'], [/osn/i, '#e2001a', 'O'], [/chatgpt|شات|openai/i, '#10a37f', 'G'], [/claude|كلود/i, '#d97757', 'C'], [/جيم|نادي|gym|فتنس/i, '#c4621a', ''], [/جوال|stc|موبايلي|(^|\s)(ال)?(زين|نت|انترنت)(\s|$)/i, '#6a3df0', '']];
   const brandOf = t => { for (const [re, c, l] of BRANDS) if (re.test(t)) return [c, l || [...t.trim()][0]]; return ['#5b6b8c', [...String(t).trim()][0] || '•']; };
   MW.register('subs', {
     feeds: ['budget'],
@@ -151,7 +151,7 @@
         html: '<div class="sv"><svg viewBox="0 0 80 100" class="sv-jar" aria-hidden="true"><defs><clipPath id="sj' + w.id + '"><path d="M18 18h44c6 6 8 12 8 22v44a10 10 0 0 1-10 10H20a10 10 0 0 1-10-10V40c0-10 2-16 8-22z"/></clipPath></defs>' +
           '<g clip-path="url(#sj' + w.id + ')"><path class="sv-liq" d="M0 ' + y + ' Q 20 ' + (y - 4) + ' 40 ' + y + ' T 80 ' + y + ' V100 H0Z"/></g>' +
           '<path class="sv-o" d="M18 18h44c6 6 8 12 8 22v44a10 10 0 0 1-10 10H20a10 10 0 0 1-10-10V40c0-10 2-16 8-22zM16 8h48v10H16z"/></svg>' +
-          '<div><div class="w-sub">' + esc(w.name || 'هدفي') + '</div><div class="w-big" style="font-size:30px">' + money(w.saved) + '</div><div class="w-sub">من ' + money(w.goal) + (p >= 1 ? ' · وصلت! 🎉' : ' · باقي ' + money(rest)) + '</div></div></div>' +
+          '<div><div class="w-sub">' + esc(w.name || 'هدفي') + '</div><div class="w-big" style="font-size:30px">' + money(w.saved) + '</div><div class="w-sub">من ' + money(w.goal) + (p >= 1 ? ' · وصلت!' : ' · باقي ' + money(rest)) + '</div></div></div>' +
           (plan ? '<div class="w-tip">' + plan + '</div>' : '') +
           '<div class="w-row">' + step.map(v => '<button type="button" class="wb" data-a="quick" data-v="' + v + '">+' + v + '</button>').join('') + '</div>' +
           '<form class="w-form" data-a="add"><input type="number" inputmode="decimal" step="any" min="0" class="w-in" name="v" placeholder="مبلغ ثاني" aria-label="المبلغ"><button class="wb pri">' + I('plus') + 'أضف</button><button type="button" class="wb" data-a="sub">' + I('minus') + 'سحبت</button></form>' +
@@ -160,7 +160,7 @@
       };
     },
     act: (() => {
-      const put = (w, v) => { if (!v) return false; const was = w.saved || 0; v = Math.max(-was, v); if (!v) return false; w.saved = Math.round((was + v) * 100) / 100; w.log = (w.log || []).concat({ d: today(), v }).slice(-60); const hit = was < w.goal && w.saved >= w.goal; vibrate(hit ? [60, 40, 60, 40, 120] : 25); if (hit) MW.util.toast('وصلت هدفك 🎉 مبروك'); };
+      const put = (w, v) => { if (!v) return false; const was = w.saved || 0; v = Math.max(-was, v); if (!v) return false; w.saved = Math.round((was + v) * 100) / 100; w.log = (w.log || []).concat({ d: today(), v }).slice(-60); const hit = was < w.goal && w.saved >= w.goal; vibrate(hit ? [60, 40, 60, 40, 120] : 25); if (hit) MW.util.toast('وصلت هدفك مبروك'); };
       return {
         setup: (w, f) => { const g = +f.g.value; if (!(g > 0)) { MW.util.toast('اكتب المبلغ'); return false; } w.goal = g; w.name = f.n.value.trim(); w.by = f.by.value || ''; delete mui[w.id]; },
         edit: w => { mui[w.id] = 1; }, cancel: w => { delete mui[w.id]; },
@@ -170,7 +170,7 @@
   });
 
   MW.register('debts', {
-    cat: 'money', name: 'الديون', icon: 'handshake', hue: 'var(--c-sport)', hint: 'لك وعليك. «فلان مطلوب لي 200» 😂', title: 'الديون',
+    cat: 'money', name: 'الديون', icon: 'handshake', hue: 'var(--c-sport)', hint: 'لك وعليك. «فلان مطلوب لي 200»', title: 'الديون',
     init: w => { w.items = []; },
     render: w => {
       const its = w.items || [], mine = its.filter(x => x.k === 'me' && !x.done), theirs = its.filter(x => x.k === 'them' && !x.done);

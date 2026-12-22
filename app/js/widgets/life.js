@@ -5,23 +5,21 @@
   const BLUE = 'var(--blue)', CYAN = 'var(--cyan)';
 
   // ---------- المقاضي ----------
-  const SHOP_CAT = [['ألبان وبيض', '🥛', /حليب|لبن|زبادي|جبن|قشط|زبد|بيض|روب|لبنه/], ['مخبوزات', '🍞', /خبز|صامولي|تميس|توست|كرواسون|بسكويت|كيك|معمول/], ['خضار وفواكه', '🥬', /طماط|بصل|خيار|بطاط|خس|جزر|ليمون|تفاح|موز|برتقال|عنب|فراول|بقدونس|كزبر|ثوم|فلفل|بطيخ|مانجو|افوكادو|نعناع|فواكه|خضار/], ['لحوم ودواجن', '🍗', /دجاج|لحم|سمك|كبد|نقانق|برجر|روبيان|مفروم/],
-    ['المخزن', '🥫', /رز|ارز|معكرون|سكر|ملح|زيت|طحين|عدس|فول|تون|بهار|شاي|قهو|هيل|عسل|تمر|مربى|كاتشب|مايونيز|شوفان|كورن/], ['مشروبات', '🥤', /ماء|موي|عصير|بيبسي|كولا|مشروب|صودا|حمضيات/], ['منظفات وعناية', '🧴', /صابون|شامبو|معجون|فرش|مناديل|كلينكس|تايد|كلوركس|منظف|اكياس|ورق|ديتول|مزيل|حفاض/], ['أخرى', '🛒', /./]];
-  const SHOP_IC = [[/حليب/, '🥛'], [/خبز|تميس|صامولي/, '🍞'], [/بيض/, '🥚'], [/جبن/, '🧀'], [/زبد/, '🧈'], [/دجاج/, '🍗'], [/لحم|مفروم/, '🥩'], [/سمك/, '🐟'], [/روبيان/, '🦐'], [/رز|ارز/, '🍚'], [/طماط/, '🍅'], [/بصل/, '🧅'], [/خيار/, '🥒'], [/بطاط/, '🥔'], [/تفاح/, '🍎'], [/موز/, '🍌'], [/برتقال/, '🍊'], [/ليمون/, '🍋'], [/عنب/, '🍇'], [/فراول/, '🍓'], [/بطيخ/, '🍉'], [/خس|بقدونس|كزبر|نعناع/, '🥬'], [/جزر/, '🥕'], [/ثوم/, '🧄'], [/فلفل/, '🌶️'], [/افوكادو/, '🥑'],
-    [/قهو/, '☕'], [/شاي/, '🍵'], [/ماء|موي/, '💧'], [/عصير/, '🧃'], [/بيبسي|كولا|مشروب|صودا/, '🥤'], [/مناديل|ورق|كلينكس/, '🧻'], [/صابون/, '🧼'], [/شامبو|منظف|كلوركس|تايد|ديتول/, '🧴'], [/معجون|فرش/, '🪥'], [/زيت/, '🫒'], [/ملح/, '🧂'], [/سكر/, '🍬'], [/معكرون/, '🍝'], [/تون/, '🥫'], [/عسل/, '🍯'], [/تمر/, '🌴'], [/بسكويت/, '🍪'], [/شوكولا|كاكاو/, '🍫'], [/ايسكريم|آيسكريم/, '🍦'], [/كيك/, '🍰'], [/زبادي|لبن|روب/, '🥛']];
+  const SHOP_CAT = [['ألبان وبيض', 'milk', /حليب|لبن|زبادي|جبن|قشط|زبد|بيض|روب|لبنه/], ['مخبوزات', 'bread', /خبز|صامولي|تميس|توست|كرواسون|بسكويت|كيك|معمول/], ['خضار وفواكه', 'apple', /طماط|بصل|خيار|بطاط|خس|جزر|ليمون|تفاح|موز|برتقال|عنب|فراول|بقدونس|كزبر|ثوم|فلفل|بطيخ|مانجو|افوكادو|نعناع|فواكه|خضار/], ['لحوم ودواجن', 'meat', /دجاج|لحم|سمك|كبد|نقانق|برجر|روبيان|مفروم/],
+    ['المخزن', 'can', /رز|ارز|معكرون|سكر|ملح|زيت|طحين|عدس|فول|تون|بهار|شاي|قهو|هيل|عسل|تمر|مربى|كاتشب|مايونيز|شوفان|كورن/], ['مشروبات', 'bottle', /ماء|موي|عصير|بيبسي|كولا|مشروب|صودا|حمضيات/], ['منظفات وعناية', 'spray', /صابون|شامبو|معجون|فرش|مناديل|كلينكس|تايد|كلوركس|منظف|اكياس|ورق|ديتول|مزيل|حفاض/], ['أخرى', 'bag', /./]];
   const shopNorm = t => String(t).replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
-  const shopIc = t => { const n = shopNorm(t); for (const [re, ic] of SHOP_IC) if (re.test(n)) return ic; return (SHOP_CAT.find(([, , re]) => re.test(n)) || SHOP_CAT[SHOP_CAT.length - 1])[1]; };
+  const shopIc = t => { const n = shopNorm(t); return (SHOP_CAT.find(([, , re]) => re.test(n)) || SHOP_CAT[SHOP_CAT.length - 1])[1]; };
   const shopCat = t => { const n = shopNorm(t); return SHOP_CAT.findIndex(([, , re]) => re.test(n)); };
   MW.register('shopping', {
     cat: 'life', name: 'قائمة المقاضي', icon: 'cart', hue: 'var(--mint)', hint: 'مربعات بأيقونات حسب القسم، وقل «ضيف حليب وخبز» وتنضاف', title: 'المقاضي',
     init: w => { w.items = []; },
     render: w => {
       const its = w.items || [], need = its.filter(x => !x.done), got = its.filter(x => x.done).slice(-12).reverse();
-      const tile = x => '<button type="button" class="sh-t' + (x.done ? ' got' : '') + '" data-a="tog" data-id="' + x.id + '" title="' + (x.done ? 'رجّعه للقائمة' : 'اشتريته') + '"><span>' + shopIc(x.t) + '</span><b>' + esc(x.t) + '</b></button>';
+      const tile = x => '<button type="button" class="sh-t' + (x.done ? ' got' : '') + '" data-a="tog" data-id="' + x.id + '" title="' + (x.done ? 'رجّعه للقائمة' : 'اشتريته') + '"><span>' + I(shopIc(x.t)) + '</span><b>' + esc(x.t) + '</b></button>';
       const groups = SHOP_CAT.map((c, i) => [c, need.filter(x => shopCat(x.t) === i)]).filter(([, l]) => l.length), big = need.length > 18 && groups.length > 1;
       return {
         meta: need.length ? NUM(need.length) + ' غرض' : its.length ? 'كله بالسلة ✓' : '',
-        html: (groups.length ? (big ? groups.map(([c, l]) => '<div class="sh-g"><small>' + c[1] + ' ' + c[0] + '</small><div class="sh-grid">' + l.map(tile).join('') + '</div></div>').join('') : '<div class="sh-g"><div class="sh-grid">' + groups.map(([, l]) => l.map(tile).join('')).join('') + '</div></div>') : (its.length ? '<div class="w-empty">كل شي انشرى 🎉</div>' : '')) +
+        html: (groups.length ? (big ? groups.map(([c, l]) => '<div class="sh-g"><small>' + I(c[1]) + c[0] + '</small><div class="sh-grid">' + l.map(tile).join('') + '</div></div>').join('') : '<div class="sh-g"><div class="sh-grid">' + groups.map(([, l]) => l.map(tile).join('')).join('') + '</div></div>') : (its.length ? '<div class="w-empty">كل شي انشرى</div>' : '')) +
           (got.length ? '<div class="sh-g sh-got"><div class="w-row sp"><small>اشتريتها مؤخراً · اضغط ترجعها</small><button type="button" class="wb sm ghost" data-a="clear">' + I('trash') + 'امسحها</button></div><div class="sh-grid">' + got.map(tile).join('') + '</div></div>' : '') +
           '<form class="w-form" data-a="add"><input class="w-in" name="t" placeholder="حليب، خبز، بيض… (افصل بفاصلة)" aria-label="أضف للمقاضي"><button class="wb ic" aria-label="إضافة">' + I('plus') + '</button></form>'
       };
@@ -71,7 +69,7 @@
       if (!c) return { meta: esc(w.city.name), html: '<div class="w-empty">' + (!navigator.onLine ? 'الطقس يحتاج نت' : wbad[k] ? 'ما قدرت أجيب الطقس الحين. بحاول مرة ثانية لحالي بعد شوي' : 'أجيب الطقس…') + '</div><button type="button" class="wb sm ghost" data-a="reset" style="align-self:flex-start">' + I('edit') + 'غيّر المدينة</button>' };
       const cur = c.f.current, d = c.f.daily, [desc, ic] = WMO(cur.weather_code);
       let dust = 0; if (c.a && c.a.hourly) { const hs = c.a.hourly.time.map((t, i) => [t, c.a.hourly.dust[i]]).filter(([t]) => t.slice(0, 10) === d.time[1]); dust = Math.max(0, ...hs.map(x => x[1] || 0)); }
-      const alerts = []; if (dust > 150) alerts.push('بكرة غبار، خذ احتياطك 😷'); if (d.temperature_2m_max[1] >= 45) alerts.push('بكرة حر شديد، اشرب ماء كثير'); if (WMO(d.weather_code[1])[1] === 'rain') alerts.push('بكرة فيه أمطار ☔');
+      const alerts = []; if (dust > 150) alerts.push('بكرة غبار، خذ احتياطك'); if (d.temperature_2m_max[1] >= 45) alerts.push('بكرة حر شديد، اشرب ماء كثير'); if (WMO(d.weather_code[1])[1] === 'rain') alerts.push('بكرة فيه أمطار');
       const DN = ['أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
       return {
         meta: esc(w.city.name),
@@ -134,7 +132,7 @@
       return {
         meta: L.length > 1 ? L.length + ' اختبارات' : '',
         html: '<button type="button" class="xc" data-ev="' + e.id + '" title="عدّل الاختبار"><b class="w-big">' + (dl <= 0 ? 'اليوم' : dl === 1 ? 'بكرة' : dl === 2 ? 'يومين' : dl) + (dl > 2 ? '<small>' + dyN(dl).replace(/^\d+\s/, '') + '</small>' : '') + '</b><span><b>' + esc(e.title) + '</b><small>' + day(e) + tm(e) + '</small></span></button>' +
-          (p && p.left && dl > 0 ? '<div class="w-sub">ذاكر <b style="color:var(--wc)">' + lcN(Math.ceil(p.left / dl)) + '</b> باليوم عشان تخلص ' + (p.left === 1 ? 'المحاضرة الباقية' : 'الـ' + p.left + ' الباقية') + (p.man ? '' : ' (من محاضراتك)') + '</div>' : p && !p.left ? '<div class="w-sub">خلصت المحاضرات كلها 👏 ركز على المراجعة</div>' : '') +
+          (p && p.left && dl > 0 ? '<div class="w-sub">ذاكر <b style="color:var(--wc)">' + lcN(Math.ceil(p.left / dl)) + '</b> باليوم عشان تخلص ' + (p.left === 1 ? 'المحاضرة الباقية' : 'الـ' + p.left + ' الباقية') + (p.man ? '' : ' (من محاضراتك)') + '</div>' : p && !p.left ? '<div class="w-sub">خلصت المحاضرات كلها ركز على المراجعة</div>' : '') +
           (p && p.man && p.left ? '<button type="button" class="wb" data-a="done" data-id="' + e.id + '" style="align-self:flex-start">' + I('check') + 'خلصت وحدة</button>' : '') +
           (fm ? '<div class="w-sub">ركزت عليها ' + hrsT(fm) + ' هالأسبوع</div>' : '') +
           (L.length > 1 ? '<ul class="w-list xc-l">' + L.slice(1, 6).map(x => '<li><button type="button" data-ev="' + x.id + '"><span>' + esc(x.title) + '</span><small>' + day(x) + ' · ' + (days(new Date(), x.start) <= 0 ? 'اليوم' : 'بعد ' + dyN(days(new Date(), x.start))) + '</small></button></li>').join('') + '</ul>' : '') +
@@ -173,13 +171,13 @@
       ds.forEach(x => {
         const g = prev && prev.end ? mins(x.time) - mins(prev.end) : 0;
         if (g >= 20) rows += '<li class="cl-gap">فراغ ' + inT(g) + '</li>';
-        rows += '<li class="cl-r' + (x === cur ? ' now' : '') + (day === dow && x.end && mins(x.end) <= hm ? ' past' : '') + '" style="--sc:' + subjC(x.t) + '"><span class="cl-tm"><b>' + fT(x.time) + '</b><small>' + (x.end ? fT(x.end) : '') + '</small></span><button type="button" class="cl-b" data-a="edit" data-id="' + x.id + '" aria-label="عدّل ' + esc(x.t) + '"><b>' + esc(x.t) + '</b><small>' + (g < 0 ? '⚠️ يتعارض مع ' + esc(prev.t) : x.room ? esc(x.room) : x.end ? inT(mins(x.end) - mins(x.time)) : 'اضغط وأضف وقت النهاية') + '</small></button><button type="button" class="w-x" data-a="del" data-id="' + x.id + '" aria-label="احذف ' + esc(x.t) + '">' + I('x') + '</button></li>';
+        rows += '<li class="cl-r' + (x === cur ? ' now' : '') + (day === dow && x.end && mins(x.end) <= hm ? ' past' : '') + '" style="--sc:' + subjC(x.t) + '"><span class="cl-tm"><b>' + fT(x.time) + '</b><small>' + (x.end ? fT(x.end) : '') + '</small></span><button type="button" class="cl-b" data-a="edit" data-id="' + x.id + '" aria-label="عدّل ' + esc(x.t) + '"><b>' + esc(x.t) + '</b><small>' + (g < 0 ? I('warn') + 'يتعارض مع ' + esc(prev.t) : x.room ? esc(x.room) : x.end ? inT(mins(x.end) - mins(x.time)) : 'اضغط وأضف وقت النهاية') + '</small></button><button type="button" class="w-x" data-a="del" data-id="' + x.id + '" aria-label="احذف ' + esc(x.t) + '">' + I('x') + '</button></li>';
         if (!prev || !prev.end || (x.end || '') >= prev.end) prev = x;
       });
       const e = V.ed && its.find(x => x.id === V.ed) || null;
       return {
         meta: ds.length && day === dow ? (ds.length === 1 ? 'محاضرة وحدة' : ds.length === 2 ? 'محاضرتين' : ds.length + ' محاضرات') + ' اليوم' : '',
-        html: card + (its.length ? '<div class="cl-tabs">' + tabs.map(d => '<button type="button" data-a="day" data-v="' + d + '" class="' + (d === day ? 'on' : '') + (d === dow ? ' now' : '') + '" aria-pressed="' + (d === day) + '">' + DN[d].replace(/^ال/, '') + '<i>' + (its.filter(x => x.day === d).length || '') + '</i></button>').join('') + '</div>' + (rows ? '<ul class="cl-l">' + rows + '</ul>' : '<div class="w-sub cl-no">ما عندك محاضرات ' + DN[day] + ' 🎉</div>') : '') +
+        html: card + (its.length ? '<div class="cl-tabs">' + tabs.map(d => '<button type="button" data-a="day" data-v="' + d + '" class="' + (d === day ? 'on' : '') + (d === dow ? ' now' : '') + '" aria-pressed="' + (d === day) + '">' + DN[d].replace(/^ال/, '') + '<i>' + (its.filter(x => x.day === d).length || '') + '</i></button>').join('') + '</div>' + (rows ? '<ul class="cl-l">' + rows + '</ul>' : '<div class="w-sub cl-no">ما عندك محاضرات ' + DN[day] + '</div>') : '') +
           (its.length && !e && !V.add ? '<button type="button" class="wb" data-a="open" style="align-self:flex-start">' + I('plus') + 'محاضرة</button>' : '<form class="w-form w-stack cl-f" data-a="add"><label class="w-fl">المادة<input class="w-in" name="t" placeholder="رياضيات" value="' + (e ? esc(e.t) : '') + '" list="cls' + w.id + '"><datalist id="cls' + w.id + '">' + subs.map(s => '<option value="' + esc(s) + '">').join('') + '</datalist></label><label class="w-fl">القاعة<input class="w-in" name="r" placeholder="اختياري" value="' + (e ? esc(e.room || '') : '') + '"></label>' +
           '<div class="cl-when"><select class="w-in" name="d" aria-label="اليوم">' + DN.map((n, i) => '<option value="' + i + '"' + (i === (e ? e.day : day) ? ' selected' : '') + '>' + n + '</option>').join('') + '</select><span>من</span>' + MW.util.timeIn('name="h"', e ? e.time : '08:00', 'البداية') + '<span>إلى</span>' + MW.util.timeIn('name="e"', e ? e.end || '' : '', 'النهاية') + '<button class="wb pri">' + (e ? 'احفظ' : I('plus') + 'أضف') + '</button>' + (its.length ? '<button type="button" class="wb" data-a="noedit">إلغاء</button>' : '') + '</div></form>')
       };

@@ -272,7 +272,7 @@
     d.showModal();
   }
   async function start() {
-    if (started) return true; started = true;
+    if (started || S.sample) return true; started = true;
     S.beforeSave(() => {
       if (applying) return; changes++;
       // تبويب ثاني حفظ قبلنا بلحظة: ندمج بدل ما نكتب فوقه
@@ -325,7 +325,7 @@
       d.innerHTML = '<form method="dialog"><header class="sheet-h"><h2>افتح مدار في جهاز ثاني</h2><button type="button" data-dlgx class="icon-btn" aria-label="إغلاق"><svg><use href="#i-x"/></svg></button></header>' +
         '<p class="muted" style="margin:0 0 12px">صوّر الرمز بكاميرا جوالك، أو انسخ الرابط وافتحه. أي جهاز يفتح رابطك يتزامن معك تلقائياً، بدون كلمة سر.</p>' +
         '<div class="lk-qr" id="lkQr"></div><div class="lk-row"><input class="mini-input" id="lkUrl" readonly dir="ltr"><button type="button" class="btn sm" id="lkCopy">نسخ</button></div>' +
-        '<p class="muted small" style="margin:10px 0 0">🔒 بياناتك مشفرة بمفتاح داخل رابطك. لا تشاركه إلا مع أجهزتك.</p>' +
+        '<p class="muted small" style="margin:10px 0 0">بياناتك مشفرة بمفتاح داخل رابطك. لا تشاركه إلا مع أجهزتك.</p>' +
         '<details class="lk-adv"><summary>متقدم</summary><button type="button" class="btn sm ghost" id="lkNew">رابط جديد (يفصل هذا الجهاز عن الباقي)</button></details></form>';
       document.body.appendChild(d);
       d.querySelector('#lkCopy').onclick = async () => { try { await navigator.clipboard.writeText(link()); d.querySelector('#lkCopy').textContent = 'انتسخ ✓'; } catch (e) { d.querySelector('#lkUrl').select(); } };

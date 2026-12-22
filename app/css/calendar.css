@@ -53,8 +53,8 @@ dialog.calfull[open] { display: flex; }
   .cf-n small { display: none; }
   .cf-n span { font-size: 13px; min-width: 24px; height: 24px; }
   /* في الجوال المواعيد خطوط ملونة صغيرة، والتفاصيل تحت */
-  .pill { padding: 2px 3px; font-size: 10px; border-radius: 4px; gap: 2px; }
+  .pill { padding: 2px 3px; font-size: 12px; border-radius: 4px; gap: 2px; }
   .pill b { display: none; }
-  .cf-cell .more { font-size: 10px; }
+  .cf-cell .more { font-size: 12px; }
   .cf-side { padding: 10px; }
 }

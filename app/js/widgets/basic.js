@@ -49,7 +49,7 @@
     const dd = Math.round((new Date(d).setHours(0, 0, 0, 0) - t0) / 864e5);
     const ms = d - now, unit = x.unit || 'd', a = Math.abs(dd);
     if (dd === 0 && x.time && ms > 0) { const h = Math.floor(ms / 36e5), m = Math.floor(ms / 6e4) % 60; return { n: h ? h + ':' + String(m).padStart(2, '0') : m, u: h ? 'ساعة' : 'دقيقة', dd, d }; }
-    if (dd === 0) return { n: '🎉', u: 'اليوم', dd, d };
+    if (dd === 0) return { n: 'اليوم', u: '', dd, d };
     if (unit === 'w' && a >= 7) return { n: Math.floor(a / 7), u: a % 7 ? (Math.floor(a / 7) > 2 && Math.floor(a / 7) < 11 ? 'أسابيع و' : 'أسبوع و') + MW.util.dn(a % 7) : Math.floor(a / 7) > 2 && Math.floor(a / 7) < 11 ? 'أسابيع' : 'أسبوع', dd, d };
     if (unit === 'm' && a >= 30) { const mo = Math.max(1, Math.floor(a / 30.44)); return { n: mo, u: mo > 2 && mo < 11 ? 'أشهر' : 'شهر', dd, d }; }
     return { n: a, u: a === 1 ? 'يوم' : a === 2 ? 'يومين' : a <= 10 ? 'أيام' : 'يوم', dd, d };
@@ -67,10 +67,10 @@
       const fut = its.filter(x => x.since ? x.k.dd > 0 : x.k.dd >= 0).sort((a, b) => a.k.d - b.k.d);
       const past = its.filter(x => x.since ? x.k.dd <= 0 : x.k.dd < 0).sort((a, b) => b.k.d - a.k.d);
       const v = w.view === 'p' ? 'p' : 'f', list = v === 'p' ? past : fut;
-      const row = x => '<div class="cd-r' + (MW.util.light(x.c) ? ' lt' : '') + '" style="--cc:' + (x.c || CDC[0]) + '">' +
+      const row = (x, i) => '<div class="cd-r' + (v === 'f' && !i ? ' top' : '') + '" style="--cc:' + (x.c || CDC[0]) + '">' +
         '<span class="cd-ic">' + (x.ic || '⏳') + '</span>' +
-        '<button type="button" class="cd-tx" ' + (x.ex ? 'data-ev="' : 'data-a="edit" data-id="') + x.id + '"><b>' + cdEsc(x.t) + '</b><small>📅 ' + fmtCD.format(x.k.d) + (x.time ? ' · ' + x.time : '') + (x.rep === 'y' ? ' · 🔁 كل سنة' : '') + (x.ex ? ' · من تقويمك' : '') + '</small></button>' +
-        '<button type="button" class="cd-n" ' + (x.ex ? 'data-ev="' + x.id + '" title="افتح الاختبار"' : 'data-a="unit" data-id="' + x.id + '" title="غيّر الوحدة"') + '><b>' + x.k.n + '</b><small>' + (x.k.dd < 0 ? 'مضى ' : '') + x.k.u + '</small></button></div>';
+        '<button type="button" class="cd-tx" ' + (x.ex ? 'data-ev="' : 'data-a="edit" data-id="') + x.id + '"><b>' + cdEsc(x.t) + '</b><small>' + fmtCD.format(x.k.d) + (x.time ? ' · ' + x.time : '') + (x.rep === 'y' ? ' · كل سنة' : '') + (x.ex ? ' · من تقويمك' : '') + '</small></button>' +
+        '<button type="button" class="cd-n" ' + (x.ex ? 'data-ev="' + x.id + '" title="افتح الاختبار"' : 'data-a="unit" data-id="' + x.id + '" title="غيّر الوحدة"') + '><b' + (x.k.u ? '' : ' class="wd"') + '>' + x.k.n + '</b>' + (x.k.u ? '<small>' + (x.k.dd < 0 ? 'مضى ' : '') + x.k.u + '</small>' : '') + '</button></div>';
       const ed = w.editing && w.items.find(x => x.id === w.editing), adding = w.adding || ed;
       const form = !adding ? '' : '<form class="cd-f" data-a="save" style="--cc:' + ((ed && ed.c) || w.pickC || CDC[w.items.length % CDC.length]) + '">' +
         '<div class="cd-fh"><b>' + (ed ? 'تعديل العداد' : 'عداد جديد') + '</b><button type="button" class="w-x" data-a="close" aria-label="إغلاق">' + I('x') + '</button></div>' +

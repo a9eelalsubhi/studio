@@ -122,7 +122,7 @@
       // العمر الحقيقي بالتقويم، والكسر من آخر عيد ميلاد
       const N = new Date(), next = MW.util.yearly(w.birth, N), bd = next.toDateString() === N.toDateString(), yr = next.getFullYear() - b.getFullYear() - (bd ? 0 : 1), yrs = yr + (bd ? 0 : 1 - days(N, next) / 365.25);
       return {
-        meta: bd && yr ? 'عيد ميلاد سعيد 🎂' : yr < 1 ? 'أقل من سنة' : yr === 1 ? 'سنة' : yr === 2 ? 'سنتين' : yr + (yr <= 10 ? ' سنين' : ' سنة'),
+        meta: bd && yr ? 'عيد ميلاد سعيد' : yr < 1 ? 'أقل من سنة' : yr === 1 ? 'سنة' : yr === 2 ? 'سنتين' : yr + (yr <= 10 ? ' سنين' : ' سنة'),
         html: '<div class="w-big">' + NUM(d.toLocaleString('en-US')) + '<small>يوم</small></div>' +
           '<div class="w-row w-sub" style="gap:14px"><span>' + NUM(fridays.toLocaleString('en-US')) + ' جمعة</span><span>' + NUM(wk.toLocaleString('en-US')) + ' أسبوع</span><span>' + NUM(Math.round(d * 24).toLocaleString('en-US')) + ' ساعة</span></div>' +
           '<div class="lf" title="كل نقطة سنة">' + [...Array(80)].map((_, y) => '<i style="--f:' + Math.max(0, Math.min(1, yrs - y)).toFixed(2) + '"></i>').join('') + '</div>' +
@@ -142,7 +142,7 @@
     return { s, best: Math.max(x.best || 0, s), str: Math.round(str * 100) };
   };
   MW.register('streak', {
-    cat: 'fun', name: 'سلسلة أيام 🔥', icon: 'flame', hue: 'var(--c-sport)', hint: 'عاداتك بخريطة حرارية وسلسلة وقوة العادة', title: 'سلاسلي',
+    cat: 'fun', name: 'سلسلة أيام', icon: 'flame', hue: 'var(--c-sport)', hint: 'عاداتك بخريطة حرارية وسلسلة وقوة العادة', title: 'سلاسلي',
     init: w => { w.items = []; },
     render: w => {
       if (!w.items) { w.items = w.what ? [{ id: uid(), t: w.what, done: w.done || {}, c: HB_C[0], ic: '🔥', best: w.best || 0 }] : []; delete w.what; delete w.done; }
@@ -155,9 +155,9 @@
       return {
         meta: its.length ? its.filter(x => (x.done || {})[today()]).length + '/' + its.length + ' اليوم' : '',
         html: '<div class="hb-list">' + its.map(x => { const on = !!(x.done || {})[today()]; return '<div class="hb" style="--hc:' + (x.c || HB_C[0]) + '">' +
-          '<div class="hb-h"><button type="button" class="hb-ic" data-a="edit" data-id="' + x.id + '" aria-label="عدّل ' + esc(x.t) + '" title="غيّر الاسم واللون والإيموجي">' + (x.ic || '🔥') + '</button><div class="hb-t"><b>' + esc(x.t) + '</b><small>🔥 ' + x.st.s + ' متواصل · أفضل ' + x.st.best + ' · القوة ' + x.st.str + '%</small></div>' +
+          '<div class="hb-h"><button type="button" class="hb-ic" data-a="edit" data-id="' + x.id + '" aria-label="عدّل ' + esc(x.t) + '" title="غيّر الاسم واللون والإيموجي">' + (x.ic || '🔥') + '</button><div class="hb-t"><b>' + esc(x.t) + '</b><small>' + I('flame') + '' + x.st.s + ' متواصل · أفضل ' + x.st.best + ' · القوة ' + x.st.str + '%</small></div>' +
           '<button type="button" class="hb-ck' + (on ? ' on' : '') + '" data-a="tog" data-id="' + x.id + '" aria-pressed="' + on + '" aria-label="سويتها اليوم">' + I('check') + '</button></div>' + heat(x) + '</div>'; }).join('') + '</div>' +
-          (w.adding || ed || !its.length ? (!its.length ? MW.util.empty('عاداتك بسلسلة ما تنقطع', 'كل يوم تسويها يتلوّن مربع، وتشوف قوة عادتك تكبر 🔥') : '') +
+          (w.adding || ed || !its.length ? (!its.length ? MW.util.empty('عاداتك بسلسلة ما تنقطع', 'كل يوم تسويها يتلوّن مربع، وتشوف قوة عادتك تكبر') : '') +
             '<form class="w-form hb-f" data-a="add">' + (its.length ? '<div class="cd-fh"><b>' + (ed ? 'تعديل «' + esc(ed.t) + '»' : 'عادة جديدة') + '</b><button type="button" class="w-x" data-a="close" aria-label="إغلاق">' + I('x') + '</button></div>' : '') + '<div class="hb-ics">' + MW.util.icons('ic', HB_I, ed ? ed.ic || '🔥' : HB_I[its.length % HB_I.length]) + '</div>' +
             '<div class="cd-sw">' + MW.util.colors('c', HB_C, ed ? ed.c || HB_C[0] : HB_C[its.length % HB_C.length]) + '</div>' +
             '<div class="w-row" style="flex-wrap:nowrap"><input class="w-in" name="t" placeholder="أذكار الصباح، بدون سكر، الجيم…" style="flex:1" value="' + (ed ? esc(ed.t) : '') + '"><button class="wb pri">' + (ed ? 'حفظ' : 'ابدأ') + '</button></div>' + (ed ? '<button type="button" class="wb sm ghost" data-a="del" data-id="' + ed.id + '" style="align-self:flex-start">احذف العادة</button>' : '') + '</form>'
@@ -222,15 +222,15 @@
       const SP = ['#c9874a', '#5e8fd6', '#6fb38a', '#b4a0e6', '#e58fb3', '#d9c76a'];
       return {
         meta: doneY ? (doneY === 1 ? 'كتاب' : doneY === 2 ? 'كتابين' : doneY + (doneY <= 10 ? ' كتب' : ' كتاب')) + ' هالسنة' : '',
-        html: (goal ? '<div class="rd-ch"><div><small>تحدي ' + y + '</small><b>' + doneY + ' / ' + goal + '</b><span class="' + (diff >= 0 ? 'ok' : 'late') + '">' + (doneY >= goal ? '🏆 خلصت التحدي!' : diff > 0 ? 'متقدم ' + diff + ' 👏' : diff === 0 ? 'على الخط 👌' : 'متأخر ' + (diff === -1 ? 'كتاب' : diff === -2 ? 'كتابين' : -diff + (diff >= -10 ? ' كتب' : ' كتاب'))) + '</span></div>' + bar(doneY, goal) + '</div>'
-            : '<button type="button" class="wb sm ghost" data-a="goal" style="align-self:flex-start">🎯 حط تحدي قراءة لسنة ' + y + '</button>') +
+        html: (goal ? '<div class="rd-ch"><div><small>تحدي ' + y + '</small><b>' + doneY + ' / ' + goal + '</b><span class="' + (diff >= 0 ? 'ok' : 'late') + '">' + (doneY >= goal ? I('trophy') + 'خلصت التحدي!' : diff > 0 ? 'متقدم ' + diff + '' : diff === 0 ? 'على الخط' : 'متأخر ' + (diff === -1 ? 'كتاب' : diff === -2 ? 'كتابين' : -diff + (diff >= -10 ? ' كتب' : ' كتاب'))) + '</span></div>' + bar(doneY, goal) + '</div>'
+            : '<button type="button" class="wb sm ghost" data-a="goal" style="align-self:flex-start">' + I('flag') + 'حط تحدي قراءة لسنة ' + y + '</button>') +
           '<div class="rd">' + cur.map(x => '<div class="rd-b"><div class="w-row sp"><b>' + esc(x.t) + '</b><button type="button" class="w-x" data-a="del" data-id="' + x.id + '">' + I('x') + '</button></div>' + bar(x.p, x.total) +
           '<div class="w-row sp w-sub"><span>صفحة ' + NUM(x.p) + ' من ' + NUM(x.total) + (x.start && x.p ? ' · تخلصه بعد ' + MW.util.dn(Math.max(1, Math.ceil((x.total - x.p) / Math.max(1, x.p / Math.max(1, Math.ceil((Date.now() - new Date(x.start + 'T00:00')) / 864e5)))))) : '') + '</span><span class="w-row"><button type="button" class="wb" data-a="pg" data-id="' + x.id + '" data-v="10">+10</button><button type="button" class="wb" data-a="pg" data-id="' + x.id + '" data-v="25">+25</button></span></div></div>').join('') + '</div>' +
           (done.length ? '<div class="rd-shelf" title="الكتب اللي خلصتها">' + done.slice(-14).map((x, i) => '<i style="--sp:' + SP[i % SP.length] + ';--hh:' + (70 + (x.total % 30)) + '%" title="' + esc(x.t) + '"><span>' + esc(x.t) + '</span></i>').join('') + '</div>' : '') +
           '<form class="w-form" data-a="add"><input class="w-in" name="t" placeholder="اسم الكتاب"><input type="number" class="w-in" name="n" placeholder="الصفحات" style="max-width:80px"><button class="wb ic">' + I('plus') + '</button></form>'
       };
     },
-    act: { goal: w => { const v = +prompt('كم كتاب ودك تقرأ هالسنة؟', '12'); if (v > 0) w.goal = Math.min(365, Math.round(v)); else return false; }, del: MW.listAct.del, pg: (w, el) => { const x = w.items.find(i => i.id === el.dataset.id); if (x) { x.p = Math.min(x.total, x.p + +el.dataset.v); if (x.p >= x.total) { x.fin = today(); vibrate([50, 40, 90]); MW.util.toast('خلصت «' + x.t + '» 📚 عاش!'); } } }, add: (w, f) => { const t = f.t.value.trim(); const n = Math.round(+f.n.value); if (!t || !(n > 0)) { MW.util.toast('اكتب اسم الكتاب وكم صفحة'); return false; } (w.items = w.items || []).push({ id: uid(), t, p: 0, total: n, start: today() }); } }
+    act: { goal: w => { const v = +prompt('كم كتاب ودك تقرأ هالسنة؟', '12'); if (v > 0) w.goal = Math.min(365, Math.round(v)); else return false; }, del: MW.listAct.del, pg: (w, el) => { const x = w.items.find(i => i.id === el.dataset.id); if (x) { x.p = Math.min(x.total, x.p + +el.dataset.v); if (x.p >= x.total) { x.fin = today(); vibrate([50, 40, 90]); MW.util.toast('خلصت «' + x.t + '» عاش!'); } } }, add: (w, f) => { const t = f.t.value.trim(); const n = Math.round(+f.n.value); if (!t || !(n > 0)) { MW.util.toast('اكتب اسم الكتاب وكم صفحة'); return false; } (w.items = w.items || []).push({ id: uid(), t, p: 0, total: n, start: today() }); } }
   });
 
   // ---------- ألبوم الذكريات ----------
@@ -294,7 +294,7 @@
 
   // ---------- المناسبات وأعياد الميلاد ----------
   MW.register('occasions', {
-    today: w => { const t0 = new Date(); t0.setHours(0, 0, 0, 0); return (w.items || []).map(x => { return { x, dl: days(t0, MW.util.yearly(x.d, t0)) }; }).filter(o => o.dl <= 2).map(({ x, dl }) => ({ t: x.t, s: dl === 0 ? 'اليوم 🎉' : dl === 1 ? 'بكرة' : 'بعد يومين' })); },
+    today: w => { const t0 = new Date(); t0.setHours(0, 0, 0, 0); return (w.items || []).map(x => { return { x, dl: days(t0, MW.util.yearly(x.d, t0)) }; }).filter(o => o.dl <= 2).map(({ x, dl }) => ({ t: x.t, s: dl === 0 ? 'اليوم' : dl === 1 ? 'بكرة' : 'بعد يومين' })); },
     cat: 'fun', name: 'المناسبات', icon: 'cake', hue: 'var(--c-social)', hint: 'يذكرك قبلها بيومين', title: 'المناسبات',
     init: w => { w.items = []; },
     render: w => {
@@ -302,8 +302,8 @@
       const nx = x => MW.util.yearly(x.d, now);
       const its = (w.items || []).map(x => Object.assign({ n: nx(x) }, x)).sort((a, b) => a.n - b.n);
       return {
-        meta: its[0] ? (days(now, its[0].n) <= 2 ? '🎉 قريب' : '') : '',
-        html: '<ul class="w-list">' + its.map(x => { const dl = days(now, x.n), age = x.y && x.n.getFullYear() > x.y ? x.n.getFullYear() - x.y : null; return '<li' + (dl <= 2 ? ' class="oc-soon"' : '') + '><span>' + esc(x.t) + (age ? ' <small>يكمل ' + NUM(age) + '</small>' : '') + '</span><small>' + (dl === 0 ? 'اليوم 🎉' : dl === 1 ? 'بكرة' : 'بعد ' + MW.util.dn(dl)) + '</small><button type="button" class="w-x" data-a="del" data-id="' + x.id + '">' + I('x') + '</button></li>'; }).join('') + '</ul>' +
+        meta: its[0] ? (days(now, its[0].n) <= 2 ? 'قريب' : '') : '',
+        html: '<ul class="w-list">' + its.map(x => { const dl = days(now, x.n), age = x.y && x.n.getFullYear() > x.y ? x.n.getFullYear() - x.y : null; return '<li' + (dl <= 2 ? ' class="oc-soon"' : '') + '><span>' + esc(x.t) + (age ? ' <small>يكمل ' + NUM(age) + '</small>' : '') + '</span><small>' + (dl === 0 ? 'اليوم' : dl === 1 ? 'بكرة' : 'بعد ' + MW.util.dn(dl)) + '</small><button type="button" class="w-x" data-a="del" data-id="' + x.id + '">' + I('x') + '</button></li>'; }).join('') + '</ul>' +
           '<form class="w-form" data-a="add"><input class="w-in" name="t" placeholder="ميلاد أمي…">' + MW.util.dateIn('name="d"', '', 'التاريخ') + '<button class="wb ic">' + I('plus') + '</button></form>'
       };
     },
