@@ -73,7 +73,10 @@
     $('#clock').textContent = hm(now);
     $('#ampm').textContent = h < 12 ? 'ص' : 'م';
     $('#miniClock').textContent = hm(now) + (h < 12 ? ' ص' : ' م');
-    $('#greeting').textContent = (h < 4 ? 'سهران' : h < 12 ? 'صباح الخير' : h < 17 ? 'يسعد ظهرك' : 'مساء الخير') + (nm ? ' يا ' + nm : '');
+    const gr = (h < 4 ? 'سهران' : h < 12 ? 'صباح الخير' : h < 17 ? 'يسعد ظهرك' : 'مساء الخير'), ge = $('#greeting'), full = gr + (nm ? ' يا ' + nm : '');
+    if (ge.textContent !== full) { ge.textContent = gr; if (nm) { const s = document.createElement('span'); s.className = 'g-nm'; s.textContent = ' يا ' + nm; ge.append(s); } }
+    // الشعار نفسه هو الاسم؟ على الجوال ما نكرره في الترحيب
+    const br = D().brand || {}; ge.classList.toggle('named', !!nm && (br.style || 'word') === 'word' && (br.text || nm).trim() === nm.trim());
     $('#gdate').textContent = fmtG.format(now);
     $('#hdate').textContent = hijri(now);
     renderPrayer(now);

@@ -103,18 +103,22 @@
       '<text x="' + W / 2 + '" y="112" text-anchor="middle" dominant-baseline="central" font-family="\'' + b.font + '\', Almarai, sans-serif" font-weight="' + b.weight + '" font-size="' + fs + '" fill="' + fill + '"' + (fit ? ' textLength="' + (W - 40) + '" lengthAdjust="spacingAndGlyphs"' : '') + '>' + esc(t) + '</text>' +
       (sub ? '<text x="' + W / 2 + '" y="228" text-anchor="middle" dominant-baseline="central" font-family="Alexandria, Poppins, sans-serif" font-weight="700" font-size="34" letter-spacing="4" fill="' + fill + '" opacity=".9">' + esc(sub) + '</text>' : '') + '</svg>';
   }
+  // الحرف لازم يبان: لو لونه قريب من لون الشكل نبدله بكحلي أو أبيض
+  const lum = c => { const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(c || ''); if (!m) return 1; const [r, g, l] = m.slice(1).map(x => { const v = parseInt(x, 16) / 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * r + .7152 * g + .0722 * l; };
+  const inkOn = b => { const bg = b.grad ? (lum(b.c1) + lum(b.c2)) / 2 : lum(b.c1), f = lum(b.fg), k = (Math.max(bg, f) + .05) / (Math.min(bg, f) + .05); return k >= 1.8 ? b.fg : bg > .3 ? '#14203c' : '#ffffff'; };
   function logoSVG(b, opts) {
     b = Object.assign(brand(), b || {}); opts = opts || {};
     if (b.style === 'word' && !opts.mark) return wordSVG(b);
     const t = (b.text || 'م').trim(), len = [...t].length, shape = SHAPES[b.shape];
-    const fs = shape ? Math.min(118, 220 / Math.max(1.4, len * .9)) : Math.min(150, 360 / Math.max(1, len * .75));
+    const tail = shape && len === 1 && /[عغجحخسشصضقنليىرزوم]/.test(t); // حروف لها ذيل: ترتفع شوي عشان ما تطلع برا الشكل
+    const fs = tail ? 96 : shape ? Math.min(118, 220 / Math.max(1.4, len * .9)) : Math.min(150, 360 / Math.max(1, len * .75));
     const gid = 'g' + Math.random().toString(36).slice(2, 7);
     const fill = b.grad ? 'url(#' + gid + ')' : b.c1;
     const W = shape ? 200 : Math.max(200, len * fs * .7 + 40);
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' 200"' + (opts.size ? ' width="' + opts.size + '" height="' + opts.size + '"' : '') + ' role="img" aria-label="' + esc(t) + '">' +
       '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + b.c1 + '"/><stop offset="1" stop-color="' + b.c2 + '"/></linearGradient></defs>' +
       (shape ? '<path d="' + shape + '" fill="' + fill + '"/><path d="' + shape + '" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="3"/>' : '') +
-      '<text x="' + (W / 2) + '" y="104" text-anchor="middle" dominant-baseline="central" font-family="\'' + b.font + '\', Almarai, sans-serif" font-weight="' + b.weight + '" font-size="' + fs.toFixed(0) + '" fill="' + (shape ? b.fg : fill) + '">' + esc(t) + '</text></svg>';
+      '<text x="' + (W / 2) + '" y="' + (tail ? 82 : 104) + '" text-anchor="middle" dominant-baseline="central" font-family="\'' + b.font + '\', Almarai, sans-serif" font-weight="' + b.weight + '" font-size="' + fs.toFixed(0) + '" fill="' + (shape ? inkOn(b) : fill) + '">' + esc(t) + '</text></svg>';
   }
   async function iconPNG(size, b) {
     b = Object.assign(brand(), b || {}); await loadFont(b.font);

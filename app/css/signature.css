@@ -734,3 +734,9 @@ html:not([data-tone="light"]) .lg-i.on span:not(.lg-ind) { text-shadow: 0 1px 3p
 /* كرت الفريق غامق في كل الثيمات، فكتابته فاتحة دايماً */
 .mt-blk, html[data-tone="light"] .mt-blk { color: #fff; --ink: #fff; --ink-2: rgba(255, 255, 255, .84); --ink-3: rgba(255, 255, 255, .74); --tint-rgb: 255, 255, 255; }
 .mt-blk :is(.mt-n b, .mt-when b, .mt-c b, .mt-time, .mt-mid b) { color: #fff; }
+
+/* الترحيب على الجوال: الاسم الطويل ينزل سطر ثاني بدل ما ينقص */
+@media (max-width: 760px) { .head-row .title { font-size: 17px; line-height: 1.35; white-space: normal; text-wrap: balance; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; } }
+@media (max-width: 760px) { .head-row .title.named .g-nm { display: none; } }
+@media (max-width: 760px) { .wordlogo:has(svg) { max-width: 32vw; overflow: visible; } } .wordlogo svg { overflow: visible; }
+@media (max-width: 760px) { .wordlogo.svg svg[viewBox^="0 0 560"] { height: 36px; } .head-row .title { padding-block: 4px; margin-block: -4px; font-size: 16.5px; } }
