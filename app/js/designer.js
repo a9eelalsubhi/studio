@@ -132,7 +132,7 @@
       const grid = l => '<div class="dz-grid dz-themes">' + l.filter(Boolean).map(p => card(p, cur)).join('') + '</div>';
       return '<h2>الثيم</h2><p class="dz-lead">' + NUM(PRESETS.length + photos.length) + ' ثيم: مشاهد طبيعة هادئة وألوان. اضغط وشوف موقعك يتغير.</p>' +
         (mine.length ? '<h3>ثيماتي</h3>' + grid(mine) : '') +
-        '<h3>الأكثر استخداماً</h3>' + grid(POP.map(presetById)) +
+        '<h3>الأكثر استخدامًا</h3>' + grid(POP.map(presetById)) +
         '<h3>مشاهد من الطبيعة</h3>' + grid(photos) +
         groups.map(g => '<h3>' + A.Brand.SCENES[g.bg].name + '</h3>' + grid(g.list)).join('') +
         '<p class="dz-hint">تبي ثيم خاص فيك؟ صممه في «الخلفية» واضغط «احفظ كثيم».</p>';
@@ -158,7 +158,7 @@
         '<h3>المؤثرات</h3>' + [['stars', 'النجوم'], ['aurora', 'الشفق'], ['ridge', 'الجبال']].map(([k, n]) => '<div class="dz-fx"><span class="dz-lbl">' + n + '</span>' + seg('fx', [['auto', 'تلقائي'], ['on', 'يظهر'], ['off', 'مخفي']], fxv(fx[k]), ' data-k="' + k + '"') + '</div>').join('') +
         '<h3>اللون الأساسي</h3><div class="dz-dots">' + dots('acc', t.accent, COLORS.slice(0, 10)) + pick('accp', t.accent || '#7fb8ff') + '</div>' +
         '<h3>البطاقات</h3><div class="dz-fx"><span class="dz-lbl">ألوان الأقسام</span>' + seg('cards', [['color', 'كل قسم بلونه'], ['calm', 'لون واحد هادي']], t.cards || 'color') + '</div>' + rng('الشفافية', 'glass', 0, 2.5, .1, t.glass ?? 1) + rng('استدارة الزوايا', 'radius', 0, 28, 1, t.radius ?? 14) +
-        '<h3>احفظه كثيم خاص فيك</h3><div class="dz-save"><input class="dz-fld" data-dz-in="thname" placeholder="اسم ثيمك، مثلاً: هدوء الليل" maxlength="20" aria-label="اسم الثيم"><button type="button" class="dz-btn dz-pri" data-dz="savetheme">احفظ كثيم</button></div>';
+        '<h3>احفظه كثيم خاص فيك</h3><div class="dz-save"><input class="dz-fld" data-dz-in="thname" placeholder="اسم ثيمك، مثلًا: هدوء الليل" maxlength="20" aria-label="اسم الثيم"><button type="button" class="dz-btn dz-pri" data-dz="savetheme">احفظ كثيم</button></div>';
     }
     function toHex(c) { if (!c) return null; if (c[0] === '#') return c.slice(0, 7); const m = c.match(/\d+/g); return m ? '#' + m.slice(0, 3).map(x => (+x).toString(16).padStart(2, '0')).join('') : null; }
 
@@ -178,7 +178,7 @@
       const b = B(), word = b.style === 'word', lf = A.Brand.FONTS.filter(f => ['display', 'ruqaa', 'naskh', 'kufi'].includes(f.kind) || ['Alexandria', 'Almarai'].includes(f.family));
       lf.forEach(f => loadHere(f.family));
       return '<h2>هويتك</h2><p class="dz-lead">اسمك يطلع في الترحيب، وشعارك فوق في موقعك، وأيقونتك على شاشة جوالك.</p>' +
-        '<label class="dz-flbl">اسمك<input class="dz-fld" data-dz-in="name" value="' + esc(D().name || '') + '" placeholder="مثلاً: عبد الرحمن" maxlength="24"></label>' +
+        '<label class="dz-flbl">اسمك<input class="dz-fld" data-dz-in="name" value="' + esc(D().name || '') + '" placeholder="مثلًا: عبد الرحمن" maxlength="24"></label>' +
         '<div class="dz-stage"><div class="dz-logo" data-dz-logo></div><div class="dz-home"><i></i><i></i><i></i><i></i><span class="dz-me" data-dz-icon></span><i></i><small data-dz-iname></small></div></div>' +
         '<h3>الشعار</h3><div class="dz-row">' + seg('style', [['word', 'اسمك كامل'], ['mark', 'حرف داخل شكل']], b.style) + '</div>' +
         '<label class="dz-flbl">نص الشعار' + (word ? ' (يتبع اسمك لو تركته فاضي)' : '') + '<input class="dz-fld" data-dz-in="lgtx" value="' + esc(D().brand && D().brand.text || '') + '" placeholder="' + esc(b.text) + '" maxlength="' + (word ? 16 : 3) + '"></label>' +
@@ -211,12 +211,13 @@
     function devices() {
       const link = A.Sync.link(), standalone = mode === 'app' && (A.matchMedia('(display-mode: standalone)').matches || A.navigator.standalone);
       const studio = mode === 'studio';
-      const linkBox = '<div class="dz-qr" data-dz-qr></div><div class="dz-link"><input class="dz-fld" readonly value="' + esc(link) + '" aria-label="رابطك" data-dz-in="link"><button type="button" class="dz-btn dz-gh" data-dz="copy">نسخ</button></div>' +
+      const onPh = studio && doc.defaultView.innerWidth <= 760;
+      const linkBox = '<div class="dz-lb' + (onPh ? ' ph' : '') + '"><div class="dz-qr" data-dz-qr></div>' + (onPh ? '<p class="dz-hint dz-qh">عندك جهاز ثاني؟ صوّر الرمز منه ويتزامن معك.</p>' : '') + '<div class="dz-link"><input class="dz-fld" readonly value="' + esc(link) + '" aria-label="رابطك" data-dz-in="link"><button type="button" class="dz-btn dz-gh" data-dz="copy">نسخ</button></div>' +
         (studio ? '<a class="dz-btn dz-pri dz-wide" href="' + esc(link) + '" target="_blank" rel="noopener">افتح موقعي</a>' : '') +
-        '<p class="dz-warn">' + A.MWI('warn') + 'رابطك هو مفتاح بياناتك. لا تحطه في ستوري ولا ترسله لأحد. لو تبي تصوّر موقعك، صوّر الشاشة بدون الرابط.</p>';
+        '<p class="dz-warn">' + A.MWI('warn') + 'رابطك هو مفتاح بياناتك. لا تحطه في ستوري ولا ترسله لأحد. لو تبي تصوّر موقعك، صوّر الشاشة بدون الرابط.</p></div>';
       const lock = '<p class="dz-hint">' + A.MWI('lock') + 'بياناتك في جهازك، والمزامنة مشفرة بمفتاح داخل رابطك. لا نحن ولا غيرنا نقدر نقرأها.' + (studio ? ' وتقدر تغيّر أي شي بعدين من داخل موقعك: زر «تخصيص».' : '') + '</p>';
-      if (studio) return '<div class="dz-center"><h2>موقعك جاهز</h2><p class="dz-lead">هذا رابطك الخاص. صوّر الرمز بكاميرا جوالك، وكل أجهزتك تتزامن تلقائياً.</p></div>' + linkBox + '<h3>ثبّته كتطبيق على جوالك</h3>' + steps() + lock;
-      return '<h2>جوالك وأجهزتك</h2><p class="dz-lead">ثبّت موقعك كتطبيق بأيقونتك، وافتحه على أي جهاز ثاني ويتزامن تلقائياً.</p>' +
+      if (studio) return '<div class="dz-center"><h2>موقعك جاهز</h2><p class="dz-lead">هذا رابطك الخاص. ' + (onPh ? 'افتحه وثبّته على جوالك بالخطوات تحت' : 'صوّر الرمز بكاميرا جوالك') + '، وكل أجهزتك تتزامن تلقائيًا.</p></div>' + linkBox + '<h3>ثبّته كتطبيق على جوالك</h3>' + steps() + lock;
+      return '<h2>جوالك وأجهزتك</h2><p class="dz-lead">ثبّت موقعك كتطبيق بأيقونتك، وافتحه على أي جهاز ثاني ويتزامن تلقائيًا.</p>' +
         (A.Sync.prev ? '<div class="dz-undo"><span>فاتح موقع ثاني الحين، وموقعك السابق محفوظ.</span><button type="button" class="dz-btn dz-gh dz-sm" data-dz="back">ارجع لموقعي</button></div>' : '') +
         (standalone ? '<div class="dz-undo">' + SVG.check + ' موقعك مثبّت كتطبيق على هذا الجهاز</div>' : '<h3>ثبّته كتطبيق</h3>' + steps()) +
         '<h3>افتحه على جهاز ثاني</h3><p class="dz-hint" style="margin-top:0">صوّر الرمز من الجهاز الثاني، أو انسخ الرابط وافتحه فيه.</p>' + linkBox + lock;
@@ -228,7 +229,7 @@
       return '<h2>الإعدادات</h2><p class="dz-lead">أشياء تضبطها مرة وحدة وتنساها.</p>' +
         '<div class="dz-set"><div><b>مدينتك</b><small>' + (city && city.name ? 'مواقيت الصلاة على ' + esc(city.name) + ' (أم القرى)' : 'لمواقيت الصلاة بطريقة أم القرى') + '</small></div><div class="dz-row"><input class="dz-fld dz-in-sm" data-dz-in="city" placeholder="مكة، جدة، الرياض…" value="' + esc(city && city.name || '') + '" enterkeyhint="done"><button type="button" class="dz-btn dz-gh dz-sm" data-dz="citysave">حفظ</button></div></div>' +
         '<div class="dz-set col"><div><b>عاداتي اليومية</b><small>اللي تطلع في قسم «العادات» كل يوم</small></div><div class="dz-habs">' + habs.map(h => '<span class="dz-chip on">' + esc(h.name) + '<button type="button" data-dz="delhab" data-v="' + h.id + '" aria-label="احذف ' + esc(h.name) + '">×</button></span>').join('') + '</div>' +
-        '<div class="dz-save"><input class="dz-fld" data-dz-in="habname" placeholder="عادة جديدة، مثلاً: نوم بدري" maxlength="30"><button type="button" class="dz-btn dz-gh" data-dz="addhab">إضافة</button></div></div>' +
+        '<div class="dz-save"><input class="dz-fld" data-dz-in="habname" placeholder="عادة جديدة، مثلًا: نوم بدري" maxlength="30"><button type="button" class="dz-btn dz-gh" data-dz="addhab">إضافة</button></div></div>' +
         '<div class="dz-set"><div><b>التنبيهات</b><small>ينبهك قبل مواعيدك والموقع مفتوح</small></div><button type="button" class="dz-btn dz-gh dz-sm" data-dz="proxy" data-v="btnNotif">تفعيل</button></div>' +
         '<div class="dz-set"><div><b>مواعيدك في تقويم جوالك</b><small>ملف واحد فيه مواعيدك الجاية مع التنبيه</small></div><button type="button" class="dz-btn dz-gh dz-sm" data-dz="proxy" data-v="btnIcsAll">تنزيل</button></div>' +
         '<div class="dz-set"><div><b>نسخة احتياطية</b><small>نزّل نسخة من بياناتك كل فترة</small></div><div class="dz-row"><button type="button" class="dz-btn dz-gh dz-sm" data-dz="proxy" data-v="btnExport">تنزيل</button><label class="dz-btn dz-gh dz-sm">استرجاع<input type="file" data-dz-in="import" accept="application/json" hidden></label></div></div>' +

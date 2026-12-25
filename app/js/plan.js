@@ -1,7 +1,7 @@
-/* ============ التجربة والدفع: 7 أيام مجاناً، وبعدها 5 ريال مرة وحدة والموقع لك للأبد ============
+/* ============ التجربة والدفع: 7 أيام مجانًا، وبعدها 5 ريال مرة وحدة والموقع لك للأبد ============
    - السيرفر هو اللي يعرف وين وصلت (studio_status)، عشان مسح بيانات المتصفح ما يرجّع التجربة من أولها.
    - الدفع في صفحة ميسّر بنافذة ثانية، ولما ترجع نسأل السيرفر: هو يتأكد من ميسّر نفسه قبل ما يعتمده.
-   - لو خلصت التجربة: بياناتك ما تنحذف أبداً، وتقدر تنزّل نسخة منها. التعديل يرجع أول ما تدفع.
+   - لو خلصت التجربة: بياناتك ما تنحذف أبدًا، وتقدر تنزّل نسخة منها. التعديل يرجع أول ما تدفع.
    - المواقع اللي انسوت قبل تشغيل الدفع مجانية للأبد، وما يطلع لها شي من هذا. */
 (function (root) {
   'use strict';
@@ -104,7 +104,7 @@
   async function done() {
     ls.del(PEND); st = { state: 'paid' }; chip();
     const c = document.getElementById('plCover'); if (c) c.remove();
-    style(); const t = el('<div class="pl-cover" id="plCover"><div class="pl-card"><div class="pl-ico">' + (root.MWI ? root.MWI('check') : '') + '</div><h3>موقعك صار لك للأبد</h3><p>شكراً على دعمك! كل شي رجع يشتغل.</p><button class="pl-ok" type="button">يلا</button></div></div>');
+    style(); const t = el('<div class="pl-cover" id="plCover"><div class="pl-card"><div class="pl-ico">' + (root.MWI ? root.MWI('check') : '') + '</div><h3>موقعك صار لك للأبد</h3><p>شكرًا على دعمك! كل شي رجع يشتغل.</p><button class="pl-ok" type="button">يلا</button></div></div>');
     t.querySelector('button').onclick = () => t.remove(); document.body.appendChild(t);
     if (root.Sync) root.Sync.pull();
   }

@@ -12,7 +12,7 @@
   const streak = w => { const d = new Date(), on = () => log(w, ymd(d)).some(Boolean); let n = 0; if (!on()) d.setDate(d.getDate() - 1); while (on() && n < 999) { n++; d.setDate(d.getDate() - 1); } return n; };
   const due = w => Q.due(w, day(), log(w)[2]);
   // على سرعته في آخر 30 يوم
-  const eta = (w, have) => { let n = 0, f = 0; for (let i = 0; i < 30; i++) { const d = new Date(); d.setDate(d.getDate() - i); const a = log(w, ymd(d)); if (a[1]) { n += a[1]; f = i + 1; } } if (f < 7 || n < 1) return ''; const m = (604 - have) / (n / f) / 30.4; return m < 1.5 ? 'شهر تقريباً' : m < 12 ? Math.round(m) + (m < 10.5 ? ' شهور' : ' شهر') : (y => y <= 1.2 ? 'سنة' : y < 2.3 && y > 1.7 ? 'سنتين' : y + ' سنة')(r1(m / 12)); };
+  const eta = (w, have) => { let n = 0, f = 0; for (let i = 0; i < 30; i++) { const d = new Date(); d.setDate(d.getDate() - i); const a = log(w, ymd(d)); if (a[1]) { n += a[1]; f = i + 1; } } if (f < 7 || n < 1) return ''; const m = (604 - have) / (n / f) / 30.4; return m < 1.5 ? 'شهر تقريبًا' : m < 12 ? Math.round(m) + (m < 10.5 ? ' شهور' : ' شهر') : (y => y <= 1.2 ? 'سنة' : y < 2.3 && y > 1.7 ? 'سنتين' : y + ' سنة')(r1(m / 12)); };
 
   MW.register('hifz', {
     cat: 'deen', name: 'حفظ القرآن', icon: 'book', hint: 'الجديد كل يوم، والمراجعة في وقتها', title: 'حفظي',

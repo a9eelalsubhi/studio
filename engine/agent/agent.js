@@ -239,7 +239,7 @@
       } else if (t.hasDate || t.hasTime) {
         if (t.hasDate) ns = new Date(sod(t.start).getTime() + (s0 - sod(s0)));
         if (t.hasTime) { const tt = new Date(t.start); ns.setHours(tt.getHours(), tt.getMinutes(), 0, 0); if (!t.hasDate && ns < now && sod(ns).getTime() === sod(now).getTime()) { /* اليوم ووقت فات: خله كذا */ } }
-      } else return { reply: 'لوين أأجل «' + ev.title + '»؟ قل مثلاً: «للخميس 5 العصر» أو «ساعة».', ask: true, actions: [], _pend: st.pending = { kind: 'move-to', id: ev.id } };
+      } else return { reply: 'لوين أأجل «' + ev.title + '»؟ قل مثلًا: «للخميس 5 العصر» أو «ساعة».', ask: true, actions: [], _pend: st.pending = { kind: 'move-to', id: ev.id } };
       const prev = { start: ev.start, end: ev.end, allDay: ev.allDay };
       const patch = { start: ns.toISOString(), end: ev.allDay ? null : new Date(ns.getTime() + dur).toISOString() };
       if (t.hasTime && ev.allDay) { patch.allDay = false; patch.end = new Date(ns.getTime() + 3600000).toISOString(); }
@@ -450,7 +450,7 @@
       // سوالف وأسئلة عامة واضحة (الحال، الوقت، الحساب، التحويل، الصلاة…) قبل ما نحاول نفسرها كموعد
       if (talk) { const q = talk.quick(text); if (q) return { reply: q, actions: [] }; }
       if (T(VERB.greet) && ct.split(' ').length <= 4) { const h = now.getHours(); return { reply: (/السلام|سلام/.test(nt) ? 'وعليكم السلام' : h < 12 ? 'صباح النور' : 'مساء النور') + (name() ? ' يا ' + name() : '') + ' 👋 وش أسوي لك؟', actions: [] }; }
-      if (T(VERB.thanks)) return { reply: 'العفو، بالخدمة دايماً 🤍', actions: [] };
+      if (T(VERB.thanks)) return { reply: 'العفو، بالخدمة دايمًا 🤍', actions: [] };
       if (T(VERB.help)) return { reply: HELP, actions: [] };
       if (VERB.note.test(ct)) return note(ct, now);
       if (T(VERB.timerStop) || (T(VERB.timer) && !T(VERB.eventish))) return timer(ct, now);
@@ -505,7 +505,7 @@
       if (unknown.length && talk) {
         try { const tr = await talk.reply(unknown.join(' ')); if (tr && tr.reply) { replies.push(tr.reply); link = tr.link || null; vague = tr.understood === false; unknown = []; } } catch (e) { if (opts.debug) console.error(e); }
       }
-      if (unknown.length) replies.push(replies.length ? 'وما فهمت: «' + unknown.join('، ') + '»' : 'ما فهمت عليك 🤔 جرّب مثلاً: «اجتماع الأحد 10 الصبح» أو «وش عندي بكرة؟» أو «ذكرني أدفع الفاتورة». اكتب «وش تقدر تسوي» للمزيد.');
+      if (unknown.length) replies.push(replies.length ? 'وما فهمت: «' + unknown.join('، ') + '»' : 'ما فهمت عليك 🤔 جرّب مثلًا: «اجتماع الأحد 10 الصبح» أو «وش عندي بكرة؟» أو «ذكرني أدفع الفاتورة». اكتب «وش تقدر تسوي» للمزيد.');
       const out = { reply: replies.join('\n'), actions, ask, understood: !unknown.length && !vague, crew: crewOut, executed, link };
       st.history.push({ role: 'agent', text: out.reply });
       if (st.history.length > 30) st.history.splice(0, st.history.length - 30);

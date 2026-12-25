@@ -69,7 +69,7 @@
   const loaded = {};
   function loadFont(family) {
     const f = FONTS.find(x => x.family === family); if (!f || family === 'Almarai') return Promise.resolve();
-    if (loaded[family]) return loaded[family]; // نفس الوعد: اللي يطلبه ثاني ينتظر لين يوصل فعلاً
+    if (loaded[family]) return loaded[family]; // نفس الوعد: اللي يطلبه ثاني ينتظر لين يوصل فعلًا
     const l = document.createElement('link'); l.rel = 'stylesheet';
     l.href = 'https://fonts.googleapis.com/css2?family=' + family.replace(/ /g, '+') + ':wght@' + f.w + '&display=swap';
     return loaded[family] = new Promise(r => {

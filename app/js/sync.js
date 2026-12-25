@@ -1,10 +1,10 @@
 /* ============ مزامنة بدون كلمة سر: الرابط هو المفتاح ============
    - أول ما تفتح مدار يتولد مفتاح سري عشوائي ويدخل في رابطك: …/#/home&k=مفتاح
-   - أي جهاز يفتح نفس الرابط = نفس بياناتك، تلقائياً. بدون حساب وبدون كلمة سر.
+   - أي جهاز يفتح نفس الرابط = نفس بياناتك، تلقائيًا. بدون حساب وبدون كلمة سر.
    - البيانات تتشفر في جهازك (AES-GCM) قبل ما تطلع، والسيرفر يشوف نص مشفر بس.
-     لا أصيل ولا غيره يقدر يقرأها. المفتاح ما ينرسل أبداً (يبقى بعد # في الرابط).
+     لا أصيل ولا غيره يقدر يقرأها. المفتاح ما ينرسل أبدًا (يبقى بعد # في الرابط).
    - كل تعديل له نسخة أساس: لو عدّلت من جهازين مع بعض ندمج التعديلين وما يضيع واحد.
-   - لو فتحت رابط موقع ثاني ما نخلط بياناتك فيه أبداً: نسألك، وموقعك يبقى محفوظ وترجع له. */
+   - لو فتحت رابط موقع ثاني ما نخلط بياناتك فيه أبدًا: نسألك، وموقعك يبقى محفوظ وترجع له. */
 (function (root) {
   'use strict';
   const URL_ = 'https://iorqgtgszskthfsmizxo.supabase.co/rest/v1/rpc/';
@@ -32,7 +32,7 @@
   async function seal(text) { const iv = crypto.getRandomValues(new Uint8Array(12)); const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aes, enc.encode(text)); return { e: 1, iv: b64u(iv), ct: b64u(ct) }; }
   async function open(box) { const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(box.iv) }, aes, unb64(box.ct)); return JSON.parse(dec.decode(pt), (k, v) => k === '__proto__' ? undefined : v); }
 
-  // المفتاح في الرابط (بعد #) — نرجّعه دايماً لو انشال
+  // المفتاح في الرابط (بعد #) — نرجّعه دايمًا لو انشال
   const keyFromHash = () => (location.hash.match(/[&#?]k=([A-Za-z0-9_-]{16,})/) || [])[1] || null;
   function ensureHash() {
     if (!secret) return;
@@ -324,7 +324,7 @@
     if (!d) {
       d = document.createElement('dialog'); d.id = 'linkDlg'; d.className = 'sheet';
       d.innerHTML = '<form method="dialog"><header class="sheet-h"><h2>افتح مدار في جهاز ثاني</h2><button type="button" data-dlgx class="icon-btn" aria-label="إغلاق"><svg><use href="#i-x"/></svg></button></header>' +
-        '<p class="muted" style="margin:0 0 12px">صوّر الرمز بكاميرا جوالك، أو انسخ الرابط وافتحه. أي جهاز يفتح رابطك يتزامن معك تلقائياً، بدون كلمة سر.</p>' +
+        '<p class="muted" style="margin:0 0 12px">صوّر الرمز بكاميرا جوالك، أو انسخ الرابط وافتحه. أي جهاز يفتح رابطك يتزامن معك تلقائيًا، بدون كلمة سر.</p>' +
         '<div class="lk-qr" id="lkQr"></div><div class="lk-row"><input class="mini-input" id="lkUrl" readonly dir="ltr"><button type="button" class="btn sm" id="lkCopy">نسخ</button></div>' +
         '<p class="muted small" style="margin:10px 0 0">بياناتك مشفرة بمفتاح داخل رابطك. لا تشاركه إلا مع أجهزتك.</p>' +
         '<details class="lk-adv"><summary>متقدم</summary><button type="button" class="btn sm ghost" id="lkNew">رابط جديد (يفصل هذا الجهاز عن الباقي)</button></details></form>';

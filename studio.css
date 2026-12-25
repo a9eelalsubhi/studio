@@ -389,3 +389,23 @@ body { overflow-x: clip; }
 .steps button.on { color: #160f2a; } .steps button.on b { background: rgba(255, 255, 255, .42); } .steps button.done b { background: #6fe3b0; }
 @media (max-width: 760px) { .hero .soc { width: 42px; height: 42px; } .hero .socials { padding-inline: 12px 6px; } }
 .panel .wait { margin: 0; padding: 40px 0; text-align: center; color: var(--ink2); font-size: 15px; }
+
+/* ===== v35: الاستوديو على الجوال ===== */
+.stage-big { display: none; }
+@media (max-width: 980px) { .panel { overflow: clip; } }
+@media (max-width: 760px) {
+  /* جوال مصغّر كامل (ترويسة وكروت وشريط) بدل شريحة مقصوصة، وجنبه زر يكبره */
+  .stage, .stage.sample { --mh: clamp(196px, 33dvh, 290px); flex-direction: row-reverse; justify-content: flex-end; align-items: center; gap: 16px; padding: 10px; border-radius: 26px; background: #15122d; border: 1px solid var(--line); box-shadow: 0 18px 40px -20px rgba(0, 0, 0, .8); }
+  .stage .device, .stage .device.phone { flex: none; margin: 0; width: 180px; height: var(--mh); border-radius: 20px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .16); }
+  .stage .device .fr iframe { inset: 0 auto auto 0; width: 390px; height: calc(var(--mh) / .4615); transform: scale(.4615); transform-origin: 0 0; pointer-events: none; }
+  .stage .stage-bar, .stage.sample .stage-bar { display: flex; flex: 1; min-width: 0; flex-direction: column; align-items: flex-start; justify-content: center; gap: 14px; padding: 0; } .stage .stage-bar .dev-sw { display: none; }
+  .stage .stage-bar > span { font-size: 13.5px; line-height: 1.7; align-items: flex-start; } .stage .stage-bar > span::before { flex: none; margin-top: 8px; }
+  .stage-big { display: block; min-height: 44px; padding: 0 16px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255, 255, 255, .1); color: #fff; font: inherit; font-size: 14px; font-weight: 700; }
+  .panel .nav-btns > span:empty { display: none; }
+  .stage.big { position: fixed; inset: 0; height: 100dvh; align-self: stretch; z-index: 200; flex-direction: column; align-items: stretch; gap: 10px; border: 0; border-radius: 0; padding: calc(10px + env(safe-area-inset-top)) 0 0; }
+  .stage.big .stage-bar { flex: none; flex-direction: row; align-items: center; justify-content: space-between; padding-inline: 14px; } .stage.big .stage-bar > span { font-size: 13px; }
+  .stage.big .stage-big { flex: none; background: linear-gradient(120deg, #ffd28a, #ffa0d2); color: #160f2a; border: 0; }
+  .stage.big .device { flex: 1; width: 100%; height: auto; border-radius: 22px 22px 0 0; } .stage.big .device .fr iframe { inset: 0; width: 100%; height: 100%; transform: none; pointer-events: auto; }
+  body:has(.stage.big) { overflow: hidden; }
+  .panel .nav-btns { bottom: 0; margin-top: 18px; } .panel .nav-btns .btn { min-height: 50px; } .panel .nav-btns .btn.pri { max-width: none; }
+}

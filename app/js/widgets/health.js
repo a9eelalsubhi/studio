@@ -78,7 +78,7 @@
       return {
         meta: streak > 1 ? I('flame') + (streak === 2 ? 'يومين متتاليين' : streak + (streak <= 10 ? ' أيام' : ' يوم') + ' متتالية') : '',
         html: '<div class="w-big">' + f(n) + '<small>من ' + f(g) + ' خطوة</small></div>' +
-          '<div class="w-sub">' + (n >= g ? 'وصلت هدفك' : 'باقي ' + f(g - n) + ' خطوة، تقريباً ' + Math.max(.1, Math.round((g - n) * 0.75 / 100) / 10) + ' كم') + '</div>' +
+          '<div class="w-sub">' + (n >= g ? 'وصلت هدفك' : 'باقي ' + f(g - n) + ' خطوة، تقريبًا ' + Math.max(.1, Math.round((g - n) * 0.75 / 100) / 10) + ' كم') + '</div>' +
           '<div class="wkb" style="--g:' + (g / mx * 100).toFixed(1) + '%"><span class="wkb-g"></span>' + wk.map((x, i) => '<div class="' + (i === 6 ? 'now' : '') + '" title="' + f(x.n) + '"><i style="--h:' + (x.n / mx * 100).toFixed(1) + '%" class="' + (x.n >= g ? 'ok' : '') + '"></i></div>').join('') + '</div><div class="wkb-l">' + wk.map((x, i) => '<small class="' + (i === 6 ? 'now' : '') + '">' + x.l + '</small>').join('') + '</div>' +
           (had.length > 1 ? '<div class="w-row sp w-sub"><span>معدل أسبوعك ' + f(avg) + '</span><span>أعلى يوم ' + f(best) + '</span></div>' : '') +
           (ui[w.id] ? '<form class="w-form w-stack" data-a="save"><label class="w-fl">خطواتك اليوم<input type="number" inputmode="numeric" min="0" class="w-in" name="n" value="' + (n || '') + '" placeholder="من ساعتك أو جوالك"></label><label class="w-fl">هدفك اليومي<input type="number" inputmode="numeric" min="500" class="w-in" name="g" value="' + g + '"></label><button class="wb pri">احفظ</button></form>'
@@ -190,7 +190,7 @@
         const f = A.find(x => gap(x.d, last.d) <= 28 && x !== last), sp = f ? gap(f.d, last.d) : 0;
         if (sp >= 7) {
           const r = (last.t - f.t) / sp * 7, to = w.goal ? w.goal - last.t : 0, wks = to && r && Math.sign(to) === Math.sign(r) && Math.abs(r) >= .05 ? Math.ceil(Math.abs(to / r)) : 0;
-          info = '<div class="wg-i"><span><small>وتيرتك</small><b>' + (Math.abs(r) < .05 ? 'ثابت' : (r < 0 ? 'تنزل ' : 'تزيد ') + (Math.round(Math.abs(r) * 100) / 100) + ' كجم بالأسبوع') + '</b></span>' + (w.goal ? '<span><small>هدفك ' + n1(w.goal) + '</small><b>' + (Math.abs(to) < .3 ? 'وصلته' : wks && wks <= 104 ? 'تقريباً ' + (wks === 1 ? 'أسبوع' : wks === 2 ? 'أسبوعين' : wks + (wks <= 10 ? ' أسابيع' : ' أسبوع')) : 'باقي ' + n1(Math.abs(to)) + ' كجم') + '</b></span>' : '') + '</div>';
+          info = '<div class="wg-i"><span><small>وتيرتك</small><b>' + (Math.abs(r) < .05 ? 'ثابت' : (r < 0 ? 'تنزل ' : 'تزيد ') + (Math.round(Math.abs(r) * 100) / 100) + ' كجم بالأسبوع') + '</b></span>' + (w.goal ? '<span><small>هدفك ' + n1(w.goal) + '</small><b>' + (Math.abs(to) < .3 ? 'وصلته' : wks && wks <= 104 ? 'تقريبًا ' + (wks === 1 ? 'أسبوع' : wks === 2 ? 'أسبوعين' : wks + (wks <= 10 ? ' أسابيع' : ' أسبوع')) : 'باقي ' + n1(Math.abs(to)) + ' كجم') + '</b></span>' : '') + '</div>';
         } else info = '<div class="w-sub">بعد أسبوع من القياسات نطلع لك وتيرتك</div>';
       }
       return {

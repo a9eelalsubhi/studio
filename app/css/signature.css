@@ -300,7 +300,7 @@ html[data-tone="light"] .mt-blk { color: #fff; }
 .wd-t b { font-size: 25px; font-weight: 800; line-height: 1.25; color: var(--wc); }
 .wd-t .wb { flex-shrink: 0; }
 .wd-j { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
-.wd-j i { font-style: normal; font-size: 12px; line-height: 22px; text-align: center; border-radius: 8px; color: var(--ink-3); background: linear-gradient(to left, color-mix(in srgb, var(--wc) 45%, transparent) var(--f), rgba(var(--tint-rgb), .07) var(--f)); }
+.wd-j i { font-style: normal; font-size: 12px; line-height: 22px; text-align: center; border-radius: 8px; color: var(--ink-2); background: linear-gradient(to left, color-mix(in srgb, var(--wc) 45%, transparent) var(--f), rgba(var(--tint-rgb), .07) var(--f)); }
 .wd-j .ok { background: var(--wc); color: #0d1326; font-weight: 700; } .wd-j .cur { color: var(--ink); box-shadow: 0 0 0 1.5px var(--wc); }
 .wd-f { display: flex; gap: 5px; flex: 1 1 150px; } .wd-f .w-in { flex: 1; width: 100%; }
 

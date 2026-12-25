@@ -50,7 +50,7 @@
     const s = String(t || '').trim(), g = window.Intl && Intl.Segmenter ? [...new Intl.Segmenter('ar', { granularity: 'grapheme' }).segment(s)].map(x => x.segment) : [s.slice(0, 12)];
     return g.find(x => /\p{Extended_Pictographic}|\p{Regional_Indicator}|\u20e3/u.test(x) && !/[<>&"]/.test(x)) || '';
   };
-  // ويندوز ما فيه أعلام: نجيب خطها وقت الحاجة بس (🇸🇦 محمّل أصلاً)
+  // ويندوز ما فيه أعلام: نجيب خطها وقت الحاجة بس (🇸🇦 محمّل أصلًا)
   let flagsOn = !/Windows/.test(navigator.userAgent);
   function flags() {
     if (flagsOn) return; flagsOn = true;
@@ -349,7 +349,7 @@
     const items = pagesList().filter(p => ed || (!p.hidden && (p.id === 'home' || p.id === now || full.has(p.id) || !CATS.some(c => c[0] === p.id)))).map(p => [p.id, p.name, p.icon, p.hidden]);
     items.forEach(([k]) => { if (k !== 'home') pageGrid(k); });
     const cur = curPage();
-    // أكثر من 5؟ نعرض أول 5 + «المزيد» (والصفحة الحالية دايماً ظاهرة)
+    // أكثر من 5؟ نعرض أول 5 + «المزيد» (والصفحة الحالية دايمًا ظاهرة)
     // كم صفحة يتسع الشريط؟ الباقي تحت «المزيد» (بالجوال وأي شاشة ضيقة)
     const narrow = innerWidth <= 760, MAX = Math.max(3, Math.floor(Math.min(innerWidth - 32, 1100) / (narrow ? 68 : 88)) - 1);
     let more = [];
@@ -565,7 +565,7 @@
   function renderPicker() {
     $('#wCats').innerHTML = CATS.map(([k, n, ic]) => '<button type="button" data-wc="' + k + '" class="' + (k === addCat ? 'on' : '') + '">' + MWI(ic) + n + '</button>').join('');
     const list = Object.entries(REG).filter(([, v]) => v.cat === addCat);
-    $('#wTypes').innerHTML = list.map(([k, v]) => '<button type="button" class="w-type' + (k === addType ? ' on' : '') + '" data-wt="' + k + '"><span class="w-ic" style="--wc:' + v.hue + '">' + (MWArt(k) || MWI(v.icon)) + '</span><b>' + v.name + '</b><small>' + v.hint + '</small></button>').join('') || '<div class="empty">قريباً</div>';
+    $('#wTypes').innerHTML = list.map(([k, v]) => '<button type="button" class="w-type' + (k === addType ? ' on' : '') + '" data-wt="' + k + '"><span class="w-ic" style="--wc:' + v.hue + '">' + (MWArt(k) || MWI(v.icon)) + '</span><b>' + v.name + '</b><small>' + v.hint + '</small></button>').join('') || '<div class="empty">قريبًا</div>';
   }
   function openAdd(page) {
     addType = null; addPage = page; if (CATS.some(x => x[0] === addPage)) addCat = addPage; $('#wTitle').value = ''; renderPicker();
@@ -659,6 +659,7 @@
   MW.blocks = () => Object.keys(BLK).filter(id => id !== 'exam' || shown(id) || !(D().widgets || []).some(w => w.type === 'examcd')).map(id => ({ id, name: (D().titles || {})[id] || BLK[id][0], hint: BLK[id][1], icon: BLK[id][2], page: homeOf(id), on: shown(id) }));
   MW.pages = () => { const f = filled(); return pagesList().filter(p => p.id === 'home' || !CATS.some(c => c[0] === p.id) || f.has(p.id)); };
   MW.pageName = k => pageMeta(k).name;
+  MW.blkName = id => BLK[id] ? BLK[id][0] : '';
   // الأقسام تسجل نفسها في ملفات widgets/*.js بعد هذا الملف، ثم نرسم
   window.addEventListener('DOMContentLoaded', full);
   if (document.readyState !== 'loading') setTimeout(full, 0);

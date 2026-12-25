@@ -138,10 +138,10 @@
     const timed = rows.filter(x => x.at).sort((a, b) => a.at - b.at), rest = rows.filter(x => !x.at).sort((a, b) => (a.p || 0) - (b.p || 0));
     if (timed.length) { const n = PR.next(now); if (!n.tomorrow) { timed.push({ at: n.at, t: n.name, s: '', ic: catIcon('deen'), hue: cvar('deen'), pray: 1 }); timed.sort((a, b) => a.at - b.at); } }
     rows = timed.concat(rest);
-    const cut = rows.length > 9 && !tdAll ? 8 : rows.length;
+    const ph = innerWidth <= 760, lim = ph ? 6 : 9, cut = rows.length > lim && !tdAll ? (ph ? 5 : 8) : rows.length;
     const row = x => '<li class="td-r' + (x.late ? ' late' : '') + (x.pray ? ' pray' : '') + '" style="--c:' + (x.hue || 'var(--coral)') + '"><' + (x.pray ? 'div' : 'button type="button"' + go(x)) + ' class="td-b"><span class="td-i">' + x.ic + '</span><span class="td-x"><b>' + esc(x.t) + '</b>' + (x.s || x.late ? '<small>' + (x.late ? 'فات وقتها' + (x.s ? ' · ' : '') : '') + esc(x.s || '') + '</small>' : '') + '</span>' + (x.at ? '<time>' + fmtT(x.at) + '</time>' : '') + '</' + (x.pray ? 'div' : 'button') + '>' +
       (x.act ? '<button type="button" class="td-ok" data-td-do="' + x.act + '" data-w="' + x.w + '"' + Object.entries(x.data || {}).map(([k, v]) => ' data-' + k + '="' + esc(v) + '"').join('') + ' aria-label="' + esc(x.lbl || 'تم') + '" title="' + esc(x.lbl || 'تم') + '">' + icon('i-tick') + '</button>' : '') + '</li>';
-    const list = rows.length ? '<div class="td"><small class="td-h">باقي يومك</small><ul>' + rows.slice(0, cut).map(row).join('') + '</ul>' + (rows.length > 9 ? '<button type="button" class="td-m" data-td-all>' + (tdAll ? 'أقل' : 'و' + (rows.length - cut) + ' غيرها') + '</button>' : '') + '</div>' : '';
+    const list = rows.length ? '<div class="td"><small class="td-h">باقي يومك</small><ul>' + rows.slice(0, cut).map(row).join('') + '</ul>' + (rows.length > lim ? '<button type="button" class="td-m" data-td-all>' + (tdAll ? 'أقل' : 'و' + (rows.length - cut) + ' غيرها') + '</button>' : '') + '</div>' : '';
 
     if (!main) {
       const left = D().lectures.filter(l => !l.study).length;
@@ -229,7 +229,7 @@
     }
     $('#calGrid').innerHTML = html;
   }
-  $('#calGrid').addEventListener('click', e => { const c = e.target.closest('[data-day]'); if (c) setDay(fromYmd(c.dataset.day)); });
+  $('#calGrid').addEventListener('click', e => { const c = e.target.closest('[data-day]'); if (!c) return; setDay(fromYmd(c.dataset.day)); if (innerWidth <= 760 || !$('#agenda').offsetParent) openBigCal(); }); // جدول اليوم مو قدامه؟ نفتح له اليوم
   $('#calGrid').addEventListener('dblclick', e => { const c = e.target.closest('[data-day]'); if (c) openEvent(null, fromYmd(c.dataset.day)); });
   $('#calPrev').onclick = () => { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() - 1, 1); renderCalendar(); };
   $('#calNext').onclick = () => { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + 1, 1); renderCalendar(); };
@@ -366,7 +366,7 @@
       if (!ls.length) continue;
       ls.sort((a, b) => wk(a) - wk(b));
       const gid = (s.id || 'other');
-      if (closedGroups[gid] === undefined) closedGroups[gid] = done === total; // المواد اللي خلصتها تنطوي من نفسها
+      if (closedGroups[gid] === undefined) closedGroups[gid] = done === total || (innerWidth <= 760 && html.includes('class="lgroup"')); // المواد اللي خلصتها تنطوي من نفسها
       html += '<div class="lgroup' + (closedGroups[gid] ? ' closed' : '') + '" style="--c:' + s.c + '" data-g="' + gid + '"><button class="lghead" aria-expanded="' + !closedGroups[gid] + '">' + icon('i-chev-d').replace('<svg>', '<svg class="chev">') + subjIcon(s.id).replace('<svg>', '<svg class="sic">') + '<b>' + esc(s.name) + '</b><span class="tag">' + done + '/' + total + '</span><span class="bar"><i style="width:' + pct(done, total) + '%"></i></span></button><div class="lrows">' +
         ls.map(l => '<div class="lrow' + (l.study && l.rev && l.mcq ? ' full' : '') + '" data-lec="' + l.id + '">' +
           '<span class="wk">' + esc(l.week || '—') + '</span>' +
@@ -790,7 +790,7 @@
     const el = $('#syncState'); el.dataset.s = s; el.querySelector('span').textContent = SYNC_TXT[s] || '';
   }
   function renderSyncSetting() {
-    $('#syncInfo').textContent = 'أي جهاز يفتح نفس رابطك يتزامن معك تلقائياً. بدون كلمة سر، وبياناتك مشفرة.';
+    $('#syncInfo').textContent = 'أي جهاز يفتح نفس رابطك يتزامن معك تلقائيًا. بدون كلمة سر، وبياناتك مشفرة.';
     $('#btnSyncAccount').textContent = 'اربط جهاز ثاني';
   }
   $('#btnSyncAccount').onclick = () => { $('#settingsDlg').close(); window.Sync && Sync.openShare(); };
@@ -835,8 +835,8 @@
     // جدول اليوم المختار
     const x = P.describe(selDay), evs = eventsOn(selDay);
     $('#cfDayTitle').textContent = (Math.abs(x.diff) <= 2 ? x.day + ' · ' : '') + fmtG.format(selDay);
-    $('#cfDaySub').textContent = hijri(selDay) + (evs.length ? ' · ' + evs.length + ' مواعيد' : '');
-    $('#cfAgenda').innerHTML = evs.length ? evs.map(e => evRow(e, now)).join('') : '<div class="empty">' + icon('i-cal') + 'ما فيه مواعيد. اضغط مرتين على أي يوم تضيف فيه.</div>';
+    $('#cfDaySub').textContent = hijri(selDay) + (evs.length ? ' · ' + (evs.length === 1 ? 'موعد واحد' : evs.length === 2 ? 'موعدين' : evs.length + (evs.length > 10 ? ' موعد' : ' مواعيد')) : '');
+    $('#cfAgenda').innerHTML = evs.length ? evs.map(e => evRow(e, now)).join('') : '<div class="empty">' + icon('i-cal') + 'ما فيه مواعيد بهاليوم. أضف من زر «موعد».</div>';
   }
   function openBigCal() {
     cfMonth = new Date(selDay.getFullYear(), selDay.getMonth(), 1);

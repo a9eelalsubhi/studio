@@ -58,7 +58,7 @@
       let m = n.match(/^(?:فضي|فرغ|امسح|نظف|صفر)\s+(?:كل\s+)?(?:الصفحه\s+)?(?:الرئيسيه)(?:\s+كلها)?$/); if (m) { const u = snapHome(); D().pin = {}; return { reply: 'فضّيت الرئيسية. كل الأقسام باقية في صفحاتها.', undo: [u], go: 'home' }; }
       const H = '(?:في|ب|بال|على|علي|لل|الى|الي|من|ع)?\\s*(?:ال|لل|بال)?(?:صفحه\\s+)?(?:ال|لل|بال)?رئيسيه$';
       m = n.match(new RegExp('^(?:شيل|شل|احذف|امسح|ازل|ازيل|طلع|نزل|اخفي|خف)\\s+(.+?)\\s+' + H)) || n.match(new RegExp('^(?:ما ابي|ما ابغي|ما ابغا|ما اريد)\\s+(.+?)\\s+' + H));
-      if (m) { const { got, miss } = sections(m[1]), on = got.filter(g => MW.isPinned(g.id)); if (!got.length) return { reply: 'ما عرفت أي قسم تقصد بـ«' + og(c, miss[0]) + '».' }; if (!on.length) return { reply: '«' + got[0].name + '» مو في الرئيسية أصلاً.' }; const u = snapHome(); on.forEach(g => MW.pin(g.id, false)); return { reply: 'شلت ' + listAnd(on.map(g => '«' + g.name + '»')) + ' من الرئيسية، و' + (on.length > 1 ? 'كل واحد باقي في صفحته.' : 'باقي في صفحته.'), undo: [u], go: 'home' }; }
+      if (m) { const { got, miss } = sections(m[1]), on = got.filter(g => MW.isPinned(g.id)); if (!got.length) return { reply: 'ما عرفت أي قسم تقصد بـ«' + og(c, miss[0]) + '».' }; if (!on.length) return { reply: '«' + got[0].name + '» مو في الرئيسية أصلًا.' }; const u = snapHome(); on.forEach(g => MW.pin(g.id, false)); return { reply: 'شلت ' + listAnd(on.map(g => '«' + g.name + '»')) + ' من الرئيسية، و' + (on.length > 1 ? 'كل واحد باقي في صفحته.' : 'باقي في صفحته.'), undo: [u], go: 'home' }; }
       m = n.match(new RegExp('^(?:حط|ثبت|ضيف|اضف|خل|خلي|نزل|جيب|ابغا|ابغي|ابي|اريد|ودي|انقل|حطي|ضع)\\s+(?:لي\\s+)?(?:قسم\\s+)?(.+?)\\s+' + H.replace('|من|', '|'))) || n.match(/^(?:ثبت|ثبتي)\s+(?:قسم\s+)?(.+)$/);
       if (!m) return null; const { got, miss } = sections(m[1]); if (!got.length) return /رئيسيه/.test(n) ? { reply: 'ما لقيت قسم اسمه «' + og(c, miss[0]) + '». قل لي اسمه زي ما هو في صفحته.' } : null;
       const u = snapW(); got.forEach(g => { if (!g.id) g.id = P.need(g.type).w.id; MW.pin(g.id, true); }); return { reply: 'حطيت ' + listAnd(got.map(g => '«' + g.name + '»')) + ' في الرئيسية ✓' + (miss.length ? ' وما عرفت «' + miss.join('، ') + '».' : ''), undo: [u], go: 'home' };
@@ -66,7 +66,7 @@
     onoff(c, n) {
       const m = n.match(/^(?:طفي|طف|اطفي|الغ|الغي|اخف|اخفي|احذف|شيل)\s+قسم\s+(.+)$/), k = !m && n.match(/^(?:شغل|رجع|فعل|ضيف|اضف|ابغا|ابغي|ابي|اظهر|افتح)\s+(?:لي\s+)?قسم\s+(.+)$/); if (!m && !k) return null;
       const s = section((m || k)[1]); if (!s) return { reply: 'ما لقيت قسم اسمه «' + og(c, (m || k)[1]) + '».' }; const u = snapW();
-      if (s.type) { if (!!P.widget(s.type) === !!k) return { reply: k ? '«' + s.name + '» شغال أصلاً.' : '«' + s.name + '» مطفي أصلاً.', go: k ? s.page : null }; P.turn(s.type, !!k); }
+      if (s.type) { if (!!P.widget(s.type) === !!k) return { reply: k ? '«' + s.name + '» شغال أصلًا.' : '«' + s.name + '» مطفي أصلًا.', go: k ? s.page : null }; P.turn(s.type, !!k); }
       else { const t = D().theme = D().theme || {}, hid = (t.hidden || ['lec', 'exam']).filter(x => x !== s.id); if (m) hid.push(s.id); t.hidden = hid; }
       return { reply: k ? 'شغّلت «' + s.name + '» ✓' : 'طفّيت «' + s.name + '». لو رجّعته يرجع باللي فيه.', undo: [u], go: k ? (MW.get(s.type) || {}).cat || s.page : null };
     },
@@ -95,7 +95,7 @@
     // ===== الوثائق والسيارة =====
     docs(c, n, now) {
       const all = P.items('docs').concat(P.items('car'));
-      if (/^متي\s.*(?:ينتهي|تنتهي|يخلص|تخلص|تجديد|اجدد|صلاحيه)/.test(n)) { const q = cut(n, /متي|ينتهي|تنتهي|يخلص|تخلص|تجديد|اجدد|صلاحيه|[؟?]/g), nm = docName(q), own = ownerDoc(q), x = own ? all.find(z => nz(z.t) === nz(own)) : all.find(z => nm && nz(z.t) === nz(nm)) || (nm ? null : best(all, q, z => z.t)); if (!nm && !x) return null; return x ? { reply: '«' + x.t + '» ' + (days(now, x.d + 'T00:00') < 0 ? 'منتهي ' : 'ينتهي ') + inD(days(now, x.d + 'T00:00')) + ' (' + fD(x.d) + ').', go: 'life' } : { reply: 'ما عندي تاريخ «' + (own || nm) + '»' + '. قل لي مثلاً «جوازي ينتهي 5/3/2028» وأذكرك قبلها.' }; }
+      if (/^متي\s.*(?:ينتهي|تنتهي|يخلص|تخلص|تجديد|اجدد|صلاحيه)/.test(n)) { const q = cut(n, /متي|ينتهي|تنتهي|يخلص|تخلص|تجديد|اجدد|صلاحيه|[؟?]/g), nm = docName(q), own = ownerDoc(q), x = own ? all.find(z => nz(z.t) === nz(own)) : all.find(z => nm && nz(z.t) === nz(nm)) || (nm ? null : best(all, q, z => z.t)); if (!nm && !x) return null; return x ? { reply: '«' + x.t + '» ' + (days(now, x.d + 'T00:00') < 0 ? 'منتهي ' : 'ينتهي ') + inD(days(now, x.d + 'T00:00')) + ' (' + fD(x.d) + ').', go: 'life' } : { reply: 'ما عندي تاريخ «' + (own || nm) + '»' + '. قل لي مثلًا «جوازي ينتهي 5/3/2028» وأذكرك قبلها.' }; }
       if (/^(?:وش|ايش|متي)\s.*(?:وثائق|اوراقي)/.test(n)) { const A = all.slice().sort((a, b) => a.d < b.d ? -1 : 1); return { reply: A.length ? A.slice(0, 8).map(x => '• ' + x.t + ': ' + inD(days(now, x.d + 'T00:00')) + ' (' + fD(x.d) + ')').join('\n') : 'ما سجلت وثائق للحين.', go: 'life' }; }
       const w = when(c, now); if (!w.hasDate || ASK.test(n)) return null; const exp = /ينتهي|تنتهي|انتهاء|تخلص|يخلص|صلاحي[هة]/.test(n), nm = docName(n), car = /زيت|كفر|بطاري/.test(n) && /جاي|بعد|موعد|لازم|غير/.test(n), renew = nm && /تجديد|جدد/.test(n);
       if ((!exp && !car && !renew) || /اشتراك|^(?:ذكرني|نبهني|لازم|موعد|ابي|ابغي|عندي موعد)(?:\s|$)/.test(n)) return null;
@@ -218,7 +218,7 @@
       return ok(a, 'سجلت ' + money(v) + ' «' + o.title + '»' + (past ? ' ' + inD(days(now, w.start)) : '') + '. مجموع ' + (past ? 'ذاك اليوم ' : 'اليوم ') + money(tot) + '.');
     },
     fx(c, n) { // عملات سعرها ثابت مقابل الريال
-      if (/^كم\s+(?:سعر|صرف|يساوي)?\s*(?:ال)?دولار/.test(n)) return { reply: 'الدولار = 3.75 ريال (سعر ثابت رسمياً، والبنك يزيد عليه رسوم).' }; const R = [[/دولار|\$|usd/i, 3.75, 'دولار'], [/درهم/, 1.0211, 'درهم إماراتي'], [/دينار بحريني/, 9.9734, 'دينار بحريني'], [/ريال قطري/, 1.0302, 'ريال قطري'], [/ريال عماني/, 9.7531, 'ريال عماني']], v = num(c); if (!(v > 0) || !/كم|تساوي|يساوي|بكم|حول/.test(n)) return null; const r = R.find(x => x[0].test(n)); if (!r || !/ريال|سعودي/.test(n)) return null;
+      if (/^كم\s+(?:سعر|صرف|يساوي)?\s*(?:ال)?دولار/.test(n)) return { reply: 'الدولار = 3.75 ريال (سعر ثابت رسميًا، والبنك يزيد عليه رسوم).' }; const R = [[/دولار|\$|usd/i, 3.75, 'دولار'], [/درهم/, 1.0211, 'درهم إماراتي'], [/دينار بحريني/, 9.9734, 'دينار بحريني'], [/ريال قطري/, 1.0302, 'ريال قطري'], [/ريال عماني/, 9.7531, 'ريال عماني']], v = num(c); if (!(v > 0) || !/كم|تساوي|يساوي|بكم|حول/.test(n)) return null; const r = R.find(x => x[0].test(n)); if (!r || !/ريال|سعودي/.test(n)) return null;
       const rev = new RegExp(v + '\\s*(?:ريال(?! قطري| عماني))').test(n), f = x => (Math.round(x * 100) / 100).toLocaleString('en-US'); return { reply: rev ? f(v) + ' ريال = ' + f(v / r[1]) + ' ' + r[2] + '.' : f(v) + ' ' + r[2] + ' = ' + f(v * r[1]) + ' ريال سعودي (السعر الرسمي، والبنك يزيد عليه رسوم).' };
     },
 
@@ -251,7 +251,7 @@
     },
     cancelled(c, n, now) { // «محاضرة الفيزياء اتلغت»
       const m = n.match(/^(.+?)\s+(?:اتلغ[يت]ت?|انلغ[يت]ت?|تلغ[يت]ت?|التغ[يت]ت?|تكنسل(?:ت)?|تاجل(?:ت)?)(?:\s+.*)?$/); if (!m) return null; const x = D().events.filter(e => new Date(e.start) > now).find(e => { const k = nz(m[1]).split(' ').filter(z => z.length > 2); return k.length && k.every(z => nz(e.title).includes(z.replace(/^ال/, ''))); }); if (!x) return { reply: 'تمام. ما لقيت «' + og(c, m[1]) + '» في مواعيدك الجاية، فما غيرت شي.' };
-      if (/تاجل/.test(n)) return { reply: '«' + x.title + '» تأجل لمتى؟ قل مثلاً «أجّل ' + x.title + ' للخميس 5 العصر».' }; if (x.repeat) return { reply: '«' + x.title + '» يتكرر، فما حذفته كله. افتحه من التقويم لو تبي تشيله.' };
+      if (/تاجل/.test(n)) return { reply: '«' + x.title + '» تأجل لمتى؟ قل مثلًا «أجّل ' + x.title + ' للخميس 5 العصر».' }; if (x.repeat) return { reply: '«' + x.title + '» يتكرر، فما حذفته كله. افتحه من التقويم لو تبي تشيله.' };
       const it = JSON.parse(JSON.stringify(x)); D().events = D().events.filter(e => e !== x); return { reply: 'شلت «' + x.title + '» من مواعيدك.', undo: [() => { D().events.push(it); }], go: 'prod' };
     },
     english(c, n, now) { // جملة إنجليزي: نفس فهم الملفات

@@ -129,7 +129,7 @@
       // ---- كم باقي على رمضان/العيد… ----
       const CD = [[/رمضان/, 9, 1, 'رمضان', '🌙'], [/عيد الفطر|العيد الصغير/, 10, 1, 'عيد الفطر', '🎉'], [/عيد الاضحي|العيد الكبير|الاضحي/, 12, 10, 'عيد الأضحى', '🐑'], [/يوم عرفه|عرفه/, 12, 9, 'يوم عرفة', '🤍'], [/راس السنه الهجريه|السنه الهجريه/, 1, 1, 'السنة الهجرية', '📅']];
       if (/(?:كم|متي) (?:باقي|بقي|يبقي|متبقي)?\s*(?:علي|لين|ل)?|متي (?:يجي|يبدا|بيجي)/.test(t)) {
-        for (const [re, m, d, label, ic] of CD) if (re.test(t)) { const x = nextHijri(n, m, d); if (x) return x.days === 0 ? label + ' اليوم! ' + ic : 'باقي ' + x.days + ' يوم على ' + label + ' ' + ic + ' (تقريباً ' + DAYN[x.date.getDay()] + ' ' + x.date.getDate() + ' ' + GMON[x.date.getMonth()] + '، حسب تقويم أم القرى والرؤية تحدد).'; }
+        for (const [re, m, d, label, ic] of CD) if (re.test(t)) { const x = nextHijri(n, m, d); if (x) return x.days === 0 ? label + ' اليوم! ' + ic : 'باقي ' + x.days + ' يوم على ' + label + ' ' + ic + ' (تقريبًا ' + DAYN[x.date.getDay()] + ' ' + x.date.getDate() + ' ' + GMON[x.date.getMonth()] + '، حسب تقويم أم القرى والرؤية تحدد).'; }
         if (/اليوم الوطني/.test(t)) { let d = new Date(n.getFullYear(), 8, 23); if (d < new Date(n.toDateString())) d = new Date(n.getFullYear() + 1, 8, 23); const k = Math.round((d - new Date(n.toDateString())) / 864e5); return k ? 'باقي ' + k + ' يوم على اليوم الوطني 🇸🇦' : 'اليوم الوطني اليوم! 🇸🇦💚'; }
         if (/يوم التاسيس/.test(t)) { let d = new Date(n.getFullYear(), 1, 22); if (d < new Date(n.toDateString())) d = new Date(n.getFullYear() + 1, 1, 22); const k = Math.round((d - new Date(n.toDateString())) / 864e5); return k ? 'باقي ' + k + ' يوم على يوم التأسيس 🇸🇦' : 'يوم التأسيس اليوم! 🇸🇦'; }
         if (/(?:نهايه|اخر) السنه|راس السنه/.test(t)) { const d = new Date(n.getFullYear(), 11, 31); const k = Math.round((d - new Date(n.toDateString())) / 864e5); return 'باقي ' + k + ' يوم على نهاية السنة 📅'; }
@@ -185,7 +185,7 @@
       if (/كيف (?:اغير|ابدل) (?:الثيم|الخلفيه|الالوان|اللون|الخط)/.test(t)) return 'من «تخصيص» فوق: تبويب «الثيم» للثيمات الجاهزة، و«الخلفية» لصور الطبيعة والنقشات وصورتك، و«الخط» للخطوط 🎨';
       if (/كيف (?:اثبت|احمل|انزل|انزّل) (?:التطبيق|الموقع)|(?:اثبت|احمل|انزل) (?:التطبيق|الموقع)|اضيفه للشاشه/.test(t)) return 'من «تخصيص» ← «جوالك»: فيه خطوات التثبيت للآيفون والأندرويد والكمبيوتر، ويصير تطبيق بأيقونة اسمك 📱';
       if (/كيف (?:ارفع|اضيف|احط) (?:جدولي|جدول|محاضراتي|المحاضرات|ملف|صوره)/.test(t)) return 'اضغط زر 📎 جنب خانة الكتابة وارفع صورة جدولك أو ملف المحاضرات (PDF، إكسل، صورة)، وأقرأه وأضيفه لك بعد ما تراجعه 📚';
-      if (/كيف (?:ازامن|اربط|افتح) .*(?:جهاز|الجوال|الكمبيوتر)|المزامنه/.test(t)) return 'افتح نفس رابطك على الجهاز الثاني ويتزامن تلقائياً بدون كلمة سر 🔗 تلقى الرابط في «تخصيص» ← «جوالك». لا ترسله لأحد، هو مفتاح بياناتك.';
+      if (/كيف (?:ازامن|اربط|افتح) .*(?:جهاز|الجوال|الكمبيوتر)|المزامنه/.test(t)) return 'افتح نفس رابطك على الجهاز الثاني ويتزامن تلقائيًا بدون كلمة سر 🔗 تلقى الرابط في «تخصيص» ← «جوالك». لا ترسله لأحد، هو مفتاح بياناتك.';
       return null;
     }
 
@@ -224,7 +224,7 @@
       if (kind === 'pop') {
         const best = cl.slice().sort((a, b) => { const y = c => ((c.qualifiers && c.qualifiers.P585 && c.qualifiers.P585[0].datavalue.value.time) || ''); return y(b).localeCompare(y(a)); })[0];
         const v = +best.mainsnak.datavalue.value.amount; const yr = best.qualifiers && best.qualifiers.P585 ? best.qualifiers.P585[0].datavalue.value.time.slice(1, 5) : '';
-        return { reply: 'عدد سكان ' + label + ' تقريباً ' + Math.round(v).toLocaleString('en-US') + ' نسمة' + (yr ? ' (إحصاء ' + yr + ')' : '') + ' 👥\n— من ويكي داتا', link: { label: 'المصدر', url: 'https://www.wikidata.org/wiki/' + id } };
+        return { reply: 'عدد سكان ' + label + ' تقريبًا ' + Math.round(v).toLocaleString('en-US') + ' نسمة' + (yr ? ' (إحصاء ' + yr + ')' : '') + ' 👥\n— من ويكي داتا', link: { label: 'المصدر', url: 'https://www.wikidata.org/wiki/' + id } };
       }
       const cur = cl.filter(c => c.rank !== 'deprecated' && !(c.qualifiers && c.qualifiers.P582)), pref = cur.filter(c => c.rank === 'preferred');
       const ids = (pref.length ? pref : cur).map(c => c.mainsnak.datavalue && c.mainsnak.datavalue.value.id).filter(Boolean).slice(0, 3);
@@ -263,7 +263,7 @@
       }
       // جملة عادية ما فهمناها: نرد بلطف ونقترح
       const short = t.split(' ').length <= 3;
-      return { reply: short ? pick(['ما فهمتها زين 😅 وضّح لي أكثر؟', 'تقصد شي معيّن؟ قول لي بجملة كاملة وأنا أتصرف 🙂']) + '\nمثلاً: «ذكرني أتصل على أمي بكرة» أو «كم الساعة» أو «وش عندي اليوم»' :
+      return { reply: short ? pick(['ما فهمتها زين 😅 وضّح لي أكثر؟', 'تقصد شي معيّن؟ قول لي بجملة كاملة وأنا أتصرف 🙂']) + '\nمثلًا: «ذكرني أتصل على أمي بكرة» أو «كم الساعة» أو «وش عندي اليوم»' :
         'ما فهمت وش المطلوب بالضبط 🤔 إذا تبيه موعد قل «متى»، وإذا تبيه مهمة قل «ذكرني…». ولو تبي سوالف أنا موجود 😄', understood: false };
     }
 

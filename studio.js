@@ -1,5 +1,5 @@
 /* ============ أصيل · A9eel Studio ============
-   الاستوديو يعدّل موقع الشخص نفسه مباشرة (نفس البيانات)، والمعاينة تتحدث فوراً.
+   الاستوديو يعدّل موقع الشخص نفسه مباشرة (نفس البيانات)، والمعاينة تتحدث فورًا.
    أدوات التصميم نفسها (app/js/designer.js) موجودة داخل موقعه في زر «تخصيص». */
 (function () {
   'use strict';
@@ -68,10 +68,14 @@
     if (STEPS[step][0] !== 'secs') showHome();
     sample();
   }
-  $('#steps').addEventListener('click', e => { const b = e.target.closest('[data-step]'); if (b) { look = 'theme'; go(+b.dataset.step); } });
+  $('#steps').addEventListener('click', e => { const b = e.target.closest('[data-step]'); if (b) { look = 'theme'; go(+b.dataset.step); if (innerWidth <= 980) $('#build').scrollIntoView(); } });
   $('#panel').addEventListener('click', e => { const l = e.target.closest('[data-look]'); if (l) { look = l.dataset.look; des.render(look); return; } const g = e.target.closest('[data-go]'); if (g) move(+g.dataset.go); });
 
-  // جوال / كمبيوتر (الأزرار برا الإطار عشان دايماً تقدر ترجع)
+  // جوال / كمبيوتر (الأزرار برا الإطار عشان دايمًا تقدر ترجع)
+  // الجوال: كبّر المعاينة ملء الشاشة وارجع
+  const big = on => { $('#stage').classList.toggle('big', on); const b = $('#stageBig'); b.textContent = on ? 'ارجع للتصميم' : 'كبّر المعاينة'; b.setAttribute('aria-expanded', on); };
+  $('#stageBig').onclick = () => big(!$('#stage').classList.contains('big')); addEventListener('keydown', e => { if (e.key === 'Escape') big(false); });
+  matchMedia('(max-width: 760px)').addEventListener('change', e => { if (!e.matches) big(false); });
   $$('[data-dev]').forEach(b => b.onclick = () => { $$('[data-dev]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); $('#device').classList.toggle('phone', b.dataset.dev === 'phone'); });
 
   // ---------- احتفال ----------

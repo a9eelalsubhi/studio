@@ -20,7 +20,7 @@
       return {
         meta: need.length ? NUM(need.length) + ' غرض' : its.length ? 'كله بالسلة ✓' : '',
         html: (groups.length ? (big ? groups.map(([c, l]) => '<div class="sh-g"><small>' + I(c[1]) + c[0] + '</small><div class="sh-grid">' + l.map(tile).join('') + '</div></div>').join('') : '<div class="sh-g"><div class="sh-grid">' + groups.map(([, l]) => l.map(tile).join('')).join('') + '</div></div>') : (its.length ? '<div class="w-empty">كل شي انشرى</div>' : '')) +
-          (got.length ? '<div class="sh-g sh-got"><div class="w-row sp"><small>اشتريتها مؤخراً · اضغط ترجعها</small><button type="button" class="wb sm ghost" data-a="clear">' + I('trash') + 'امسحها</button></div><div class="sh-grid">' + got.map(tile).join('') + '</div></div>' : '') +
+          (got.length ? '<div class="sh-g sh-got"><div class="w-row sp"><small>اشتريتها مؤخرًا · اضغط ترجعها</small><button type="button" class="wb sm ghost" data-a="clear">' + I('trash') + 'امسحها</button></div><div class="sh-grid">' + got.map(tile).join('') + '</div></div>' : '') +
           '<form class="w-form" data-a="add"><input class="w-in" name="t" placeholder="حليب، خبز، بيض… (افصل بفاصلة)" aria-label="أضف للمقاضي"><button class="wb ic" aria-label="إضافة">' + I('plus') + '</button></form>'
       };
     },
@@ -52,7 +52,7 @@
   expiryWidget('docs', { cat: 'life', name: 'الوثائق', icon: 'id', hue: BLUE, hint: 'متى تنتهي الهوية والجواز والرخصة', title: 'وثائقي', ph: 'الجواز…' }, ['الهوية الوطنية', 'جواز السفر', 'رخصة القيادة', 'الإقامة', 'تأمين طبي', 'جواز الزوجة', 'جواز الأولاد']);
 
   // ---------- الطقس ----------
-  const WMO = c => c === 0 ? ['صحو', 'sunrise'] : c <= 2 ? ['غائم جزئياً', 'cloud'] : c === 3 ? ['غائم', 'cloud'] : c <= 48 ? ['ضباب', 'cloud'] : c <= 67 ? ['مطر', 'rain'] : c <= 77 ? ['ثلج', 'cloud'] : c <= 82 ? ['زخات مطر', 'rain'] : ['عواصف رعدية', 'rain'];
+  const WMO = c => c === 0 ? ['صحو', 'sunrise'] : c <= 2 ? ['غائم جزئيًا', 'cloud'] : c === 3 ? ['غائم', 'cloud'] : c <= 48 ? ['ضباب', 'cloud'] : c <= 67 ? ['مطر', 'rain'] : c <= 77 ? ['ثلج', 'cloud'] : c <= 82 ? ['زخات مطر', 'rain'] : ['عواصف رعدية', 'rain'];
   const wcache = {}, wfly = {}, wbad = {};
   MW.register('weather', {
     cat: 'life', name: 'الطقس', icon: 'cloud', hue: CYAN, hint: 'مع تنبيه الغبار والحر', title: 'الطقس', tick: 900,
@@ -125,7 +125,7 @@
       const D = ctx.D, K = window.Links;
       // النسخة القديمة كانت تحفظ اختبار واحد هنا لحاله: ننقله للتقويم
       if (w.date) { if (w.date >= today()) K.addExam(D, { id: 'ex-' + w.id, title: w.name, date: w.date, left: +w.left || 0 }); w.date = ''; w.name = ''; w.left = 0; setTimeout(ctx.save, 0); }
-      const L = K.exams(D, new Date()), form = '<form class="w-form w-stack" data-a="set"><label class="w-fl" style="flex-basis:100%">اسم الاختبار<input class="w-in" name="n" list="exs' + w.id + '" placeholder="مثلاً: فاينل الأحياء"><datalist id="exs' + w.id + '">' + K.subjects(D).map(s => '<option value="اختبار ' + esc(s) + '">').join('') + '</datalist></label><span class="w-fl">التاريخ' + MW.util.dateIn('name="d"', '', 'اختر التاريخ') + '</span><span class="w-fl">الوقت' + MW.util.timeIn('name="h"', '', 'اختياري') + '</span><label class="w-fl">كم محاضرة باقية؟<input type="number" inputmode="numeric" min="0" class="w-in" name="l" placeholder="اختياري"></label><button class="wb pri">أضف</button>' + (L.length ? '<button type="button" class="wb" data-a="close">إلغاء</button>' : '') + '</form>';
+      const L = K.exams(D, new Date()), form = '<form class="w-form w-stack" data-a="set"><label class="w-fl" style="flex-basis:100%">اسم الاختبار<input class="w-in" name="n" list="exs' + w.id + '" placeholder="مثلًا: فاينل الأحياء"><datalist id="exs' + w.id + '">' + K.subjects(D).map(s => '<option value="اختبار ' + esc(s) + '">').join('') + '</datalist></label><span class="w-fl">التاريخ' + MW.util.dateIn('name="d"', '', 'اختر التاريخ') + '</span><span class="w-fl">الوقت' + MW.util.timeIn('name="h"', '', 'اختياري') + '</span><label class="w-fl">كم محاضرة باقية؟<input type="number" inputmode="numeric" min="0" class="w-in" name="l" placeholder="اختياري"></label><button class="wb pri">أضف</button>' + (L.length ? '<button type="button" class="wb" data-a="close">إلغاء</button>' : '') + '</form>';
       if (!L.length) return { meta: '', html: MW.util.empty('متى اختبارك الجاي؟', 'ينضاف لتقويمك وعداداتك، ونقولك كم محاضرة تذاكر كل يوم عشان تلحق') + form };
       const e = L[0], dl = days(new Date(), e.start), p = K.study(D, e), fm = K.focused(D, e.title), tm = x => x.allDay ? '' : ' · ' + MW.util.fmtTime(new Date(x.start).toTimeString().slice(0, 5));
       const day = x => MW.util.fmtDay(ymd(new Date(x.start))).replace(/\s\d{4}.*$/, '');
@@ -203,7 +203,7 @@
     render: w => {
       const its = w.items || [], h = its.reduce((s, x) => s + x.h, 0), pts = its.reduce((s, x) => s + x.h * x.g, 0);
       const sem = h ? pts / h : 0, cum = (h + (+w.prevH || 0)) ? (pts + (+w.prevG || 0) * (+w.prevH || 0)) / (h + (+w.prevH || 0)) : 0;
-      const label = g => g >= 4.5 ? 'ممتاز مرتفع' : g >= 4.25 ? 'ممتاز' : g >= 3.75 ? 'جيد جداً مرتفع' : g >= 3.5 ? 'جيد جداً' : g >= 2.75 ? 'جيد' : g >= 2 ? 'مقبول' : 'إنذار';
+      const label = g => g >= 4.5 ? 'ممتاز مرتفع' : g >= 4.25 ? 'ممتاز' : g >= 3.75 ? 'جيد جدًا مرتفع' : g >= 3.5 ? 'جيد جدًا' : g >= 2.75 ? 'جيد' : g >= 2 ? 'مقبول' : 'إنذار';
       return {
         meta: h ? 'الفصل ' + NUM(sem.toFixed(2)) : '',
         html: (cum ? '<div class="w-big">' + NUM(cum.toFixed(2)) + '<small>' + label(cum) + '</small></div>' : '') +

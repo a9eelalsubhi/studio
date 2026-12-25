@@ -61,7 +61,7 @@
       '<label class="rng"><span>نص الشعار</span><input class="mini-input" id="thLogo" maxlength="14" value="' + esc(t.logo || '') + '" placeholder="' + esc(D().name || 'مدار') + '" style="grid-column:span 2"></label>' +
       '<div><h4>الأقسام اللي تطلع</h4><div class="sec-list">' + SECS.map(([id, n]) => '<label><input type="checkbox" data-sec="' + id + '"' + (t.hidden.includes(id) ? '' : ' checked') + '> ' + n + '</label>').join('') + '</div></div>' +
       '<div><h4>العادات</h4><div class="hab-edit">' + D().habits.map(h => '<div><span>' + esc(h.name) + (h.type === 'count' ? ' <small class="muted">(' + (h.target || 8) + ')</small>' : '') + '</span><button type="button" data-delhab="' + h.id + '" aria-label="حذف ' + esc(h.name) + '"><svg><use href="#i-trash"/></svg></button></div>').join('') +
-        '<form id="habAdd"><input class="mini-input" name="h" placeholder="عادة جديدة، مثلاً: نوم بدري" style="width:auto!important"><button class="btn sm">إضافة</button></form></div></div>' +
+        '<form id="habAdd"><input class="mini-input" name="h" placeholder="عادة جديدة، مثلًا: نوم بدري" style="width:auto!important"><button class="btn sm">إضافة</button></form></div></div>' +
       '<button type="button" class="btn ghost sm" id="thReset" style="align-self:flex-start">رجّع المظهر الافتراضي</button>';
   }
 

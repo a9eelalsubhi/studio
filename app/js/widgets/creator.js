@@ -49,7 +49,7 @@
             (!P.auto || (P.auto === 'key' && !w.ytKey) ? '<button type="button" class="wb ic" data-a="upd" data-id="' + a.id + '" aria-label="حدّث العدد">' + I('edit') + '</button>' : '') + '<button type="button" class="w-x" data-a="del" data-id="' + a.id + '">' + I('x') + '</button></div>'; }).join('') + '</div>' +
           '<form class="w-form cr-f" data-a="add" style="flex-wrap:wrap"><div class="cr-pick" role="radiogroup" aria-label="المنصة">' + Object.entries(PL).map(([k, v], i) => '<label title="' + v.n + '"><input type="radio" name="p" value="' + k + '"' + (i === 0 ? ' checked' : '') + '><span style="background:' + v.bg + ';color:' + v.fg + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + LOGO[k] + '"/></svg></span></label>').join('') + '</div><input class="w-in" name="h" placeholder="@الحساب" dir="ltr"><input type="number" class="w-in" name="n" placeholder="العدد الحالي" style="max-width:110px"><button class="wb ic" aria-label="أضف">' + I('plus') + '</button></form>' +
           (hasYT && !w.ytKey ? '<details class="cr-k"><summary>خلّ يوتيوب يتحدث لحاله</summary><ol><li>افتح <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">YouTube Data API</a> وفعّله (مجاني).</li><li>من «Credentials» سوّ <b>API key</b> وانسخه.</li><li>الصقه هنا:</li></ol><input class="w-in" data-a="ytk" placeholder="AIza…" dir="ltr"></details>' : '') +
-          '<div class="w-src">تيك توك وإنستقرام وX وسناب ما يسمحون بقراءة العدد تلقائياً إلا بربط رسمي، فحدّثها بضغطة على القلم ونحسب لك النمو.</div>'
+          '<div class="w-src">تيك توك وإنستقرام وX وسناب ما يسمحون بقراءة العدد تلقائيًا إلا بربط رسمي، فحدّثها بضغطة على القلم ونحسب لك النمو.</div>'
       };
     },
     act: {
@@ -176,7 +176,7 @@
     init: w => { w.items = []; },
     render: w => ({
       meta: '',
-      html: '<div class="cx-hs">' + ((w.items || []).length ? w.items.map(x => '<div class="cx-h"><div class="w-row sp"><b>' + esc(x.n) + '</b><span class="w-row"><button type="button" class="wb sm" data-a="cp" data-id="' + x.id + '">انسخ</button>' + xb('del', x.id) + '</span></div><p dir="auto">' + esc(x.t) + '</p></div>').join('') : '<div class="w-empty">سوّ مجموعة لكل نوع محتوى، مثلاً: «طبخ» أو «سفر»</div>') + '</div>' +
+      html: '<div class="cx-hs">' + ((w.items || []).length ? w.items.map(x => '<div class="cx-h"><div class="w-row sp"><b>' + esc(x.n) + '</b><span class="w-row"><button type="button" class="wb sm" data-a="cp" data-id="' + x.id + '">انسخ</button>' + xb('del', x.id) + '</span></div><p dir="auto">' + esc(x.t) + '</p></div>').join('') : '<div class="w-empty">سوّ مجموعة لكل نوع محتوى، مثلًا: «طبخ» أو «سفر»</div>') + '</div>' +
         '<form class="w-form cx-f" data-a="add"><input class="w-in" name="n" placeholder="اسم المجموعة" style="width:120px" aria-label="اسم المجموعة"><input class="w-in" name="t" placeholder="الهاشتاقات" dir="auto" aria-label="الهاشتاقات"><button class="wb ic" aria-label="إضافة">' + I('plus') + '</button></form>'
     }),
     act: { cp: (w, el) => { const x = w.items.find(i => i.id === el.dataset.id); if (x) copy(x.t); return false; }, del: MW.listAct.del,
@@ -194,7 +194,7 @@
       return {
         meta: tg ? NUM(Math.min(100, Math.round(cur / tg * 100))) + '%' : '',
         html: '<div class="w-big">' + short(cur) + '<small>من ' + short(tg) + '</small></div>' + MW.util.bar(cur, tg, 'var(--wc)') +
-          '<p class="w-sub">' + (!left ? 'وصلت هدفك حط هدف أكبر' : 'باقي ' + short(left) + (eta ? ' · توصله تقريباً بعد ' + (eta > 60 ? (n => n === 2 ? 'شهرين' : n + (n <= 10 ? ' شهور' : ' شهر'))(Math.round(eta / 30)) : MW.util.dn(eta)) + ' بسرعتك الحالية' : '')) + '</p>' +
+          '<p class="w-sub">' + (!left ? 'وصلت هدفك حط هدف أكبر' : 'باقي ' + short(left) + (eta ? ' · توصله تقريبًا بعد ' + (eta > 60 ? (n => n === 2 ? 'شهرين' : n + (n <= 10 ? ' شهور' : ' شهر'))(Math.round(eta / 30)) : MW.util.dn(eta)) + ' بسرعتك الحالية' : '')) + '</p>' +
           '<div class="w-row"><label class="w-row w-sub">الهدف<input type="number" min="1" class="w-in" style="width:110px" data-a="tg" value="' + (tg || '') + '"></label>' +
           (fw ? '<small class="w-src">العدد يجي من قسم «متابعيني»</small>' : '<label class="w-row w-sub">عندك الحين<input type="number" min="0" class="w-in" style="width:110px" data-a="cur" value="' + (w.cur || '') + '"></label>') + '</div>'
       };
