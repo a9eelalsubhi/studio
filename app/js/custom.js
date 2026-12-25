@@ -283,7 +283,7 @@
   function foldForms(el) {
     if (el.classList.contains('is-empty')) return;
     el.querySelectorAll('.w-body form.w-form[data-a="add"], .w-body form.w-form[data-a="spend"]').forEach(f => {
-      if (f.matches('.cl-f, .hb-f, .cd-f') || f.parentElement.childElementCount < 2) return;
+      if (f.matches('.cl-f, .hb-f, .cd-f, .md-f') || f.parentElement.childElementCount < 2) return;
       const ins = [...f.querySelectorAll('input, select, textarea')].filter(i => !/^(hidden|checkbox|radio|file)$/.test(i.type));
       if (ins.length < 2 || ins.some(i => i.tagName !== 'SELECT' && typed(i))) return;
       f.hidden = true;

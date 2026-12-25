@@ -39,7 +39,7 @@
     const q = location.search.replace(/([?&])u=\d+&?/, '$1').replace(/[?&]$/, ''); // «?u=» حق التحديث بس، ما يدخل في رابطه
     if (keyFromHash() !== secret || q !== location.search) {
       const base = location.hash.replace(/[&?]?k=[A-Za-z0-9_-]*/, '') || '#/home';
-      history.replaceState(null, '', location.pathname + q + base + '&k=' + secret);
+      history.replaceState(history.state, '', location.pathname + q + base + '&k=' + secret);
     }
     updateManifest();
   }

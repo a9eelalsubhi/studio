@@ -62,6 +62,13 @@
   // (نحفظ الكرت من أول اللمسة: وقت الضغطة يكون انرسم من جديد والزر القديم انشال)
   let pb = null, had = false; document.addEventListener('pointerdown', e => { pb = e.target.closest('[data-blk]'); had = !!(pb && $('.az-b', pb)); }, true);
   document.addEventListener('click', () => { const b = pb; if (!mq.matches || !b || had) return; const go = n => setTimeout(() => { if (!$('.az-b', b)) { if (n < 6) go(n + 1); return; } scrollTo({ top: scrollY + b.getBoundingClientRect().top - safeT() - 60, behavior: calm.matches ? 'auto' : 'smooth' }); }, 60); go(0); });
+  // ضغطت شي وانفتح نموذجه تحت الشريط؟ نرفعه لك
+  const forms = b => $$('form, .w-stack', b).filter(f => f.offsetHeight).map(f => f.dataset.a + '|' + f.className + '|' + (f.querySelector('input:not([type=hidden])') || {}).name); let pf = [];
+  document.addEventListener('pointerdown', e => { const b = e.target.closest('[data-blk]'); pf = b ? forms(b) : []; }, true);
+  document.addEventListener('click', () => { const b = pb, was = pf; if (!mq.matches || !b) return; setTimeout(() => { if (!b.isConnected || $('.az-b', b)) return;
+    const old = was.slice(), f = $$('form, .w-stack', b).filter(f => f.offsetHeight).find(f => { const k = forms({ querySelectorAll: () => [f] })[0], i = old.indexOf(k); if (i < 0) return true; old.splice(i, 1); return false; }); if (!f) return;
+    const q = f.getBoundingClientRect(), nav = $('#lgNav'), low = (nav && nav.offsetHeight ? nav.getBoundingClientRect().top : innerHeight) - 14, top = safeT() + 64; if (q.bottom <= low) return;
+    scrollBy({ top: Math.min(q.bottom - low, q.top - top), behavior: calm.matches ? 'auto' : 'smooth' }); }, 120); });
   // مهمة أو سطر جديد: افتح القائمة عشان يبان اللي أضفته
   document.addEventListener('submit', e => { const b = e.target.closest('[data-blk]'); if (!b || !mq.matches) return; const n = $$(LISTS, b).map(l => l.children.length); setTimeout(() => $$(LISTS, b).forEach((l, i) => { if (l.children.length > n[i]) openList(b.dataset.blk + ':' + i); }), 60); }, true);
 
@@ -71,7 +78,8 @@
     if (!vv || !mq.matches) return;
     const h = vv.height * vv.scale, on = innerHeight - h > 120;
     root.classList.toggle('ph-kb', on);
-    if (on) { root.style.setProperty('--vvh', Math.round(h) + 'px'); root.style.setProperty('--kb', Math.max(0, Math.round(innerHeight - h - vv.offsetTop)) + 'px'); }
+    if (on) { root.style.setProperty('--vvh', Math.round(h) + 'px'); root.style.setProperty('--kb', Math.max(0, Math.round(innerHeight - h - vv.offsetTop)) + 'px');
+      const a = document.activeElement; if (a && a.matches('input, textarea') && !a.closest('dialog, .cmd')) { const r = a.getBoundingClientRect(); if (r.bottom > vv.offsetTop + h - 8) scrollBy(0, r.bottom - vv.offsetTop - h * .6); } }
     else { root.style.removeProperty('--vvh'); root.style.removeProperty('--kb'); }
   }
   if (vv) { vv.addEventListener('resize', kb); vv.addEventListener('scroll', kb); }
@@ -85,6 +93,21 @@
     if (dy < 90) { d.style.transform = ''; setTimeout(clear, 220); return; }
     d.style.transform = 'translateY(100%)'; setTimeout(() => { const x = $('[aria-label="إغلاق"]', d); x ? x.click() : d.close(); clear(); }, calm.matches ? 0 : 180); };
   document.addEventListener('touchend', drop); document.addEventListener('touchcancel', drop);
+
+  // ---------- الرجوع (سحبة من الطرف أو زر الأندرويد) يقفل النافذة، مو يغيّر الصفحة وراها ----------
+  if (parent === window && matchMedia('(pointer: coarse)').matches) {
+    const st = [], ch = $('#replies'), isOn = d => d === ch ? !d.hidden : d.open; let t = 0, busy = 0; // busy: رجوع مننا لسا ما وصل، فلا نرجع مرتين
+    const cur = () => (history.state && history.state.dlg) || 0;
+    const seen = () => { for (let i = st.length; i--;) if (!st[i].isConnected || !isOn(st[i])) st.splice(i, 1); [...(ch && !ch.hidden ? [ch] : []), ...$$('dialog[open]')].forEach(d => { if (!st.includes(d)) st.push(d); }); return st.length; };
+    const sync = () => { t = 0; if (busy) return; const n = seen(), c = cur(); if (n < c) { busy = setTimeout(() => { busy = 0; soon(); }, 600); return history.go(n - c); }
+      if (n > c) { if (!(history.state && 'dlg' in history.state)) history.replaceState({ dlg: 0 }, ''); for (let i = c + 1; i <= n; i++) history.pushState({ dlg: i }, ''); } };
+    const soon = () => { if (!t) t = setTimeout(sync, 40); };
+    new MutationObserver(m => { if (m.some(x => x.type === 'attributes' || [...x.removedNodes, ...x.addedNodes].some(n => n.nodeName === 'DIALOG'))) soon(); }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['open'] });
+    if (ch) new MutationObserver(soon).observe(ch, { attributes: true, attributeFilter: ['hidden'] });
+    addEventListener('hashchange', soon);
+    addEventListener('popstate', e => { if (busy) { clearTimeout(busy); busy = 0; return soon(); } if (!e.state || !('dlg' in e.state)) return; seen(); while (st.length > e.state.dlg) { const d = st.pop(); if (d === ch) { d.hidden = true; const c = $('#cmd'); if (c) c.blur(); continue; } const x = $('[aria-label="إغلاق"]', d); x ? x.click() : d.close(); if (d.open) { st.push(d); break; } } soon(); });
+    soon();
+  }
 
   // خلفية المحادثة: ضغطة برا تقفلها بس، وما توصل للي وراها
   const rp = $('#replies'); if (rp) { const bd = document.createElement('div'); bd.className = 'rp-bd'; rp.after(bd); bd.addEventListener('click', e => { e.stopPropagation(); rp.hidden = true; const c = $('#cmd'); if (c) c.blur(); }); }

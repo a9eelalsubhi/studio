@@ -229,7 +229,7 @@
     }
     $('#calGrid').innerHTML = html;
   }
-  $('#calGrid').addEventListener('click', e => { const c = e.target.closest('[data-day]'); if (!c) return; setDay(fromYmd(c.dataset.day)); if (innerWidth <= 760 || !$('#agenda').offsetParent) openBigCal(); }); // جدول اليوم مو قدامه؟ نفتح له اليوم
+  $('#calGrid').addEventListener('click', e => { const c = e.target.closest('[data-day]'); if (!c) return; setDay(fromYmd(c.dataset.day)); if (innerWidth <= 760 || matchMedia('(pointer: coarse)').matches || !$('#agenda').offsetParent) openBigCal(); }); // جدول اليوم مو قدامه؟ نفتح له اليوم
   $('#calGrid').addEventListener('dblclick', e => { const c = e.target.closest('[data-day]'); if (c) openEvent(null, fromYmd(c.dataset.day)); });
   $('#calPrev').onclick = () => { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() - 1, 1); renderCalendar(); };
   $('#calNext').onclick = () => { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + 1, 1); renderCalendar(); };

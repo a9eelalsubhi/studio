@@ -466,7 +466,7 @@ html[data-cards="color"][data-tone="light"] .glass.wdg.wdg { background: linear-
 .wp-r:hover .w-x, .wp-r .w-x:focus-visible, .ql-c:hover .w-x { opacity: 1; }
 .ql-c { position: relative; min-width: 0; }
 .ql-c .w-x { position: absolute; top: -6px; inset-inline-start: calc(50% - 32px); padding: 3px; border-radius: 99px; background: #10182e; color: #fff; }
-@media (hover: none) { .wp-r .w-x { position: static; background: none; color: var(--ink-3); opacity: .8; } .ql-c .w-x { opacity: .75; } }
+@media (hover: none) { .wp-r .w-x { position: relative; flex: none; background: none; color: var(--ink-3); opacity: .8; } .ql-c .w-x { opacity: .75; } }
 
 /* خانات الأرقام ما تنقص كلمتها، والقوائم لها سهم مرتب */
 .w-form .w-in[style*="max-width"] { max-width: 108px !important; flex: 1 0 78px; padding-inline: 7px; }
