@@ -335,18 +335,29 @@
   const subjOf = id => D().subjects.find(s => s.id === id) || { id: '', name: 'Other', ar: 'أخرى', c: '#bdb4a6' };
   const NOMOD = 'محاضراتي', modOf = l => !l.module || l.module === 'بدون موديول' ? NOMOD : l.module;
   const modules = () => [...new Set(D().lectures.map(modOf))];
-  const curModule = () => D().module && modules().includes(D().module) ? D().module : (modules()[0] || '');
-  const modLectures = () => D().lectures.filter(l => modOf(l) === curModule());
+  // محاضرات الاختبار: كل محاضرة ممكن تنربط باختبار من التقويم (l.exam = رقم الموعد)، وتطلع لحالها في القائمة مقسمة أسابيع
+  const EX = 'ex:', exSets = () => D().events.filter(e => e.cat === 'exam' && D().lectures.some(l => l.exam === e.id));
+  // «كويز الأحياء» جوا مقرر الأحياء ← «كويز · 3 يناير»: الاسم الطويل ما يوسعه العنوان
+  const exName = e => { const m = modOf(D().lectures.find(l => l.exam === e.id)), t = e.title.split(m).join(' ').replace(/\s+/g, ' ').trim() || e.title; return t + ' · ' + new Date(e.start).toLocaleDateString('ar-u-ca-gregory-nu-latn', { day: 'numeric', month: 'long' }); };
+  const exCur = () => String(D().module || '').startsWith(EX) ? exSets().find(e => EX + e.id === D().module) : null;
+  const curModule = () => { const m = exCur() ? modOf(D().lectures.find(l => l.exam === exCur().id)) : D().module; return m && modules().includes(m) ? m : (modules()[0] || ''); };
+  const modLectures = () => { const e = exCur(); return D().lectures.filter(l => e ? l.exam === e.id : modOf(l) === curModule()); };
   const pct = (a, b) => b ? Math.round(a * 100 / b) : 0;
 
   function renderLectures() {
     const mods = modules(), cm = curModule();
-    $('#modSelect').innerHTML = mods.map(m => '<option' + (m === cm ? ' selected' : '') + '>' + esc(m) + '</option>').join('');
-    $('#modSelect').style.display = mods.length > 1 ? '' : 'none';
+    const ex = exCur(), sets = exSets(), many = mods.length + sets.length > 1;
+    $('#modSelect').innerHTML = sets.map(e => '<option value="' + EX + esc(e.id) + '"' + (e === ex ? ' selected' : '') + '>' + esc(exName(e)) + '</option>').join('') +
+      mods.map(m => '<option value="' + esc(m) + '"' + (!ex && m === cm ? ' selected' : '') + '>' + esc(m) + '</option>').join('');
+    $('#modSelect').style.display = many ? '' : 'none'; // القائمة هي العنوان لما يكون فيه أكثر من مقرر
+    $('#modSelect').style.direction = !ex && /^[A-Za-z]/.test(cm) ? 'ltr' : ''; // الاسم الإنجليزي الطويل ينقص من آخره مو من أوله
+    $('#modTitle').style.display = many ? 'none' : '';
     $('#modTitle').textContent = cm || 'المحاضرات';
+    $('#lecCol1').textContent = ex ? 'مادة' : 'أسبوع';
     const all = modLectures(), n = all.length;
     const st = all.filter(l => l.study).length, rv = all.filter(l => l.rev).length, mq = all.filter(l => l.mcq).length;
-    $('#modSub').textContent = n ? 'باقي ' + (n - st) + ' محاضرة ما ذاكرتها من ' + n : 'أضف محاضراتك';
+    const dl = ex ? window.Links.days(new Date(), ex.start) : -1;
+    $('#modSub').textContent = n ? 'باقي ' + (n - st) + ' من ' + n + (dl < 0 ? ' محاضرة' : dl === 0 ? ' · الاختبار اليوم' : dl === 1 ? ' · الاختبار بكرة' : dl === 2 ? ' · الاختبار بعد يومين' : ' · الاختبار بعد ' + dl + (dl < 11 ? ' أيام' : ' يوم')) : 'أضف محاضراتك';
     $('#prog3').innerHTML = [['مذاكرة', st, 'var(--mint)'], ['مراجعة', rv, 'var(--amber)'], ['أسئلة', mq, 'var(--sky)']].map(([t, v, c]) =>
       '<div style="--c:' + c + '"><div class="t"><span>' + t + '</span><b>' + v + '<small>/' + n + '</small></b></div><div class="bar"><i style="width:' + pct(v, n) + '%"></i></div></div>').join('');
     const used = D().subjects.filter(s => all.some(l => l.subject === s.id));
@@ -357,24 +368,27 @@
     const wk = l => parseInt((l.week || 'W99').replace(/\D/g, '')) || 99;
     let html = '';
     const known = id => D().subjects.some(x => x.id === id);
-    const groups = (subjFilter === '*' ? D().subjects : D().subjects.filter(s => s.id === subjFilter)).concat(subjFilter === '*' ? [{ id: '', name: 'محاضرات', c: '#bdb4a6' }] : []);
+    const row = l => { const s = subjOf(l.subject); return '<div class="lrow' + (l.study && l.rev && l.mcq ? ' full' : '') + '" data-lec="' + l.id + '">' +
+          (ex ? '<span class="wk sj" style="--c:' + s.c + '" title="' + esc(s.name) + '">' + subjIcon(s.id) + '</span>' : '<span class="wk">' + esc(l.week || '—') + '</span>') +
+          '<button class="tt" data-edit title="' + esc(l.title) + '">' + esc(l.title) + '</button>' +
+          ['study', 'rev', 'mcq'].map(k => '<button class="ck' + (l[k] ? ' on' : '') + '" data-k="' + k + '" aria-pressed="' + !!l[k] + '" aria-label="' + ({ study: 'مذاكرة', rev: 'مراجعة', mcq: 'أسئلة' }[k]) + ' ' + esc(l.title) + '">' + icon('i-tick') + '</button>').join('') +
+          (!l.fileId && /^https?:\/\//i.test(l.link || '') ? '<a class="nt has" href="' + esc(l.link) + '" target="_blank" rel="noopener" title="افتح المحاضرة" aria-label="افتح ' + esc(l.title) + '">' + icon('i-link') + '</a>' : '<button class="nt' + (l.notes || l.link || l.fileId ? ' has' : '') + '" data-edit aria-label="ملاحظات">' + icon(l.fileId ? 'i-file' : l.link ? 'i-link' : 'i-note') + '</button>') +
+          '</div>'; };
+    const groups = ex ? [...new Set(all.map(wk))].sort((a, b) => a - b).map(w => ({ id: 'ex-' + w, w, name: w === 99 ? 'بدون أسبوع' : 'الأسبوع ' + w, c: 'var(--coral)' })) : (subjFilter === '*' ? D().subjects : D().subjects.filter(s => s.id === subjFilter)).concat(subjFilter === '*' ? [{ id: '', name: 'محاضرات', c: '#bdb4a6' }] : []);
     for (const s of groups) {
-      let ls = s.id === '' ? all.filter(l => !known(l.subject)) : all.filter(l => l.subject === s.id);
+      let ls = ex ? all.filter(l => wk(l) === s.w && (subjFilter === '*' || l.subject === subjFilter)) : s.id === '' ? all.filter(l => !known(l.subject)) : all.filter(l => l.subject === s.id);
       if (!ls.length) continue;
       const total = ls.length, done = ls.filter(l => l.study).length;
       if (onlyLeft) ls = ls.filter(l => !(l.study && l.rev && l.mcq));
       if (!ls.length) continue;
-      ls.sort((a, b) => wk(a) - wk(b));
+      const so = l => D().subjects.findIndex(x => x.id === l.subject);
+      ls.sort((a, b) => ex ? so(a) - so(b) : wk(a) - wk(b));
       const gid = (s.id || 'other');
       if (closedGroups[gid] === undefined) closedGroups[gid] = done === total || (innerWidth <= 760 && html.includes('class="lgroup"')); // المواد اللي خلصتها تنطوي من نفسها
-      html += '<div class="lgroup' + (closedGroups[gid] ? ' closed' : '') + '" style="--c:' + s.c + '" data-g="' + gid + '"><button class="lghead" aria-expanded="' + !closedGroups[gid] + '">' + icon('i-chev-d').replace('<svg>', '<svg class="chev">') + subjIcon(s.id).replace('<svg>', '<svg class="sic">') + '<b>' + esc(s.name) + '</b><span class="tag">' + done + '/' + total + '</span><span class="bar"><i style="width:' + pct(done, total) + '%"></i></span></button><div class="lrows">' +
-        ls.map(l => '<div class="lrow' + (l.study && l.rev && l.mcq ? ' full' : '') + '" data-lec="' + l.id + '">' +
-          '<span class="wk">' + esc(l.week || '—') + '</span>' +
-          '<button class="tt" data-edit title="' + esc(l.title) + '">' + esc(l.title) + '</button>' +
-          ['study', 'rev', 'mcq'].map(k => '<button class="ck' + (l[k] ? ' on' : '') + '" data-k="' + k + '" aria-pressed="' + !!l[k] + '" aria-label="' + ({ study: 'مذاكرة', rev: 'مراجعة', mcq: 'أسئلة' }[k]) + ' ' + esc(l.title) + '">' + icon('i-tick') + '</button>').join('') +
-          '<button class="nt' + (l.notes || l.link || l.fileId ? ' has' : '') + '" data-edit aria-label="ملاحظات">' + icon(l.fileId ? 'i-file' : l.link ? 'i-link' : 'i-note') + '</button>' +
-          '</div>').join('') + '</div></div>';
+      html += '<div class="lgroup' + (closedGroups[gid] ? ' closed' : '') + '" style="--c:' + s.c + '" data-g="' + gid + '"><button class="lghead" aria-expanded="' + !closedGroups[gid] + '">' + icon('i-chev-d').replace('<svg>', '<svg class="chev">') + (ex ? '' : subjIcon(s.id).replace('<svg>', '<svg class="sic">')) + '<b>' + esc(s.name) + '</b><span class="tag">' + done + '/' + total + '</span><span class="bar"><i style="width:' + pct(done, total) + '%"></i></span></button><div class="lrows">' +
+        ls.map(row).join('') + '</div></div>';
     }
+    $('.lec').classList.toggle('lk', all.some(l => /^https?:/i.test(l.link || '')));
     $('#lecTable').innerHTML = html || '<div class="empty">' + icon('i-book') + (onlyLeft ? 'خلصت كل شي هنا، عاش!' : 'ما فيه محاضرات. قول للمساعد: «أضف محاضرة الفصل الأول لمادة الأحياء»') + '</div>';
   }
   $('#modSelect').addEventListener('change', e => { D().module = e.target.value; subjFilter = '*'; S.save(); });
@@ -414,11 +428,13 @@
     if (l && l.week && ![...f.week.options].some(o => o.value === l.week)) f.week.add(new Option(l.week, l.week));
     f.week.value = l ? (l.week || '') : '';
     f.module.value = l ? (modOf(l) === NOMOD ? '' : l.module) : curModule() === NOMOD ? '' : curModule();
+    const xs = window.Links.exams(D()), xi = l ? l.exam : exCur() && exCur().id, xo = D().events.find(e => e.id === xi && !xs.includes(e)); if (xo) xs.unshift(xo);
+    f.exam.innerHTML = '<option value="">—</option>' + xs.map(e => '<option value="' + esc(e.id) + '">' + esc(e.title) + '</option>').join(''); f.exam.value = xs.some(e => e.id === xi) ? xi : ''; f.exam.closest('label').hidden = !xs.length;
     f.study.checked = !!(l && l.study); f.rev.checked = !!(l && l.rev); f.mcq.checked = !!(l && l.mcq);
     f.notes.value = l ? (l.notes || '') : '';
     f.link.value = l ? (l.link || '') : '';
     $('#lecFileName').innerHTML = (l && l.fileId ? '<a href="#" id="openFile">فتح الملف: ' + esc(l.fileName || '') + '</a>' : '') +
-      (l && l.link && /^https?:\/\//i.test(l.link) ? ' · <a href="' + esc(l.link) + '" target="_blank" rel="noopener">فتح الرابط</a>' : '');
+      (l && l.link && /^https?:\/\//i.test(l.link) ? (l.fileId ? ' · ' : '') + '<a href="' + esc(l.link) + '" target="_blank" rel="noopener">فتح الرابط</a>' : '');
     const of = $('#openFile'); if (of) of.onclick = ev => { ev.preventDefault(); openFile(l); };
     lecDlg.showModal();
   }
@@ -438,7 +454,8 @@
     let sb = sn && D().subjects.find(s => nz(s.name) === nz(sn) || nz(s.ar) === nz(sn));
     if (sn && !sb) { const k = S.DEFAULT_SUBJECTS.find(s => nz(s.name) === nz(sn) || nz(s.ar) === nz(sn)); sb = k && !D().subjects.some(s => s.id === k.id) ? Object.assign({}, k) : { id: 's' + S.uid(), name: sn, ar: sn, c: ['#d4ab7e', '#8fbfa3', '#93b3d6', '#ab9dc9', '#cf8f8f', '#a7b98a', '#86b39e'][D().subjects.length % 7] }; D().subjects.push(sb); }
     const obj = { title: f.title.value.trim(), subject: sb ? sb.id : '', week: f.week.value, module: f.module.value.trim(),
-      study: f.study.checked, rev: f.rev.checked, mcq: f.mcq.checked, notes: f.notes.value.trim(), link: f.link.value.trim() };
+      study: f.study.checked, rev: f.rev.checked, mcq: f.mcq.checked, notes: f.notes.value.trim(), link: f.link.value.trim(), exam: f.exam.value };
+    const inEx = exCur(), stay = () => { D().module = inEx && inEx.id === obj.exam ? EX + inEx.id : modOf(l); };
     let l = editingLec; const wasNew = !l;
     const stamp = new Date().toISOString(), prev = l ? { study: l.study, rev: l.rev, mcq: l.mcq } : {};
     obj.at = Object.assign({}, l && l.at); ["study", "rev", "mcq"].forEach(k => { if (obj[k] && !prev[k]) obj.at[k] = stamp; });
@@ -447,9 +464,9 @@
     if (file) {
       const nid = S.uid(), old = l.fileId;
       try { await S.putFile(nid, file); l.fileId = nid; l.fileName = file.name; l.fileType = file.type || ''; if (old) S.delFile(old); }
-      catch (err) { D().module = modOf(l); S.save(); toast('المحاضرة انحفظت، بس الملف ما انحفظ. يمكن مساحة المتصفح ممتلية'); return; }
+      catch (err) { stay(); S.save(); toast('المحاضرة انحفظت، بس الملف ما انحفظ. يمكن مساحة المتصفح ممتلية'); return; }
     }
-    D().module = modOf(l);
+    stay();
     S.save(); toast(wasNew ? 'انضافت المحاضرة' : 'تم التعديل');
   });
   $('#lecDelete').onclick = () => {

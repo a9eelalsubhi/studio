@@ -55,7 +55,11 @@
 .exam-empty span { flex: 1; }
 
 /* المحاضرات داخل اللوحة */
-.lec .panel-h { flex-wrap: wrap; }
+.lec .panel-h { flex-wrap: nowrap; }
+.lec-title .mini-select { display: block; width: 100%; max-width: 100%; min-height: 34px; font-size: 14px; font-weight: 700; text-overflow: ellipsis; text-align: right; }
+.lec-title .mini-select + p { margin-top: 3px; }
+.lec .panel-h .btn { flex: none; }
+.lrow .wk.sj { display: grid; } .lrow .wk.sj svg { width: 16px; height: 16px; color: var(--c); }
 .lec-title { flex: 1; min-width: 0; }
 .lec-title h2 { direction: ltr; text-align: right; unicode-bidi: plaintext; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lec .prog3 { margin-bottom: 8px; gap: 10px; }
@@ -64,7 +68,7 @@
 .lec .db-head, .lec .lrow { grid-template-columns: 34px minmax(0, 1fr) 50px 50px 50px 26px; }
 .lec .db-head { padding: 6px 4px; }
 .lec .lrow .nt { justify-self: center; margin: 0; }
-.lec .lrow .tt { font-size: 13.5px; }
+.lec .lrow .tt { font-size: 13.5px; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-height: 1.3; padding: 0; margin: 4px 0; }
 .lec .ltable { flex: 1; }
 
 /* العادات */

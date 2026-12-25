@@ -109,3 +109,9 @@ small { font-size: max(12px, .8333em); }
 @media (max-width: 760px) { dialog.sheet.wide, #weekDlg { width: 100vw; max-width: 100vw; } }
 /* المذكرات تطول مع كلامك بدل تمرير داخل تمرير */
 @media (max-width: 760px) { .wdg textarea.w-in { field-sizing: content; min-height: 96px; max-height: none; resize: none; } }
+/* محاضرات لها روابط: زر الرابط يبان على الجوال، ضغطة وحدة وتفتح */
+@media (max-width: 640px) {
+  .lec.lk .db-head, .lec.lk .lrow { grid-template-columns: 24px minmax(0, 1fr) 40px 40px 40px 36px; }
+  .lec.lk .db-head span:last-child, .lec.lk .lrow .nt { display: grid; } .lec.lk .lrow .nt { justify-self: end; width: 36px; height: 44px; place-items: center; } .lec.lk .lrow .nt svg { width: 17px; height: 17px; }
+  .lec.lk .db-head { font-size: 11px; }
+}

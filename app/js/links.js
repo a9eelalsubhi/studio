@@ -37,8 +37,9 @@
   function study(D, ex) {
     if (ex.left != null) return { left: ex.left, man: true };
     const L = D.lectures || [], nameOf = l => { const s = (D.subjects || []).find(x => x.id === l.subject); return s ? [s.ar, s.name] : []; };
+    const mine = ex.id != null ? L.filter(l => l.exam === ex.id) : []; if (mine.length) return { left: mine.filter(l => !l.study).length, man: false }; // اختار محاضرات هالاختبار بنفسه
     const bySub = L.filter(l => [l.module].concat(nameOf(l)).some(n => n && inTitle(ex.title, n)));
-    const mods = [...new Set(L.map(l => l.module || ''))], cm = mods.includes(D.module) ? D.module : mods[0];
+    const mods = [...new Set(L.map(l => l.module || ''))], dm = /^ex:/.test(D.module || '') ? (L.find(l => 'ex:' + l.exam === D.module) || {}).module || '' : D.module, cm = mods.includes(dm) ? dm : mods[0];
     const pool = bySub.length ? bySub : L.filter(l => (l.module || '') === cm), ws = of(D, 'lectures').flatMap(w => w.items || []);
     const all = pool.length + (bySub.length ? 0 : ws.length); if (!all) return null;
     return { left: pool.filter(l => !l.study).length + (bySub.length ? 0 : ws.filter(x => !x.s).length), man: false };
