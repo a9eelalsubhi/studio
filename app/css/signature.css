@@ -504,7 +504,7 @@ input::placeholder { line-height: inherit; overflow: visible; }
 html[data-tone="light"] :is(.glass:not(.wdg), .exam, .next, .wdg > *, .page-head, dialog, .replies, .toast) { --amber: #8f5d10; --mint: #1c7a5f; --violet: #6a4cb5; --cyan: #15717f; --blue: #2862ad; --sand: #7a6240; --c-sport: #a8541d; --c-social: #a83f6d; --c-match: #7a6a12; }
 html[data-tone="light"] .lg-ind { background: var(--coral); }
 html[data-tone="light"] .lg-i.on { color: var(--on-acc, #fff); } html[data-tone="light"] .lg-i:not(.on) span { opacity: 1; }
-html[data-tone="light"] .lg-nav { box-shadow: 0 14px 30px -20px rgba(60, 40, 20, .45); }
+html[data-tone="light"] .lg-nav { box-shadow: 0 26px 28px -22px rgba(60, 40, 20, .45); }
 html[data-tone="light"] .switch span { background: rgba(60, 40, 20, .25); } html[data-tone="light"] .switch input:checked + span { background: var(--coral); }
 html[data-tone="light"] :is(select.w-in, dialog select) { background-repeat: no-repeat !important; background-position: left 9px center !important; background-size: 12px !important; }
 html[data-tone="light"] :is(.glass:not(.wdg), .exam, .next, .wdg > *, .page-head, dialog, .replies, .toast) { --ok-tx: #14704f; --bad-tx: #b3372b; --warn-tx: #855000; --bad: #c0392b; --warn: #855000; }
