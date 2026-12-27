@@ -72,6 +72,15 @@ li:hover .w-x, .w-chip:hover .w-x, .w-x:focus-visible { opacity: 1; }
 .w-type b { font-size: 14px; font-weight: 700; }
 .w-type small { font-size: 12px; color: var(--ink-3); line-height: 1.45; }
 .w-type.on { border-color: var(--coral); background: color-mix(in srgb, var(--coral) 12%, transparent); }
+.w-types { scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; } .w-type { position: relative; }
+.w-th { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin: 2px 0 0; font-size: 14px; font-weight: 700; color: var(--ink); } .w-type + .w-th { margin-top: 12px; padding-top: 14px; border-top: 1px solid var(--line-2); }
+.w-th span { font-size: 13px; font-weight: 500; color: var(--ink-3); } .w-tall { grid-column: 1 / -1; margin: 4px 0; color: var(--ink-2); font-size: 14px; }
+.w-jump { margin-inline-start: auto; display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 0 11px; border: 0; border-radius: 99px; font: inherit; font-size: 13px; font-weight: 700; color: var(--mint); background: color-mix(in srgb, var(--mint) 14%, transparent); cursor: pointer; } .w-jump svg { width: 13px; height: 13px; }
+.w-type.have { flex-direction: row; align-items: center; gap: 7px; padding: 8px 9px; min-height: 52px; } .w-type.have:not(.on) { background: transparent; }
+.w-types .w-type.have .w-ic { width: 30px; height: 28px; margin: 0; flex: none; } .w-hn { flex: 1; min-width: 0; display: grid; gap: 1px; } .w-type.have b { font-size: 13px; line-height: 1.35; } .w-type.have small { font-size: 12px; }
+.w-have { flex: none; display: inline-flex; align-items: center; gap: 3px; min-width: 22px; height: 22px; padding: 0 5px; justify-content: center; border-radius: 99px; font-size: 12px; font-style: normal; font-weight: 700; color: var(--mint); background: color-mix(in srgb, var(--mint) 16%, transparent); }
+.w-type .w-have svg { width: 12px; height: 12px; color: inherit; stroke-width: 2.6; }
+@media (min-width: 801px) { #widgetDlg { width: min(560px, calc(100vw - 24px)); } #wTypes { max-height: 52vh; grid-template-columns: repeat(3, 1fr); } }
 
 /* الوضع الفاتح */
 html[data-tone="light"] .w-in { background: #fff; color-scheme: light; }

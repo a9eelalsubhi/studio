@@ -120,13 +120,17 @@
   // ---------- أهم 3 مهام ----------
   MW.register('top3', {
     cat: 'prod', name: 'أهم 3 مهام اليوم', icon: 'three', hue: BLUE, hint: 'بس ثلاث، عشان ما تتشتت', title: 'أهم 3 اليوم',
-    init: w => { w.day = today(); w.items = ['', '', ''].map(() => ({ id: uid(), t: '', done: false })); },
+    init: w => { w.day = today(); w.items = [1, 2, 3].map(i => ({ id: 't' + i, t: '', done: false })); },
     render: w => {
-      if (w.day !== today()) { w.day = today(); w.items = w.items.map(x => x.done ? { id: uid(), t: '', done: false } : x); }
+      const xs = (w.items || []).filter(Boolean); // الأرقام ثابتة عشان جهازين ما يصيرون ست خانات
+      if (w.day !== today()) { w.day = today(); xs.forEach((x, i) => { if (x.done) xs[i] = { id: x.id, t: '', done: false }; }); }
+      while (xs.length > 3 && xs.some(x => !x.t)) xs.splice(xs.findIndex(x => !x.t), 1);
+      for (let i = 1; xs.length < 3; i++) if (!xs.some(x => x.id === 't' + i)) xs.push({ id: 't' + i, t: '', done: false });
+      w.items = xs;
       const n = w.items.filter(x => x.done && x.t).length;
       return {
         meta: NUM(n) + '/3',
-        html: '<ol class="t3">' + w.items.map((x, i) => '<li class="' + (x.done ? 'done' : '') + '"><b>' + NUM(i + 1) + '</b><input class="w-in" data-a="t" data-on="input" data-i="' + i + '" value="' + esc(x.t) + '" placeholder="' + ['أهم شي اليوم…', 'الثاني…', 'والثالث…'][i] + '"><button type="button" class="w-tick' + (x.done ? ' on' : '') + '" data-a="tog" data-i="' + i + '" aria-label="تم">' + I('check') + '</button></li>').join('') + '</ol>' +
+        html: '<ol class="t3">' + w.items.map((x, i) => '<li class="' + (x.done ? 'done' : '') + '"><b>' + NUM(i + 1) + '</b><input class="w-in" data-a="t" data-on="input" data-i="' + i + '" value="' + esc(x.t) + '" placeholder="' + (['أهم شي اليوم…', 'الثاني…', 'والثالث…'][i] || '') + '"><button type="button" class="w-tick' + (x.done ? ' on' : '') + '" data-a="tog" data-i="' + i + '" aria-label="تم">' + I('check') + '</button></li>').join('') + '</ol>' +
           (n === 3 ? '<div class="w-sub" style="color:var(--wc)">يومك منجز</div>' : '')
       };
     },

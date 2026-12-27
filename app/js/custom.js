@@ -253,8 +253,15 @@
   document.addEventListener('focusout', e => { const el = e.target.closest && e.target.closest('.wdg'); if (el && el._stale) setTimeout(() => { const w = W(el); if (w && el._stale && !typing(el) && !el._down) renderOne(w); }, 250); });
   // ما نعيد رسم البطاقة وإصبعه عليها، عشان الضغطة ما تضيع
   document.addEventListener('pointerdown', e => { const el = e.target.closest && e.target.closest('.wdg'); if (!el) return; el._down = true; const up = () => { ['pointerup', 'pointercancel'].forEach(t => removeEventListener(t, up, true)); setTimeout(() => { el._down = false; if (el._stale && !typing(el)) { const w = W(el); w && renderOne(w); } }, 60); }; ['pointerup', 'pointercancel'].forEach(t => addEventListener(t, up, true)); }, true);
+  // قسم انحفظ وناقصه قوائمه (نسخة قديمة أو نقل من موقع ثاني): نكمّل الناقص من بدايته، وما نلمس اللي فيه
+  const healed = new WeakSet();
+  function heal(w) {
+    const T = REG[w.type]; if (healed.has(w) || !T || !T.init) return; healed.add(w);
+    const f = { id: w.id, type: w.type }; try { T.init(f, ctxFor(f)); } catch (e) { return; }
+    Object.keys(f).forEach(k => { if (f[k] == null) return; if (typeof f[k] === 'object' ? w[k] == null : w[k] === undefined && !/^(wird|hifz)$/.test(w.type)) w[k] = f[k]; }); // الورد والحفظ يكمّلون أرقامهم بنفسهم
+  }
   function renderOne(w, own) {
-    const el = blkEl(w.id); if (!el) return;
+    const el = blkEl(w.id); if (!el) return; heal(w);
     if (!own && el.firstChild && (typing(el) || el._down)) { el._stale = true; return; }
     el._stale = false;
     const was = !own && el.firstChild ? fields(el).filter(([, i]) => typed(i)).map(([k, i]) => [k, /radio|checkbox/.test(i.type) ? i.checked : i.value, i]) : [], dirty = !own && el._dirty;
@@ -296,6 +303,7 @@
     // أقسام انشالت من المكتبة (مثل «مزاجي»): نشيلها من مواقع الناس بهدوء
     if ((D().widgets || []).some(w => w.type === 'mood')) D().widgets = D().widgets.filter(w => w.type !== 'mood');
     const ws = D().widgets || (D().widgets = []);
+    ws.forEach(heal);
     const ids = new Set(ws.map(w => w.id));
     $$('.wdg').forEach(el => { if (!ids.has(el.dataset.blk)) el.remove(); });
     ws.forEach(w => {
@@ -564,26 +572,48 @@
   let addType = null, addCat = 'deen', addPage = null;
   function renderPicker() {
     $('#wCats').innerHTML = CATS.map(([k, n, ic]) => '<button type="button" data-wc="' + k + '" class="' + (k === addCat ? 'on' : '') + '">' + MWI(ic) + n + '</button>').join('');
-    const list = Object.entries(REG).filter(([, v]) => v.cat === addCat);
-    $('#wTypes').innerHTML = list.map(([k, v]) => '<button type="button" class="w-type' + (k === addType ? ' on' : '') + '" data-wt="' + k + '"><span class="w-ic" style="--wc:' + v.hue + '">' + (MWArt(k) || MWI(v.icon)) + '</span><b>' + v.name + '</b><small>' + v.hint + '</small></button>').join('') || '<div class="empty">قريبًا</div>';
+    // الناقص أول وواضح، واللي عنده تحته بعلامة «موجود» ومكانه
+    const L = Object.keys(BLK).filter(id => BLK[id][3] === addCat && id !== 'exam').map(id => ['b:' + id, BLK[id][0], BLK[id][1], MWHue(id) || 'var(--coral)', MWArt(id) || MWI(BLK[id][2])])
+      .concat(Object.entries(REG).filter(([, v]) => v.cat === addCat).map(([k, v]) => [k, v.name, v.hint, v.hue, MWArt(k) || MWI(v.icon)])).map(x => x.concat([haveOf(x[0])]));
+    const tile = ([k, n, h, hue, ic, have]) => '<button type="button" class="w-type' + (k === addType ? ' on' : '') + (have.length ? ' have' : '') + '" data-wt="' + k + '" aria-pressed="' + (k === addType) + '"><span class="w-ic" style="--wc:' + hue + '">' + ic + '</span>' + (have.length ? '<span class="w-hn"><b>' + n + '</b>' + (w => w ? '<small>' + w + '</small>' : '')(whereOf(have[0], n)) + '</span><i class="w-have" title="موجود عندك">' + (have.length > 1 ? '×' + NUM(have.length) : '') + MWI('check') + '</i>' : '<b>' + n + '</b><small>' + h + '</small>') + '</button>';
+    const no = L.filter(x => !x[5].length), yes = L.filter(x => x[5].length), head = (t, a, x) => '<h3 class="w-th">' + t + '<span>' + NUM(a.length) + '</span>' + (x || '') + '</h3>';
+    $('#wTypes').innerHTML = (no.length ? (yes.length ? head('ناقصك', no, '<button type="button" class="w-jump" data-wjump>' + MWI('check') + 'موجود عندك ' + NUM(yes.length) + '</button>') : '') + no.map(tile).join('') : '<p class="w-tall">كل أقسام «' + esc(CATS.find(c => c[0] === addCat)[1]) + '» عندك</p>') + (yes.length ? head('موجود عندك', yes) + yes.map(tile).join('') : '');
+    // الموجود: نوديه له. والقوائم والملاحظات والعدادات عادي يكون عنده منها أكثر من وحدة
+    const have = addType ? haveOf(addType) : [], many = addCat === 'basic', dup = have.length > 0 && !addType.startsWith('b:');
+    $('#wCreate').hidden = have.length > 0 && !many; $('#wGo').hidden = !have.length; $('#wGo').classList.toggle('ghost', many); $('#wDup').hidden = !dup || many;
+    $('#wTitle').closest('label').hidden = have.length > 0 && !many;
   }
+  const haveOf = k => k.startsWith('b:') ? (shown(k.slice(2)) ? [k.slice(2)] : []) : k === 'lectures' && shown('lec') ? ['lec'] : k === 'examcd' && shown('exam') ? ['exam'] : (D().widgets || []).filter(w => w.type === k).map(w => w.id);
+  function whereOf(id, name) { const w = widOf(id), t = w ? w.title : (D().titles || {})[id], own = t && t !== name && !(w && t === REG[w.type].title), p = homeOf(id); return esc([own && 'سمّيته «' + t + '»', p !== addCat && 'في صفحة ' + pageMeta(p).name].filter(Boolean).join(' · ')); }
+  function goTo(id) { const p = homeOf(id); if (curPage() !== p) MW.go(p); setTimeout(() => { const el = blkEl(id); if (el) { showEl(el); el.classList.remove('w-pop'); void el.offsetWidth; el.classList.add('w-pop'); } }, 80); }
   function openAdd(page) {
     addType = null; addPage = page; if (CATS.some(x => x[0] === addPage)) addCat = addPage; $('#wTitle').value = ''; renderPicker();
     $('#widgetDlg').showModal();
   }
   $('#widgetDlg').addEventListener('click', e => {
     const c = e.target.closest('[data-wc]'); if (c) { addCat = c.dataset.wc; addType = null; renderPicker(); return; }
-    const b = e.target.closest('[data-wt]'); if (b) { addType = b.dataset.wt; renderPicker(); $('#wTitle').placeholder = 'الاسم: ' + REG[addType].title; }
+    const b = e.target.closest('[data-wt]'); if (b) { addType = b.dataset.wt; renderPicker(); $('#wTitle').placeholder = 'الاسم: ' + (addType.startsWith('b:') ? BLK[addType.slice(2)][0] : REG[addType].title); const f = $('#wTypes [data-wt="' + addType + '"]'); if (f) f.focus({ preventScroll: true }); }
+    if (e.target.closest('[data-wjump]')) { const h = $('#wTypes').querySelectorAll('.w-th')[1]; if (h) h.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
+    if (e.target.closest('#wGo') && addType) { const id = haveOf(addType)[0]; $('#widgetDlg').close(); if (id) goTo(id); }
   });
   $('#widgetForm').addEventListener('submit', e => {
     if (e.submitter && e.submitter.value === 'cancel') return;
     if (!addType) { e.preventDefault(); MW.util.toast('اختر نوع القسم أول'); return; }
-    const T = REG[addType];
-    const w = { id: uid(), type: addType, title: $('#wTitle').value.trim() || T.title, page: addPage || T.cat };
+    const name = $('#wTitle').value.trim();
+    if (addType.startsWith('b:')) {
+      const id = addType.slice(2); D().theme = Object.assign({}, D().theme, { hidden: hid().filter(x => x !== id) });
+      if (addPage && addPage !== homeOf(id)) D().blkPg = Object.assign({}, D().blkPg, { [id]: addPage });
+      if (name) D().titles = Object.assign({}, D().titles, { [id]: name });
+      save(); full(); goTo(id); return;
+    }
+    const T = REG[addType], first = !(D().widgets || []).some(w => w.type === addType);
+    const w = { id: uid(), type: addType, title: name || T.title, page: addPage || T.cat };
+    // طفاه من قبل وفيه بياناته؟ يرجع زي ما كان
+    const back = first && ((D().offW || {})[addType] || []).length ? window.Put.turn(addType, true) : null;
+    if (back) { back.page = w.page; if (name) back.title = name; save(); full(); goTo(back.id); return; }
     if (T.init) T.init(w, ctxFor(w));
     (D().widgets = D().widgets || []).push(w);
-    save(); full(); if (curPage() !== w.page) MW.go(w.page);
-    setTimeout(() => { const el = blkEl(w.id); if (el) { showEl(el); el.classList.add('w-pop'); } }, 80);
+    save(); full(); goTo(w.id);
   });
 
   // ---------- وش تبي في رئيستك؟ ----------
